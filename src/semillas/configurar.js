@@ -22,6 +22,8 @@ export const configurar = {
   rutas: {
     inicio: '/',
     login: '/login',
+    personal: '/personal',
+    cliente: '/cliente',
     nosotros: '/nosotros',
     contacto: '/contacto',
     feedback: '/feedback',
@@ -59,6 +61,44 @@ export const configurar = {
     { id: 'cookies', href: '/cookies', icono: 'fa-solid fa-cookie-bite' }
   ]
 };
+
+export function resolverIcono(icono = '') {
+  if (!icono) return 'fa-solid fa-circle';
+  if (icono.startsWith('fa-')) return icono;
+  if (icono.startsWith('fab:')) return `fa-brands fa-${icono.slice(4)}`;
+  return `fa-solid fa-${icono}`;
+}
+
+export const configurarPersonal = {
+  moduloDefecto: 'dashboard',
+  rutaBase: '/personal',
+  sidebarKey: 'wi_sidebar_collapsed',
+  rolesValidos: ['personal', 'gestor', 'admin'],
+  modulos: [
+    { id: 'dashboard', nombre: 'Dashboard',  icono: 'gauge-high',          mostrar: true,  posicion: 'arriba' },
+    { id: 'app',       nombre: 'Mi Negocio', icono: 'umbrella-beach',      mostrar: true,  posicion: 'arriba' },
+    { id: 'tours',     nombre: 'Tours',      icono: 'person-snowboarding', mostrar: false, posicion: 'arriba' },
+    { id: 'clientes',  nombre: 'Clientes',   icono: 'address-book',        mostrar: false, posicion: 'arriba' },
+    { id: 'blogs',     nombre: 'Blogs',      icono: 'newspaper',           mostrar: false, posicion: 'arriba' },
+    { id: 'galeria',   nombre: 'Galería',    icono: 'images',              mostrar: false, posicion: 'arriba' },
+    { id: 'personal',  nombre: 'Equipo',     icono: 'users',               mostrar: false, posicion: 'arriba' },
+    { id: 'perfil',    nombre: 'Mi Perfil',  icono: 'user-gear',           mostrar: true,  posicion: 'arriba' },
+    { id: 'ajustes',   nombre: 'Ajustes',    icono: 'sliders',             mostrar: false, posicion: 'abajo'  },
+    { id: 'soporte',   nombre: 'Soporte',    icono: 'headset',             mostrar: false, posicion: 'abajo'  }
+  ]
+};
+
+export const getModulosPersonal = (soloActivos = true) =>
+  configurarPersonal.modulos
+    .filter((m) => (soloActivos ? m.mostrar : true))
+    .map((m) => ({
+      ...m,
+      posicion: m.posicion || 'arriba',
+      icono: resolverIcono(m.icono),
+      href: m.id === configurarPersonal.moduloDefecto
+        ? configurarPersonal.rutaBase
+        : `${configurarPersonal.rutaBase}/${m.id}`
+    }));
 
 export { id, app, slogan, by, version, linkweb };
 export default configurar;

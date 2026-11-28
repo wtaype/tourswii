@@ -1,0 +1,575 @@
+/* src/feature/personal/modulos/perfil/perfil.css */
+/* 🛡️ Estilos Full-Width para /personal/perfil y Bóveda Cifrada (Luz Arena & Noche Navy) */
+
+.pf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pf-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(1.25rem, 1.9vw, 1.65rem);
+  font-weight: 800;
+  color: var(--tx1);
+}
+
+.pf-title i {
+  color: var(--color-primary);
+}
+
+.pf-sub {
+  font-size: 13px;
+  color: var(--tx3);
+  margin-top: 2px;
+}
+
+.pf-user-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--r_xl);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.pf-user-ava {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 2px solid var(--border-accent);
+  flex-shrink: 0;
+}
+
+.pf-user-ava:has(img) {
+  background: transparent;
+}
+
+.pf-user-ava img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pf-user-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pf-user-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pf-user-row strong {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--tx1);
+}
+
+.pf-user-handle {
+  font-size: 12px;
+  color: var(--tx3);
+  font-weight: 600;
+}
+
+.pf-user-sub {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--tx2);
+  flex-wrap: wrap;
+}
+
+.pf-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--badge-green-text);
+  font-weight: 700;
+}
+
+.pf-status-pill i {
+  font-size: 7px;
+}
+
+/* Split Full-Width */
+.pf-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.pf-col-main,
+.pf-col-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pf-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r_xl);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pf-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pf-vault-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.pf-vault-head .pf-card-head {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.pf-card-head h2 {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--tx1);
+}
+
+.pf-badge-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.pf-badge-ico.is-pri {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.pf-badge-ico.is-key {
+  background: rgba(245, 158, 11, 0.14);
+  color: var(--warning);
+}
+
+.pf-badge-ico.is-wa {
+  background: var(--badge-green-bg);
+  color: var(--badge-green-text);
+}
+
+.pf-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pf-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pf-field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tx2);
+}
+
+.pf-field label small {
+  font-weight: 600;
+  color: var(--tx3);
+}
+
+.pf-input,
+.pf-select-head {
+  width: 100%;
+  height: 39px;
+  padding: 0 12px;
+  border-radius: var(--r_m);
+  border: 1px solid var(--inp_brd);
+  background: var(--inp);
+  color: var(--tx1);
+  font-size: 13px;
+  outline: none;
+  transition: border-color var(--tr_f), box-shadow var(--tr_f);
+}
+
+.pf-input:focus,
+.pf-select-head:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.pf-input[readonly] {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.pf-select-head {
+  width: auto;
+  min-width: 185px;
+  height: 35px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pf-pass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pf-pass-wrap .pf-input {
+  padding-right: 38px;
+}
+
+.pf-eye-btn {
+  position: absolute;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tx3);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pf-eye-btn:hover {
+  color: var(--color-primary);
+}
+
+.pf-actions-end {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.pf-info-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: var(--r_m);
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--tx2);
+}
+
+/* ─── BÓVEDA ─── */
+.pf-vault-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pf-vault-lock {
+  font-size: 13px;
+}
+
+.pf-vault-lock.is-locked {
+  color: var(--warning);
+}
+
+.pf-vault-lock.is-unlocked {
+  color: var(--badge-green-text);
+}
+
+.pf-pin-box,
+.pf-vault-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pf-pin-box[hidden],
+.pf-vault-body[hidden],
+.pf-recover-box[hidden],
+.pf-subcard[hidden],
+.pf-info-note[hidden],
+#pfVaultHeaderActions[hidden] {
+  display: none;
+}
+
+.pf-vault-desc {
+  font-size: 12.5px;
+  color: var(--tx2);
+}
+
+.pf-pin-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.pf-pin-input {
+  max-width: 150px;
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: 0.35em;
+}
+
+.pf-msg {
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 16px;
+}
+
+.pf-msg.is-err { color: var(--error); }
+.pf-msg.is-ok { color: var(--badge-green-text); }
+
+.pf-link-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pf-link-btn:hover {
+  text-decoration: underline;
+}
+
+.pf-recover-box {
+  padding: 12px;
+  border-radius: var(--r_m);
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pf-recover-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--tx1);
+}
+
+.pf-recover-title i {
+  color: var(--color-primary);
+}
+
+.pf-recover-desc {
+  font-size: 12px;
+  color: var(--tx3);
+}
+
+.pf-srv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pf-subcard {
+  padding: 14px;
+  border-radius: var(--r_xl);
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pf-subcard.is-new {
+  border-color: var(--border-accent);
+}
+
+.pf-sub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pf-srv-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pf-srv-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.pf-srv-id strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--tx1);
+}
+
+.pf-srv-id small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--tx3);
+}
+
+.pf-srv-pill {
+  padding: 3px 9px;
+  border-radius: var(--r_pill);
+  font-size: 10.5px;
+  font-weight: 800;
+  background: var(--badge-green-bg);
+  color: var(--badge-green-text);
+  border: 1px solid var(--badge-green-border);
+  flex-shrink: 0;
+}
+
+.pf-srv-pill.is-off {
+  background: var(--bg2);
+  color: var(--tx3);
+  border-color: var(--border);
+}
+
+.pf-srv-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pf-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tx2);
+  cursor: pointer;
+}
+
+.pf-chk input {
+  accent-color: var(--color-primary);
+  width: 15px;
+  height: 15px;
+}
+
+.pf-srv-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pf-btn-sm {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.pf-btn-del {
+  width: 32px;
+  padding: 0;
+  color: var(--error);
+}
+
+.pf-btn-del:hover {
+  border-color: var(--error);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.pf-close-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tx3);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.pf-vault-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 1080px) {
+  .pf-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .pf-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .pf-pin-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pf-pin-input {
+    max-width: none;
+  }
+}

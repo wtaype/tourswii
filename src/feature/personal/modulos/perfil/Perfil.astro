@@ -1,0 +1,140 @@
+---
+// src/feature/personal/modulos/perfil/Perfil.astro
+// 🛡️ Módulo Mi Perfil: Datos Reales (smiles + Auth), Cambio de Contraseña y Bóveda Cifrada
+import PerfilServicios from './components/PerfilServicios.astro';
+---
+
+<section class="ps-panel" id="panel-perfil">
+  <header class="pf-head">
+    <div>
+      <h1 class="pf-title">
+        <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
+        <span>Mi Perfil · Administrador del Negocio</span>
+      </h1>
+      <p class="pf-sub">Gestión de datos del titular, credenciales de acceso y bóveda cifrada de API Keys.</p>
+    </div>
+
+    <div class="pf-user-card" id="pfHeaderUserCard">
+      <span class="pf-user-ava" id="pfIdAva" aria-hidden="true">TW</span>
+      <div class="pf-user-meta">
+        <div class="pf-user-row">
+          <strong id="pfIdNombre">Gestor</strong>
+          <span class="pf-user-handle" id="pfIdHandle"></span>
+        </div>
+        <div class="pf-user-sub">
+          <span id="pfIdEmail">-</span>
+          <span aria-hidden="true">·</span>
+          <span class="pf-status-pill">
+            <i class="fa-solid fa-circle" aria-hidden="true"></i>
+            <span>Activo (<span id="pfIdRol">gestor</span>)</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="pf-split">
+    <div class="pf-col-main">
+      <!-- Tarjeta 1: Datos de la Cuenta (smiles/{uid} + Auth) -->
+      <article class="pf-card">
+        <div class="pf-card-head">
+          <span class="pf-badge-ico is-pri"><i class="fa-solid fa-user-pen" aria-hidden="true"></i></span>
+          <h2>Datos de la Cuenta</h2>
+        </div>
+
+        <form id="formPfDatos" class="pf-form">
+          <div class="pf-grid-2">
+            <div class="pf-field">
+              <label for="pfInpNombre">Nombre</label>
+              <input type="text" id="pfInpNombre" class="pf-input" autocomplete="given-name" required />
+            </div>
+            <div class="pf-field">
+              <label for="pfInpApellidos">Apellidos</label>
+              <input type="text" id="pfInpApellidos" class="pf-input" autocomplete="family-name" required />
+            </div>
+          </div>
+
+          <div class="pf-grid-2">
+            <div class="pf-field">
+              <label for="pfInpUsuario">Nombre de Usuario</label>
+              <input type="text" id="pfInpUsuario" class="pf-input" autocomplete="nickname" required />
+            </div>
+            <div class="pf-field">
+              <label for="pfInpEmail">Correo Electrónico <small>(solo lectura)</small></label>
+              <input type="email" id="pfInpEmail" class="pf-input" autocomplete="email" readonly />
+            </div>
+          </div>
+
+          <div class="pf-field">
+            <label for="pfInpAvatar">URL Foto de Avatar</label>
+            <input type="text" id="pfInpAvatar" class="pf-input" placeholder="/smile.avif o https://..." autocomplete="off" />
+          </div>
+
+          <div class="pf-actions-end">
+            <button type="submit" class="ps-btn ps-btn-primary" id="btnPfGuardar">
+              <i class="fa-solid fa-check" aria-hidden="true"></i>
+              <span>Actualizar Perfil</span>
+            </button>
+          </div>
+        </form>
+      </article>
+
+      <!-- Tarjeta 2: Seguridad y Cambio Real de Contraseña -->
+      <article class="pf-card">
+        <div class="pf-card-head">
+          <span class="pf-badge-ico is-key"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
+          <h2>Seguridad y Cambio de Contraseña</h2>
+        </div>
+
+        <p class="pf-info-note" id="pfGooglePassNote" hidden>
+          <i class="fa-brands fa-google" aria-hidden="true"></i>
+          <span>Tu sesión usa Google Sign-In. Si deseas usar clave propia, usa "Recuperar contraseña" desde Login para vincular una.</span>
+        </p>
+
+        <form id="formPfPassword" class="pf-form">
+          <div class="pf-field">
+            <label for="pfInpPassActual">Contraseña Actual</label>
+            <div class="pf-pass-wrap">
+              <input type="password" id="pfInpPassActual" class="pf-input" placeholder="••••••••" autocomplete="current-password" required />
+              <button type="button" class="pf-eye-btn" data-toggle-pass="pfInpPassActual" aria-label="Mostrar contraseña">
+                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="pf-grid-2">
+            <div class="pf-field">
+              <label for="pfInpPassNuevo">Nueva Contraseña</label>
+              <div class="pf-pass-wrap">
+                <input type="password" id="pfInpPassNuevo" class="pf-input" placeholder="Mínimo 6 caracteres" autocomplete="new-password" required />
+                <button type="button" class="pf-eye-btn" data-toggle-pass="pfInpPassNuevo" aria-label="Mostrar nueva contraseña">
+                  <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+            <div class="pf-field">
+              <label for="pfInpPassConf">Confirmar Contraseña</label>
+              <div class="pf-pass-wrap">
+                <input type="password" id="pfInpPassConf" class="pf-input" placeholder="Repite la contraseña" autocomplete="new-password" required />
+                <button type="button" class="pf-eye-btn" data-toggle-pass="pfInpPassConf" aria-label="Mostrar confirmación">
+                  <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pf-actions-end">
+            <button type="submit" class="ps-btn" id="btnPfGuardarPass">
+              <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+              <span>Cambiar Contraseña</span>
+            </button>
+          </div>
+        </form>
+      </article>
+    </div>
+
+    <div class="pf-col-side">
+      <PerfilServicios />
+    </div>
+  </div>
+</section>

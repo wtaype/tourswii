@@ -1,0 +1,118 @@
+---
+// src/feature/personal/components/Header.astro
+// 🧭 Topbar Privada: Marca, Buscador Rápido de Módulos, Pills con Texto (Tema + Tienda) y Perfil
+import { configurarPersonal, getModulosPersonal } from '@semillas';
+import { tourswii } from '@semillas/tourswii.js';
+
+const modulosRapidos = getModulosPersonal();
+---
+
+<header class="ps-topbar" id="psTopbar">
+  <div class="ps-topbar-left">
+    <button
+      type="button"
+      class="ps-icon-btn ps-mobile-toggle"
+      id="psMobileToggle"
+      aria-label="Abrir menú lateral"
+      aria-expanded="false"
+    >
+      <i class="fa-solid fa-bars" aria-hidden="true"></i>
+    </button>
+
+    <a href={configurarPersonal.rutaBase} class="ps-brand" title={tourswii.nombre}>
+      <span class="ps-logo-box" aria-hidden="true">
+        <i class={tourswii.marca.icono}></i>
+      </span>
+      <div class="ps-brand-text">
+        <strong class="ps-brand-title">{tourswii.marca.nombre}</strong>
+        <small class="ps-brand-sub">{tourswii.marca.subtitulo}</small>
+      </div>
+    </a>
+  </div>
+
+  <div class="ps-search-wrap" id="psSearchWrap">
+    <i class="fa-solid fa-magnifying-glass ps-search-ico" aria-hidden="true"></i>
+    <input
+      type="search"
+      id="psSearchInput"
+      class="ps-search-input"
+      placeholder="Buscar módulo... (Ctrl+K)"
+      autocomplete="off"
+      aria-label="Buscar módulo"
+    />
+    <kbd class="ps-search-kbd">Ctrl K</kbd>
+    <div class="ps-search-drop" id="psSearchDrop" role="listbox" hidden>
+      {modulosRapidos.map((m) => (
+        <a href={m.href} class="ps-search-item" data-search-term={`${m.nombre} ${m.id}`.toLowerCase()}>
+          <i class={m.icono} aria-hidden="true"></i>
+          <strong>{m.nombre}</strong>
+        </a>
+      ))}
+    </div>
+  </div>
+
+  <div class="ps-top-actions">
+    <button
+      type="button"
+      class="ps-top-pill"
+      id="btnThemeToggle"
+      data-action="toggle-tema"
+      aria-label="Cambiar tema Luz / Noche"
+      title="Alternar tema Luz / Noche"
+    >
+      <i class="fa-solid fa-moon" data-tema-ico="1" aria-hidden="true"></i>
+      <span class="ps-pill-txt" data-tema-txt="1" data-luz="Luz" data-noche="Noche">Noche</span>
+    </button>
+
+    <a
+      href="/"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="ps-top-pill is-store"
+      aria-label="Abrir tienda o sitio web público"
+      title="Ver Tienda Pública en nueva pestaña"
+    >
+      <i class="fa-solid fa-store" aria-hidden="true"></i>
+      <span class="ps-pill-txt">Tienda</span>
+    </a>
+
+    <div class="ps-user-wrap" id="psUserWrap">
+      <button
+        type="button"
+        class="ps-user-pill"
+        id="psUserBtn"
+        aria-expanded="false"
+        aria-haspopup="menu"
+        aria-label="Menú de usuario"
+      >
+        <span class="ps-user-ava" id="psUserAva" aria-hidden="true">TW</span>
+        <span class="ps-user-name" id="psUserName">Gestor</span>
+        <i class="fa-solid fa-chevron-down ps-user-caret" aria-hidden="true"></i>
+      </button>
+
+      <div class="ps-user-menu" id="psUserMenu" role="menu">
+        <div class="ps-user-head">
+          <strong id="psUserFull">Gestor</strong>
+          <span class="ps-user-role" id="psUserRol">@gestor</span>
+        </div>
+        <a href="/personal/app" class="ps-menu-item" role="menuitem">
+          <i class="fa-solid fa-umbrella-beach" aria-hidden="true"></i>
+          <span>Mi Negocio</span>
+        </a>
+        <a href="/personal/perfil" class="ps-menu-item" role="menuitem">
+          <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
+          <span>Mi Perfil</span>
+        </a>
+        <a href="/" target="_blank" rel="noopener noreferrer" class="ps-menu-item" role="menuitem">
+          <i class="fa-solid fa-store" aria-hidden="true"></i>
+          <span>Ver Tienda Pública</span>
+        </a>
+        <div class="ps-menu-divider"></div>
+        <button type="button" class="ps-menu-item is-danger" id="btnLogoutSession" data-action="logout" role="menuitem">
+          <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>

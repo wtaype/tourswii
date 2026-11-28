@@ -1,0 +1,86 @@
+---
+// src/feature/personal/layout/Sonrisa.astro
+// 🛡️ Layout Independiente del Panel Privado (/personal) — Consume configurar.js y tourswii.js
+import { ClientRouter } from 'astro:transitions';
+import Header from '../components/Header.astro';
+import Sidebar from '../components/Sidebar.astro';
+import { configurar, configurarPersonal } from '@semillas';
+import { tourswii } from '@semillas/tourswii.js';
+
+import witemaCss from '@wicss/witema.css?inline';
+import fontsCss from '@wicss/fonts.css?inline';
+import faCss from '@wicss/fontawesome.css?inline';
+import personalCss from '../personal.css?inline';
+
+interface Props {
+  titulo?: string;
+  moduloActivo?: string;
+  idioma?: string;
+  moduloCss?: string;
+}
+
+const {
+  titulo = `Panel · ${tourswii.nombre}`,
+  moduloActivo = configurarPersonal.moduloDefecto,
+  idioma = 'es',
+  moduloCss = ''
+} = Astro.props;
+
+const baseCss = `${witemaCss}\n${fontsCss}\n${faCss}\n${personalCss}`;
+const { temaDefecto, storageKeys } = configurar;
+const { sidebarKey, rolesValidos } = configurarPersonal;
+const rutaInicio = configurar.rutas?.inicio || '/';
+
+const bootScript = `(()=>{try{
+  var d=document.documentElement,raw=localStorage.getItem('wismile'),u=null;
+  if(raw){var p=JSON.parse(raw);u=(p&&'value' in p)?p.value:p;if(p&&p.expiry&&Date.now()>p.expiry)u=null;}
+  var ok=${JSON.stringify(rolesValidos)};
+  if(!u||!u.uid||!u.rol||ok.indexOf(u.rol)===-1){
+    d.style.display='none';
+    location.replace('${rutaInicio}');
+    return;
+  }
+  var sys=matchMedia('(prefers-color-scheme:dark)').matches?'noche':'${temaDefecto}';
+  var t=localStorage.getItem('${storageKeys.tema}')||sys;
+  d.setAttribute('data-theme',t);d.dataset.theme=t;
+  d.classList.toggle('noche',t==='noche');
+  var mc=document.querySelector('meta[name="theme-color"]');
+  if(mc)mc.setAttribute('content',t==='noche'?'#071220':'#fbf2d5');
+  d.classList.toggle('is-collapsed',localStorage.getItem('${sidebarKey}')==='true');
+}catch(e){
+  document.documentElement.style.display='none';
+  location.replace('${rutaInicio}');
+}})();`;
+---
+
+<!doctype html>
+<html lang={idioma} data-theme={temaDefecto}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content={temaDefecto === 'noche' ? '#071220' : '#fbf2d5'} />
+    <title>{titulo}</title>
+    <link rel="icon" type="image/x-icon" href={tourswii.marca.favicon || '/favicon.ico'} />
+
+    <ClientRouter fallback="swap" />
+    <script is:inline set:html={bootScript} />
+    <style is:global set:html={baseCss} data-astro-transition-persist="sonrisa-base-css"></style>
+    {moduloCss && <style is:global set:html={moduloCss}></style>}
+  </head>
+  <body class="ps-body">
+    <Header />
+    <div class="ps-backdrop" id="psBackdrop"></div>
+    <Sidebar moduloActivo={moduloActivo} />
+
+    <main class="ps-main" id="psMain" data-modulo={moduloActivo}>
+      <slot />
+    </main>
+
+    <div class="tw-toast" id="twToast" role="status" aria-live="polite"></div>
+
+    <script>
+      import '@feature/personal/personal.js';
+    </script>
+  </body>
+</html>

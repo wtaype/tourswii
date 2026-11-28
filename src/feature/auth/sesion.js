@@ -141,12 +141,11 @@ export const entrar = (wi, recordar = true, saludo = '') => {
   _actualizarTimestamp(wi?.uid);
 
   const rolDestino = ROL_PATH[wi?.rol];
-  const redirect = new URLSearchParams(window.location.search).get('redirect');
   const enLoginPage = window.location.pathname.includes('/login');
 
-  if (redirect || rolDestino) {
+  if (rolDestino) {
     setTimeout(() => {
-      window.location.href = redirect || rolDestino;
+      window.location.href = rolDestino;
     }, 180);
   } else if (enLoginPage) {
     setTimeout(() => {

@@ -1,0 +1,150 @@
+---
+// src/feature/personal/modulos/app/App.astro
+// 🏜️ Vista Inicial /personal/app (Estructura limpia lista para revisión antes del editor Firestore)
+import { obtenerSnapshotApp, IDIOMAS_DISPONIBLES, COLECCION_APP, DOC_APP_ID } from './dataApp.js';
+import { buildWaUrl, formatearTarifa } from '@semillas/tourswii.js';
+import { buildRuta } from '@idioma';
+
+const d = obtenerSnapshotApp();
+const hero = d.hero;
+const contacto = d.contacto;
+const marca = d.marca;
+const waUrl = buildWaUrl('', contacto.whatsapp);
+---
+
+<section class="ps-panel" id="panel-app">
+  <div class="ap-head">
+    <div>
+      <span class="ap-badge">
+        <i class="fa-solid fa-database" aria-hidden="true"></i>
+        <span>Módulo Base · {COLECCION_APP}/{DOC_APP_ID}</span>
+      </span>
+      <h1 class="ap-title">Mi Negocio — {d.nombre}</h1>
+      <p class="ap-sub">
+        Vista inicial conectada a <code>tourswii.js</code>. Revisa el diseño del layout, sidebar y pestañas antes de habilitar la edición en Firestore.
+      </p>
+    </div>
+
+    <div class="ap-actions">
+      <a href="/" target="_blank" rel="noopener noreferrer" class="ps-btn">
+        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+        <span>Ver Tienda</span>
+      </a>
+      <a href="/personal" class="ps-btn ps-btn-primary" data-astro-prefetch="viewport">
+        <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+        <span>Volver a Dashboard</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="ap-tabs" role="tablist" aria-label="Secciones de Mi Negocio">
+    <button type="button" class="ap-tab is-active" data-ap-tab="identidad" role="tab" aria-selected="true">
+      <i class="fa-solid fa-image" aria-hidden="true"></i>
+      <span>Identidad & Hero</span>
+    </button>
+    <button type="button" class="ap-tab" data-ap-tab="contacto" role="tab" aria-selected="false">
+      <i class="fa-solid fa-headset" aria-hidden="true"></i>
+      <span>Contacto & Tarifas</span>
+    </button>
+    <button type="button" class="ap-tab" data-ap-tab="idiomas" role="tab" aria-selected="false">
+      <i class="fa-solid fa-language" aria-hidden="true"></i>
+      <span>{IDIOMAS_DISPONIBLES.length} Idiomas</span>
+    </button>
+  </div>
+
+  <!-- TAB 1: IDENTIDAD & HERO -->
+  <div class="ap-pane is-active" data-ap-pane="identidad">
+    <div class="ap-grid-2">
+      <div class="ap-card">
+        <h3><i class="fa-solid fa-camera" aria-hidden="true"></i> Portada Hero & Recursos Visuales</h3>
+        <div class="ap-media-row">
+          <div class="ap-hero-thumb">
+            <img src={hero.imagen} alt={d.nombre} loading="lazy" />
+          </div>
+          <div class="ap-meta-list">
+            <div><small>Imagen Hero</small><code>{hero.imagen}</code></div>
+            <div><small>Encuadre CSS</small><code>{hero.pos} · {hero.width}×{hero.height}</code></div>
+            <div><small>Ícono de marca</small><span><i class={marca.icono} aria-hidden="true"></i> <code>{marca.icono}</code></span></div>
+            <div><small>Favicon</small><code>{marca.favicon}</code></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ap-card">
+        <h3><i class="fa-solid fa-id-card" aria-hidden="true"></i> Datos de Entidad Oficial</h3>
+        <dl class="ap-dl">
+          <div><dt>Nombre Comercial</dt><dd>{d.nombre}</dd></div>
+          <div><dt>Subtítulo / Sede</dt><dd>{d.subtitulo}</dd></div>
+          <div><dt>Eslogan</dt><dd>{d.slogan}</dd></div>
+          <div><dt>Versión / ID</dt><dd>v{d.version} · <code>{d.appId}</code></dd></div>
+          <div><dt>Dominio Web</dt><dd><a href={d.linkweb} target="_blank" rel="noopener noreferrer">{d.linkweb}</a></dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: CONTACTO & TARIFAS -->
+  <div class="ap-pane" data-ap-pane="contacto">
+    <div class="ap-grid-2">
+      <div class="ap-card">
+        <h3><i class="fa-solid fa-phone-volume" aria-hidden="true"></i> Canales de Atención & Ubicación</h3>
+        <dl class="ap-dl">
+          <div><dt>WhatsApp</dt><dd><a href={waUrl} target="_blank" rel="noopener noreferrer">+{contacto.whatsapp}</a></dd></div>
+          <div><dt>Correo</dt><dd>{contacto.correo}</dd></div>
+          <div><dt>Dirección</dt><dd>{contacto.direccion}</dd></div>
+          <div><dt>Horario</dt><dd>{contacto.horario}</dd></div>
+          <div><dt>Google Maps</dt><dd><a href={contacto.mapsUrl} target="_blank" rel="noopener noreferrer">Abrir en Maps ↗</a></dd></div>
+        </dl>
+      </div>
+
+      <div class="ap-card">
+        <h3><i class="fa-solid fa-tags" aria-hidden="true"></i> Tarifas Base, Perks & Modalidades</h3>
+        <div class="ap-price-row">
+          <div class="ap-price-pill">
+            <small>Dólares (USD)</small>
+            <strong>{formatearTarifa(hero.tarifaDesde.pen, hero.tarifaDesde.usd, 'usd')}</strong>
+          </div>
+          <div class="ap-price-pill">
+            <small>Soles (PEN)</small>
+            <strong>{formatearTarifa(hero.tarifaDesde.pen, hero.tarifaDesde.usd, 'pen')}</strong>
+          </div>
+          <div class="ap-price-pill">
+            <small>Rating Google</small>
+            <strong>{hero.rating} ({hero.resenasCount})</strong>
+          </div>
+        </div>
+
+        <div class="ap-chips">
+          {Object.values(hero.perks).map((p: any) => (
+            <span class="ap-chip"><i class={p.icono} aria-hidden="true"></i> {p.id}</span>
+          ))}
+          {Object.values(hero.tarjetas).map((t: any) => (
+            <span class="ap-chip is-pri"><i class={t.icono} aria-hidden="true"></i> Tarjeta {t.id}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: 10 IDIOMAS -->
+  <div class="ap-pane" data-ap-pane="idiomas">
+    <div class="ap-card">
+      <h3><i class="fa-solid fa-earth-americas" aria-hidden="true"></i> Idiomas Activos ({IDIOMAS_DISPONIBLES.length})</h3>
+      <p class="ap-hint">En la siguiente subfase de <code>/personal/app</code> conectaremos aquí el editor único reactivo + guardado en <code>tourswii/principal</code> sin duplicar HTML.</p>
+      <div class="ap-lang-grid">
+        {IDIOMAS_DISPONIBLES.map((l) => {
+          const hrefLang = buildRuta('/', l.code);
+          return (
+            <a href={hrefLang} target="_blank" rel="noopener noreferrer" class="ap-lang-pill">
+              <span class="ap-flag" set:html={l.banderaSvg} />
+              <div>
+                <strong>{l.nombre}</strong>
+                <small>{l.code.toUpperCase()} · {hrefLang}</small>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+</section>

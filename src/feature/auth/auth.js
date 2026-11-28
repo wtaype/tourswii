@@ -196,8 +196,7 @@ export const initAuth = () => {
   if (!form || form.closest('#wi_auth_modal')) return;
   const wi = wiAuth.user;
   if (wi?.rol && ROL_PATH[wi.rol]) {
-    const dest = new URLSearchParams(window.location.search).get('redirect') || ROL_PATH[wi.rol];
-    window.location.replace(dest);
+    window.location.replace(ROL_PATH[wi.rol]);
     return;
   }
   swap('login');

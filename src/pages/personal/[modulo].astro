@@ -1,0 +1,16 @@
+---
+// src/pages/personal/[modulo].astro
+// 🛡️ Subrutas activas del panel (/personal/app, etc.) gobernadas por configurar.js
+import PersonalPage from '@feature/personal/PersonalPage.astro';
+import { configurarPersonal, getModulosPersonal } from '@semillas';
+
+export function getStaticPaths() {
+  return getModulosPersonal()
+    .filter((m) => m.id !== configurarPersonal.moduloDefecto)
+    .map((m) => ({ params: { modulo: m.id } }));
+}
+
+const { modulo = configurarPersonal.moduloDefecto } = Astro.params;
+---
+
+<PersonalPage moduloActivo={modulo} />

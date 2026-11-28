@@ -1,63 +1,18 @@
 // src/core/servicios/gemini.js
-// Cliente general de Inteligencia Artificial con Google Gemini (Cascada Auto-Fallback Multimodelo)
-// Resolución dinámica de API Key: Bóveda de Servicios (Local-First 0ms -> Firestore) con fallback a .env
+// Cliente Google Gemini con Cascada Multimodelo + Structured Outputs + Secretos Cifrados
+// 100% Lazy: lee secreto desde bóveda cifrada (@feature/personal/modulos/perfil/boveda.js) o .env
 
-import { getls, savels } from '@widev/storage.js';
-import { descifrar } from '@widev/cifrar.js';
+import { obtenerSecretoServicio } from '@feature/personal/modulos/perfil/boveda.js';
 
 const MODELOS_CANDIDATOS = [
   'gemini-2.5-flash',
-  'gemini-flash-latest',
-  'gemini-3.8-flash',
-  'gemini-3.5-flash'
+  'gemini-2.5-flash-lite',
+  'gemini-flash-latest'
 ];
 let _modeloActivo = MODELOS_CANDIDATOS[0];
 
-/**
- * Obtiene la API Key activa para Google Gemini siguiendo una estrategia de 3 niveles:
- * 1. Local-First Cifrado (0 ms) en localStorage ('wi_seguridad_gemini')
- * 2. Colección Firestore: seguridad/gemini (si activo !== false)
- * 3. Fallback: Variable de entorno PUBLIC_GEMINI_KEY (.env)
- */
 export async function obtenerApiKeyGemini() {
-  // 1. Local-First Cifrado (0 ms)
-  try {
-    const localKey = getls('wi_seguridad_gemini');
-    if (localKey && typeof localKey === 'string') {
-      const dec = await descifrar(localKey);
-      if (dec && dec.trim().length > 10) {
-        return dec.trim();
-      }
-    }
-  } catch (e) {
-    console.warn('[gemini] Error al descifrar clave local:', e);
-  }
-
-  // 2. Consulta Firestore seguridad/gemini
-  try {
-    const { db } = await import('@core/servicios/firebase.js');
-    if (db) {
-      const { doc, getDoc } = await import('firebase/firestore');
-      const snap = await getDoc(doc(db, 'seguridad', 'gemini'));
-      if (snap.exists()) {
-        const data = snap.data();
-        if (data.activo !== false && data.keyServicio) {
-          const dec = await descifrar(data.keyServicio);
-          if (dec && dec.trim().length > 10) {
-            try {
-              savels('wi_seguridad_gemini', data.keyServicio, false);
-            } catch (_) {}
-            return dec.trim();
-          }
-        }
-      }
-    }
-  } catch (err) {
-    console.warn('[gemini] Error al consultar Firestore para clave Gemini:', err?.message || err);
-  }
-
-  // 3. Fallback a entorno .env
-  return import.meta.env.PUBLIC_GEMINI_KEY || '';
+  return obtenerSecretoServicio('gemini', import.meta.env.PUBLIC_GEMINI_KEY || '');
 }
 
 /**

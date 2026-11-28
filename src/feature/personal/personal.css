@@ -1,0 +1,774 @@
+/* src/feature/personal/personal.css */
+/* 🎨 Shell Independiente del Panel (/personal) — Arena Luz & Navy Noche · Sidebar 240px / 68px */
+
+:root {
+  --side-w: 220px;
+  --side-collapsed-w: 68px;
+  --topbar-h: 62px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body.ps-body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg1);
+  color: var(--tx1);
+  font-family: var(--ff_P, 'Poppins', sans-serif);
+  font-size: 13.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+body.ps-locked {
+  overflow: hidden;
+}
+
+h1, h2, h3, h4, p {
+  margin: 0;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* ─── 1. TOPBAR ─── */
+.ps-topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--topbar-h);
+  background: var(--header-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 18px;
+  z-index: 50;
+}
+
+.ps-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ps-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r_m);
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--tx1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color var(--tr_f), color var(--tr_f);
+}
+
+.ps-icon-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.ps-mobile-toggle {
+  display: none;
+}
+
+.ps-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+.ps-logo-box {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r_m);
+  background: var(--gradient-primary);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(224, 123, 0, 0.24);
+}
+
+.ps-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ps-brand-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--tx1);
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ps-brand-sub {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-primary);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* ─── 2. BUSCADOR RÁPIDO ─── */
+.ps-search-wrap {
+  position: relative;
+  flex: 1;
+  max-width: 360px;
+  display: flex;
+  align-items: center;
+}
+
+.ps-search-ico {
+  position: absolute;
+  left: 12px;
+  font-size: 12.5px;
+  color: var(--tx3);
+  pointer-events: none;
+}
+
+.ps-search-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 58px 0 34px;
+  border-radius: var(--r_pill);
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--tx1);
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color var(--tr_f), box-shadow var(--tr_f);
+}
+
+.ps-search-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.ps-search-kbd {
+  position: absolute;
+  right: 10px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--tx3);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.ps-search-drop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r_xl);
+  padding: 6px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 80;
+}
+
+.ps-search-drop[hidden] {
+  display: none;
+}
+
+.ps-search-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--tx1);
+  text-decoration: none;
+  transition: background var(--tr_f);
+}
+
+.ps-search-item:hover {
+  background: var(--color-primary-light);
+}
+
+.ps-search-item i {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--bg3);
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.ps-search-item strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ps-search-item small {
+  display: block;
+  font-size: 11px;
+  color: var(--tx3);
+}
+
+/* ─── 3. TOPBAR PILLS (TEMA + TIENDA) & USER ─── */
+.ps-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ps-top-pill {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border-radius: var(--r_m);
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--tx1);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color var(--tr_f), background var(--tr_f), color var(--tr_f), transform var(--tr_f);
+}
+
+.ps-top-pill:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  transform: translateY(-1px);
+}
+
+.ps-top-pill.is-store i {
+  color: var(--badge-green-text);
+}
+
+.ps-top-pill.is-store:hover {
+  border-color: var(--badge-green-border);
+  color: var(--badge-green-text);
+}
+
+.ps-user-wrap {
+  position: relative;
+}
+
+.ps-user-pill {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px 0 4px;
+  border-radius: var(--r_m);
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--tx1);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--tr_f);
+}
+
+.ps-user-pill:hover,
+.ps-user-wrap.is-open .ps-user-pill {
+  border-color: var(--color-primary);
+}
+
+.ps-user-ava {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ps-user-ava:has(img) {
+  background: transparent;
+}
+
+.ps-user-ava img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ps-user-name {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-user-caret {
+  font-size: 10px;
+  color: var(--tx3);
+  transition: transform var(--tr_f);
+}
+
+.ps-user-wrap.is-open .ps-user-caret {
+  transform: rotate(180deg);
+}
+
+.ps-user-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 224px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r_xl);
+  padding: 6px;
+  box-shadow: var(--shadow-card);
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 90;
+}
+
+.ps-user-wrap.is-open .ps-user-menu {
+  display: flex;
+}
+
+.ps-user-head {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 3px;
+}
+
+.ps-user-head strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--tx1);
+}
+
+.ps-user-role {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.ps-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tx2);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: left;
+  transition: background var(--tr_f), color var(--tr_f);
+}
+
+.ps-menu-item i {
+  width: 16px;
+  text-align: center;
+  color: var(--tx3);
+}
+
+.ps-menu-item:hover {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.ps-menu-item:hover i {
+  color: var(--color-primary);
+}
+
+.ps-menu-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 3px 0;
+}
+
+.ps-menu-item.is-danger:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--error);
+}
+
+.ps-menu-item.is-danger:hover i {
+  color: var(--error);
+}
+
+/* ─── 4. SIDEBAR (MISMO ANCHO 240px / 68px COLAPSADO) ─── */
+.ps-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 18, 32, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: 65;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--tr_f), visibility var(--tr_f);
+}
+
+.ps-backdrop.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.ps-sidebar {
+  position: fixed;
+  top: var(--topbar-h);
+  bottom: 0;
+  left: 0;
+  width: var(--side-w);
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  z-index: 40;
+  transition: width 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+html.is-collapsed .ps-sidebar {
+  width: var(--side-collapsed-w);
+}
+
+.ps-sidebar-mobhead {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ps-sidebar-mobtitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--tx1);
+}
+
+.ps-sidebar-mobtitle i {
+  color: var(--color-primary);
+}
+
+.ps-nav {
+  flex: 1;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ps-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--tx2);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background var(--tr_f), color var(--tr_f);
+}
+
+.ps-nav-item i {
+  font-size: 14px;
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+  color: var(--tx3);
+  transition: color var(--tr_f);
+}
+
+.ps-nav-item:hover {
+  background: var(--bg3);
+  color: var(--tx1);
+}
+
+.ps-nav-item:hover i {
+  color: var(--color-primary);
+}
+
+.ps-nav-item.active {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.ps-nav-item.active i {
+  color: var(--color-primary);
+}
+
+.ps-nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 6px;
+  bottom: 6px;
+  width: 3.5px;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-primary);
+}
+
+.ps-nav-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.is-collapsed .ps-nav-item {
+  justify-content: center;
+  padding: 9px 0;
+}
+
+html.is-collapsed .ps-nav-text {
+  display: none;
+}
+
+html.is-collapsed .ps-nav-item.active::before {
+  left: 0;
+}
+
+.ps-sidebar-footer {
+  padding: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ps-btn-collapse {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--tx3);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: left;
+  transition: color var(--tr_f), background var(--tr_f);
+}
+
+.ps-btn-collapse i {
+  width: 18px;
+  text-align: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.ps-btn-collapse:hover {
+  color: var(--color-primary);
+  background: var(--bg3);
+}
+
+html.is-collapsed .ps-btn-collapse {
+  justify-content: center;
+  padding: 9px 0;
+}
+
+/* ─── 5. CONTENEDOR PRINCIPAL FULL-WIDTH Y UTILIDADES ─── */
+.ps-main {
+  margin-left: var(--side-w);
+  margin-top: var(--topbar-h);
+  min-height: calc(100vh - var(--topbar-h));
+  padding: 18px 20px 30px;
+  transition: margin-left 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html.is-collapsed .ps-main {
+  margin-left: var(--side-collapsed-w);
+}
+
+.ps-panel {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ps-btn {
+  height: 38px;
+  padding: 0 15px;
+  border-radius: var(--r_m);
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--tx1);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color var(--tr_f), background var(--tr_f), transform var(--tr_f);
+}
+
+.ps-btn:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
+}
+
+.ps-btn-primary {
+  background: var(--gradient-btn);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.ps-btn-primary:hover {
+  opacity: 0.94;
+}
+
+.ps-btn-wa {
+  background: var(--btn-wa);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.ps-btn-wa:hover {
+  background: var(--btn-wa-hover);
+}
+
+.tw-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%) translateY(16px);
+  background: var(--tx1);
+  color: var(--bg2);
+  padding: 10px 16px;
+  border-radius: var(--r_pill);
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: var(--shadow-xl);
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--tr_f), transform var(--tr_f);
+}
+
+.tw-toast.is-show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ─── 6. RESPONSIVE (SIEMPRE AL FINAL) ─── */
+@media (max-width: 960px) {
+  .ps-mobile-toggle {
+    display: inline-flex;
+  }
+
+  .ps-search-wrap {
+    max-width: 240px;
+  }
+
+  .ps-sidebar {
+    top: 0;
+    width: var(--side-w) !important;
+    transform: translateX(-100%);
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 75;
+  }
+
+  .ps-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+
+  .ps-sidebar-mobhead {
+    display: flex;
+  }
+
+  .ps-btn-collapse {
+    display: none;
+  }
+
+  .ps-main,
+  html.is-collapsed .ps-main {
+    margin-left: 0;
+    padding: 18px 14px 36px;
+  }
+}
+
+@media (max-width: 640px) {
+  .ps-topbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .ps-brand-sub,
+  .ps-search-wrap,
+  .ps-pill-txt,
+  .ps-user-name,
+  .ps-user-caret {
+    display: none;
+  }
+
+  .ps-top-pill {
+    padding: 0 10px;
+  }
+
+  .ps-user-pill {
+    padding: 0 4px;
+  }
+}

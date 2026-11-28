@@ -1,0 +1,155 @@
+---
+// src/feature/personal/modulos/perfil/components/PerfilServicios.astro
+// 🔐 Bóveda Multi-Servicios Cifrada (AES-256 GCM vía @widev/cifrar.js + Firestore 'seguridad')
+import { SERVICIOS_PRESETS } from '../boveda.js';
+
+const presets = Object.values(SERVICIOS_PRESETS);
+---
+
+<article class="pf-card pf-vault" id="cardPerfilServicios">
+  <div class="pf-vault-head">
+    <div class="pf-card-head">
+      <span class="pf-badge-ico is-wa"><i class="fa-solid fa-vault" aria-hidden="true"></i></span>
+      <div class="pf-vault-title-row">
+        <h2>Bóveda de Servicios</h2>
+        <span class="pf-vault-lock is-locked" id="pfVaultStatusIcon" title="Bóveda protegida por PIN">
+          <i class="fa-solid fa-lock" aria-hidden="true"></i>
+        </span>
+      </div>
+    </div>
+
+    <div id="pfVaultHeaderActions" hidden>
+      <select id="pfSelAgregarServicio" class="pf-select-head" aria-label="Agregar servicio">
+        <option value="" disabled selected>+ Agregar Servicio...</option>
+        {presets.map((p) => (
+          <option value={p.id}>{p.nombre}</option>
+        ))}
+      </select>
+    </div>
+  </div>
+
+  <!-- ESTADO 1: CREAR PIN INICIAL -->
+  <div id="pfSecCrearPin" class="pf-pin-box" hidden>
+    <p class="pf-vault-desc">
+      Crea un PIN Maestro de 4 dígitos para cifrar y resguardar tus credenciales de Gemini, Cloudflare y R2:
+    </p>
+    <div class="pf-field">
+      <label for="pfInpNuevoPinMaster">Nuevo PIN (4 dígitos)</label>
+      <div class="pf-pin-row">
+        <input
+          type="password"
+          id="pfInpNuevoPinMaster"
+          class="pf-input pf-pin-input"
+          maxlength="4"
+          inputmode="numeric"
+          placeholder="••••"
+          autocomplete="off"
+        />
+        <button type="button" class="ps-btn ps-btn-primary" id="btnPfCrearPinMaster">
+          <i class="fa-solid fa-check" aria-hidden="true"></i>
+          <span>Guardar PIN Maestro</span>
+        </button>
+      </div>
+    </div>
+    <p class="pf-msg" id="pfTxtCrearPinMsg"></p>
+  </div>
+
+  <!-- ESTADO 2: BÓVEDA BLOQUEADA -->
+  <div id="pfSecBloqueada" class="pf-pin-box" hidden>
+    <p class="pf-vault-desc">
+      Ingresa tu PIN Maestro de 4 dígitos para ver, editar o probar tus claves API:
+    </p>
+    <div class="pf-field">
+      <label for="pfInpPinValidar">PIN de 4 dígitos</label>
+      <div class="pf-pin-row">
+        <input
+          type="password"
+          id="pfInpPinValidar"
+          class="pf-input pf-pin-input"
+          maxlength="4"
+          inputmode="numeric"
+          placeholder="••••"
+          autocomplete="off"
+        />
+        <button type="button" class="ps-btn ps-btn-primary" id="btnPfDesbloquear">
+          <i class="fa-solid fa-lock-open" aria-hidden="true"></i>
+          <span>Desbloquear Bóveda</span>
+        </button>
+      </div>
+    </div>
+
+    <p class="pf-msg is-err" id="pfTxtPinError"></p>
+
+    <button type="button" class="pf-link-btn" id="btnPfToggleRecuperar">
+      <i class="fa-solid fa-key" aria-hidden="true"></i>
+      <span>¿Olvidaste tu PIN de 4 dígitos?</span>
+    </button>
+
+    <div id="pfBoxRecuperarPin" class="pf-recover-box" hidden>
+      <div class="pf-recover-title">
+        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+        <span>Verificación Real con Firebase Auth</span>
+      </div>
+      <p class="pf-recover-desc" id="pfRecoverHint">
+        Ingresa tu contraseña de cuenta para validar tu identidad y restablecer el PIN:
+      </p>
+      <div class="pf-pin-row">
+        <input
+          type="password"
+          id="pfInpPassRecuperar"
+          class="pf-input"
+          placeholder="Contraseña de tu cuenta"
+          autocomplete="current-password"
+        />
+        <button type="button" class="ps-btn" id="btnPfRestablecerPin">
+          <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+          <span>Restablecer PIN</span>
+        </button>
+      </div>
+      <p class="pf-msg" id="pfTxtRecuperarMsg"></p>
+    </div>
+  </div>
+
+  <!-- ESTADO 3: BÓVEDA DESBLOQUEADA -->
+  <div id="pfSecDesbloqueada" class="pf-vault-body" hidden>
+    <div id="pfCardNuevoServicio" class="pf-subcard is-new" hidden>
+      <div class="pf-sub-head">
+        <strong><i class="fa-solid fa-circle-plus" aria-hidden="true"></i> Agregar Servicio Personalizado</strong>
+        <button type="button" class="pf-close-btn" id="btnPfCancelarNuevo" aria-label="Cancelar">&times;</button>
+      </div>
+      <div class="pf-grid-2">
+        <div class="pf-field">
+          <label for="pfInpNuevoId">ID en Firestore</label>
+          <input type="text" id="pfInpNuevoId" class="pf-input" placeholder="ej. analytics" autocomplete="off" />
+        </div>
+        <div class="pf-field">
+          <label for="pfInpNuevoNombre">Nombre Visible</label>
+          <input type="text" id="pfInpNuevoNombre" class="pf-input" placeholder="ej. Google Analytics" autocomplete="off" />
+        </div>
+      </div>
+      <div class="pf-field">
+        <label for="pfInpNuevoKey">Clave / Token (se cifrará con AES-GCM)</label>
+        <input type="password" id="pfInpNuevoKey" class="pf-input" placeholder="Pega la API Key..." autocomplete="off" />
+      </div>
+      <div class="pf-actions-end">
+        <button type="button" class="ps-btn ps-btn-primary" id="btnPfGuardarNuevo">
+          <i class="fa-solid fa-lock" aria-hidden="true"></i>
+          <span>Guardar Cifrado</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="pfServiciosLista" class="pf-srv-list"></div>
+
+    <div class="pf-vault-foot">
+      <button type="button" class="ps-btn" id="btnPfBloquearBoveda">
+        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+        <span>Bloquear Bóveda</span>
+      </button>
+      <button type="button" class="ps-btn" id="btnPfCambiarPin">
+        <i class="fa-solid fa-key" aria-hidden="true"></i>
+        <span>Cambiar PIN</span>
+      </button>
+    </div>
+  </div>
+</article>

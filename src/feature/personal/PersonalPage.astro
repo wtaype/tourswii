@@ -1,0 +1,35 @@
+---
+// src/feature/personal/PersonalPage.astro
+// 🎯 Despachador Modular Limpio: compila CSS y HTML SOLO del módulo activo (0 carga oculta)
+import Sonrisa from './layout/Sonrisa.astro';
+import { configurarPersonal, getModulosPersonal } from '@semillas';
+import { tourswii } from '@semillas/tourswii.js';
+
+import Dashboard from './modulos/dashboard/Dashboard.astro';
+import dashboardCss from './modulos/dashboard/dashboard.css?inline';
+import App from './modulos/app/App.astro';
+import appCss from './modulos/app/app.css?inline';
+import Perfil from './modulos/perfil/Perfil.astro';
+import perfilCss from './modulos/perfil/perfil.css?inline';
+
+interface Props {
+  moduloActivo?: string;
+  idioma?: string;
+}
+
+const { moduloActivo = configurarPersonal.moduloDefecto, idioma = 'es' } = Astro.props;
+const infoModulo = getModulosPersonal().find((m) => m.id === moduloActivo);
+const mod = infoModulo?.id || configurarPersonal.moduloDefecto;
+
+const CSS_MAP: Record<string, string> = {
+  dashboard: dashboardCss,
+  app: appCss,
+  perfil: perfilCss
+};
+
+const titulo = `${infoModulo?.nombre || 'Panel'} · ${tourswii.nombre}`;
+---
+
+<Sonrisa titulo={titulo} moduloActivo={mod} idioma={idioma} moduloCss={CSS_MAP[mod] || ''}>
+  {mod === 'dashboard' ? <Dashboard /> : mod === 'perfil' ? <Perfil /> : <App />}
+</Sonrisa>

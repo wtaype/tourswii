@@ -1,0 +1,75 @@
+---
+// src/feature/personal/components/Sidebar.astro
+// 📚 Sidebar Minimalista 240px (68px colapsado): Enlaces directos desde configurar.js
+import { configurarPersonal, getModulosPersonal } from '@semillas';
+import { tourswii } from '@semillas/tourswii.js';
+
+interface Props {
+  moduloActivo?: string;
+}
+
+const { moduloActivo = configurarPersonal.moduloDefecto } = Astro.props;
+const todos = getModulosPersonal();
+const arriba = todos.filter((m) => m.posicion !== 'abajo');
+const abajo = todos.filter((m) => m.posicion === 'abajo');
+---
+
+<aside class="ps-sidebar" id="psSidebar" aria-label="Menú lateral de gestión">
+  <div class="ps-sidebar-mobhead">
+    <div class="ps-sidebar-mobtitle">
+      <i class="fa-solid fa-compass" aria-hidden="true"></i>
+      <span>{tourswii.nombre}</span>
+    </div>
+    <button type="button" class="ps-icon-btn" id="psMobileClose" aria-label="Cerrar menú">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <nav class="ps-nav">
+    {arriba.map((m) => {
+      const active = m.id === moduloActivo;
+      return (
+        <a
+          href={m.href}
+          class={`ps-nav-item ${active ? 'active' : ''}`}
+          data-panel-target={m.id}
+          title={m.nombre}
+          aria-current={active ? 'page' : undefined}
+          data-astro-prefetch="viewport"
+        >
+          <i class={m.icono} aria-hidden="true"></i>
+          <span class="ps-nav-text">{m.nombre}</span>
+        </a>
+      );
+    })}
+  </nav>
+
+  <div class="ps-sidebar-footer">
+    {abajo.map((m) => {
+      const active = m.id === moduloActivo;
+      return (
+        <a
+          href={m.href}
+          class={`ps-nav-item ${active ? 'active' : ''}`}
+          data-panel-target={m.id}
+          title={m.nombre}
+          aria-current={active ? 'page' : undefined}
+          data-astro-prefetch="viewport"
+        >
+          <i class={m.icono} aria-hidden="true"></i>
+          <span class="ps-nav-text">{m.nombre}</span>
+        </a>
+      );
+    })}
+
+    <button
+      type="button"
+      class="ps-btn-collapse"
+      id="btnCollapseSidebar"
+      title="Colapsar menú lateral"
+    >
+      <i class="fa-solid fa-angles-left" id="iconCollapse" aria-hidden="true"></i>
+      <span class="ps-nav-text" id="labelCollapse">Colapsar</span>
+    </button>
+  </div>
+</aside>

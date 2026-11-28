@@ -1,0 +1,8 @@
+---
+// src/pages/personal/index.astro
+// 🛡️ Entrada canónica /personal (Dashboard)
+import PersonalPage from '@feature/personal/PersonalPage.astro';
+import { configurarPersonal } from '@semillas';
+---
+
+<PersonalPage moduloActivo={configurarPersonal.moduloDefecto} />
