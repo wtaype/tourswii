@@ -1,9 +1,66 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    // Helpers RBAC
+    function esGestor() {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/smiles/$(request.auth.uid)).data.rol in ['gestor', 'admin', 'personal'];
+    }
+
+    function esDueno(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // 1. Usuarios Oficiales (smiles) — colección única (limit == 1 protegido con App Check)
+    match /smiles/{uid} {
+      allow get: if esDueno(uid) || esGestor();
+      allow list: if esGestor() || request.query.limit == 1;
+      allow create: if esDueno(uid) && request.resource.data.rol == 'cliente';
+      allow update: if esGestor() || (
+        esDueno(uid) &&
+        request.resource.data.rol == resource.data.rol &&
+        request.resource.data.uid == resource.data.uid
+      );
+      allow delete: if esGestor();
+    }
+
+    // 2. Identidad y Portada Sandboard Evolution (tourswii)
+    match /tourswii/{id} {
+      allow read: if true;
+      allow write: if esGestor();
+    }
+
+    // 3. Catálogo de Tours (tours)
+    match /tours/{id} {
+      allow read: if true;
+      allow write: if esGestor();
+    }
+
+    // 4. Artículos del Blog y Métricas (blogs)
+    match /blogs/{id} {
+      allow read: if true;
+      allow create, delete: if esGestor();
+      allow update: if esGestor() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vistas', 'likes']);
+    }
+
+    // 5. Galería Multimedia WebP (galeria)
+    match /galeria/{id} {
+      allow read: if true;
+      allow write: if esGestor();
+    }
+
+    // 6. Bóveda Privada de Credenciales (seguridad)
+    match /seguridad/{docId} {
+      allow read, list: if esGestor();
+      allow create: if esGestor() && request.resource.data.userId != null;
+      allow update, delete: if esGestor();
+    }
+
+    // 7. Bandejas de Soporte: Reclamaciones, Contacto y Reseñas (soporte)
+    match /soporte/{docId} {
+      allow read, delete: if esGestor();
+      allow create, update: if esGestor() || (docId in ['reclamaciones', 'contacto', 'reviews', 'feedback']);
     }
   }
 }

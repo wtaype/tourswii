@@ -4,6 +4,7 @@
 import Principal from '@layouts/Principal.astro';
 import InicioPage from '@feature/inicio/inicioPage.astro';
 import AcercasPage from '@acercas/AcercasPage.astro';
+import AuthPage from '@feature/auth/AuthPage.astro';
 import { app, slogan } from '@wii';
 import { configurar } from '@semillas/configurar.js';
 import { LISTA_IDIOMAS, buildRuta, getCoreLang, type Idioma } from '@idioma';
@@ -11,6 +12,7 @@ import { LISTA_IDIOMAS, buildRuta, getCoreLang, type Idioma } from '@idioma';
 export function getStaticPaths() {
   const modulos = [
     { id: 'inicio', href: '/' },
+    { id: 'login', href: configurar.rutas.login },
     ...configurar.enlacesAcerca.map(({ id, href }) => ({ id, href }))
   ];
 
@@ -24,17 +26,20 @@ export function getStaticPaths() {
 
 const { idioma, modulo } = Astro.props;
 const t = getCoreLang(idioma);
-const label = t.nav?.[modulo]?.label || t.acerca?.enlaces?.[modulo] || modulo;
+const label = modulo === 'login' ? (t.util?.cuenta || 'Login') : (t.nav?.[modulo]?.label || t.acerca?.enlaces?.[modulo] || modulo);
 const titulo = modulo === 'inicio' ? `${app} — ${slogan}` : `${app} — ${label}`;
 const rutaActual = Astro.url.pathname || buildRuta('/', idioma);
 const esInicio = modulo === 'inicio';
-const scriptModulo = esInicio ? 'inicio' : 'acercas';
+const esLogin = modulo === 'login';
+const scriptModulo = esInicio ? 'inicio' : esLogin ? 'auth' : 'acercas';
 ---
 
 <Principal idioma={idioma} titulo={titulo} ruta={rutaActual} feature={scriptModulo}>
   <div id="twModuloRoot" data-modulo={scriptModulo} style="display:contents">
     {esInicio ? (
       <InicioPage idioma={idioma} />
+    ) : esLogin ? (
+      <AuthPage idioma={idioma} />
     ) : (
       <AcercasPage idioma={idioma} seccion={modulo as any} />
     )}

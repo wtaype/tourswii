@@ -5,12 +5,14 @@
 import { configurar } from '@semillas';
 import { tourswii, formatearTarifa } from '@semillas/tourswii.js';
 import { obtenerTema, aplicarTema, alternarTema, escucharTemaSistema } from '@widev/tema.js';
+import { getls } from '@widev/storage.js';
 import { wiSmart } from '@widev/wismart.js';
 import { getIdioma } from '@idioma';
 
 const TEMA_DEFECTO = configurar.temaDefecto || 'luz';
 const MONEDA_KEY = configurar.storageKeys.moneda || 'wimoneda';
 const MONEDA_DEFECTO = tourswii.monedas.defecto || 'usd';
+const ROL_PATH = { personal: '/personal', gestor: '/personal', admin: '/personal' };
 const featureScripts = import.meta.glob('../../feature/*/*.js');
 
 let toastTimer = null;
@@ -59,13 +61,86 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('is-show'), 2600);
 }
 
+function syncSesionUI() {
+  const u = getls('wismile');
+  const btn = document.getElementById('sbUserBtn');
+  const wrap = document.getElementById('twUserWrap');
+  if (!btn || !wrap) return;
+
+  if (!u) {
+    btn.hidden = false;
+    wrap.hidden = true;
+    wrap.classList.remove('is-open');
+    document.getElementById('twUserBtn')?.setAttribute('aria-expanded', 'false');
+    return;
+  }
+
+  btn.hidden = true;
+  wrap.hidden = false;
+
+  const nombreCorto = u.nombre || u.usuario || 'Viajero';
+  const nombreFull = [u.nombre, u.apellidos].filter(Boolean).join(' ') || u.usuario || u.email || 'Viajero';
+  const ini = (u.iniciales || nombreCorto.slice(0, 2)).toUpperCase();
+
+  const avaEl = document.getElementById('twUserAva');
+  const nameEl = document.getElementById('twUserName');
+  const fullEl = document.getElementById('twUserFull');
+  const rolEl = document.getElementById('twUserRol');
+  const panelEl = document.getElementById('twPanelLink');
+  const avatarSrc = typeof u.avatar === 'string' ? u.avatar.trim() : '';
+
+  if (avaEl) {
+    if (avatarSrc && /^(https?:\/\/|\/(?!\/))/i.test(avatarSrc)) {
+      const img = document.createElement('img');
+      img.src = avatarSrc;
+      img.alt = nombreCorto;
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => { avaEl.textContent = ini; };
+      avaEl.replaceChildren(img);
+    } else {
+      avaEl.textContent = ini;
+    }
+  }
+
+  const rolLower = (u.rol || 'cliente').toLowerCase();
+  if (nameEl) nameEl.textContent = nombreCorto;
+  if (fullEl) fullEl.textContent = nombreFull;
+  if (rolEl) rolEl.textContent = `@${u.usuario || 'viajero'} · ${rolLower}`;
+
+  const panelRuta = ROL_PATH[rolLower] || '/cliente';
+  const esStaff = Boolean(ROL_PATH[rolLower]);
+  if (panelEl) {
+    panelEl.hidden = false;
+    panelEl.setAttribute('href', panelRuta);
+    panelEl.setAttribute('target', '_blank');
+    panelEl.setAttribute('rel', 'noopener noreferrer');
+    const ico = document.getElementById('twPanelIco');
+    const txtEl = document.getElementById('twPanelTxt');
+    if (ico) ico.className = esStaff ? 'fa-solid fa-briefcase' : 'fa-solid fa-user-gear';
+    if (txtEl) {
+      txtEl.textContent = esStaff
+        ? (panelEl.dataset.txtNegocio || 'Gestionar Negocio')
+        : (panelEl.dataset.txtCliente || 'Gestionar tu cuenta');
+    }
+  }
+}
+
 function despacharModulo() {
   const root = document.getElementById('twModuloRoot');
   const mod = root?.dataset.modulo;
   const ruta = mod ? `../../feature/${mod}/${mod}.js` : '';
-  if (ruta && featureScripts[ruta]) {
-    wiSmart({ js: [() => featureScripts[ruta]()] });
+  if (!ruta || !featureScripts[ruta]) return;
+
+  if (mod === 'auth') {
+    featureScripts[ruta]()
+      .then((m) => {
+        if (!document.querySelector('#liForm > *')) m.initAuth?.();
+      })
+      .catch(console.error);
+    return;
   }
+
+  wiSmart({ js: [() => featureScripts[ruta]()] });
 }
 
 function syncScrollUI() {
@@ -78,6 +153,7 @@ function initPrincipal() {
   document.documentElement.lang = getIdioma(window.location.pathname);
   syncTemaUI();
   syncMonedaUI();
+  syncSesionUI();
   syncScrollUI();
   despacharModulo();
 }
@@ -88,21 +164,46 @@ if (typeof window !== 'undefined' && !window.__twPrincipalReady) {
   escucharTemaSistema(() => syncTemaUI());
 
   window.addEventListener('scroll', syncScrollUI, { passive: true });
+  window.addEventListener('wi-auth-cambio', () => syncSesionUI());
 
   document.addEventListener('click', (e) => {
     const langDrop = document.getElementById('sbLangDrop');
     const langBtn = document.getElementById('sbLangBtn');
+    const userWrap = document.getElementById('twUserWrap');
+    const userBtn = document.getElementById('twUserBtn');
 
     if (langBtn && langBtn.contains(e.target)) {
       e.stopPropagation();
+      userWrap?.classList.remove('is-open');
+      userBtn?.setAttribute('aria-expanded', 'false');
       const open = langDrop?.classList.toggle('is-open');
       langBtn.setAttribute('aria-expanded', String(Boolean(open)));
+      return;
+    }
+
+    if (userBtn && userBtn.contains(e.target)) {
+      e.stopPropagation();
+      langDrop?.classList.remove('is-open');
+      langBtn?.setAttribute('aria-expanded', 'false');
+      const open = userWrap?.classList.toggle('is-open');
+      userBtn.setAttribute('aria-expanded', String(Boolean(open)));
       return;
     }
 
     if (langDrop && !langDrop.contains(e.target)) {
       langDrop.classList.remove('is-open');
       langBtn?.setAttribute('aria-expanded', 'false');
+    }
+
+    if (userWrap && !userWrap.contains(e.target)) {
+      userWrap.classList.remove('is-open');
+      userBtn?.setAttribute('aria-expanded', 'false');
+    }
+
+    if (e.target.closest('#twPanelLink')) {
+      userWrap?.classList.remove('is-open');
+      userBtn?.setAttribute('aria-expanded', 'false');
+      return;
     }
 
     const currBtn = e.target.closest('.sb-curr-btn');
@@ -120,7 +221,17 @@ if (typeof window !== 'undefined' && !window.__twPrincipalReady) {
         return;
       }
       if (action === 'open-auth') {
-        showToast(actionBtn.getAttribute('aria-label') || 'Acceso · Fase 3');
+        import('@feature/auth/auth.js')
+          .then((m) => m.abrirModalAuth('login'))
+          .catch(() => showToast(actionBtn.getAttribute('aria-label') || 'Error cargando acceso'));
+        return;
+      }
+      if (action === 'logout') {
+        userWrap?.classList.remove('is-open');
+        userBtn?.setAttribute('aria-expanded', 'false');
+        import('@feature/auth/sesion.js')
+          .then((m) => m.salir())
+          .catch(console.error);
       }
     }
   });
@@ -129,6 +240,8 @@ if (typeof window !== 'undefined' && !window.__twPrincipalReady) {
     if (e.key === 'Escape') {
       document.getElementById('sbLangDrop')?.classList.remove('is-open');
       document.getElementById('sbLangBtn')?.setAttribute('aria-expanded', 'false');
+      document.getElementById('twUserWrap')?.classList.remove('is-open');
+      document.getElementById('twUserBtn')?.setAttribute('aria-expanded', 'false');
     }
   });
 
@@ -136,6 +249,7 @@ if (typeof window !== 'undefined' && !window.__twPrincipalReady) {
     aplicarTema(obtenerTema(TEMA_DEFECTO), false);
     syncTemaUI();
     syncMonedaUI();
+    syncSesionUI();
   });
 
   document.addEventListener('astro:page-load', initPrincipal);

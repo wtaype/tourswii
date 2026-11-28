@@ -1,0 +1,19 @@
+---
+// src/feature/auth/AuthPage.astro
+// 🔐 Vista dedicada /login (se renderiza dentro de [...ruta].astro en los 10 idiomas)
+import './auth.css';
+import { getIdioma, buildRuta, langPrincipal, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+const homeRuta = buildRuta('/', idioma);
+---
+
+<section class="wilg_page_wrap" data-auth-home={homeRuta} data-auth-lang={idioma || getIdioma('/')}>
+  <div class="wilg_card">
+    <form id="liForm" data-vista="login"></form>
+  </div>
+</section>

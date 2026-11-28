@@ -1,24 +1,26 @@
 // src/core/servicios/firebase.js
-// Instancia Base Singleton de Firebase para Seowii Studio con App Check Enterprise (JavaScript Puro)
+// 🔥 Singleton Lazy de Firebase (solo se importa al autenticar o en /personal)
 
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { id as wiiId } from '@wii';
-import { configurar } from '@semillas';
+import { configurar } from '@semillas/configurar.js';
 
 export const firebaseConfig = {
-  apiKey: import.meta.env.PUBLIC_FIREBASE_API_KEY,
-  authDomain: import.meta.env.PUBLIC_FIREBASE_AUTH_DOMAIN,
+  apiKey: import.meta.env.PUBLIC_FIREBASE_API_KEY || '',
+  authDomain: import.meta.env.PUBLIC_FIREBASE_AUTH_DOMAIN || '',
   projectId: import.meta.env.PUBLIC_FIREBASE_PROJECT_ID || configurar.id || wiiId || '',
-  messagingSenderId: import.meta.env.PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.PUBLIC_FIREBASE_APP_ID,
-  databaseURL: import.meta.env.PUBLIC_FIREBASE_DATABASE_URL
+  storageBucket: import.meta.env.PUBLIC_FIREBASE_STORAGE_BUCKET || '',
+  messagingSenderId: import.meta.env.PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
+  appId: import.meta.env.PUBLIC_FIREBASE_APP_ID || '',
+  databaseURL: import.meta.env.PUBLIC_FIREBASE_DATABASE_URL || ''
 };
 
-export const app = getApps()[0] || initializeApp(firebaseConfig);
+export const hasFirebaseConfig = () => Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
 
+export const app = getApps()[0] || initializeApp(firebaseConfig);
 export let appCheck = null;
 
 export function initAppCheck() {
@@ -33,7 +35,7 @@ export function initAppCheck() {
         isTokenAutoRefreshEnabled: true
       });
     } catch (err) {
-      console.warn('[Firebase AppCheck] Inicialización ignorada:', err?.message || err);
+      console.warn('[Firebase AppCheck]', err?.message || err);
     }
   }
   return appCheck;
