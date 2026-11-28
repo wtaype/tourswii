@@ -1,0 +1,34 @@
+{
+  "pageTitle": "Ajustes · Tus API Keys (Speed & Gemini)",
+  "pageDesc": "Configura tus propias claves de Google PageSpeed y Gemini para uso ilimitado sin cuota diaria.",
+  "titleStart": "Ajustes ",
+  "titleAccent": "API",
+  "titleRest": "· PageSpeed & Gemini",
+  "sub": "Guarda tus propias API Keys en este navegador para pruebas ilimitadas y sin esperar cuota diaria",
+  "badge": "LOCALSTORAGE",
+  "speedLabel": "Google PageSpeed Insights API Key",
+  "speedPlaceholder": "Pega tu AIza... de Google Cloud (PageSpeed)",
+  "geminiLabel": "Google Gemini AI API Key",
+  "geminiPlaceholder": "Pega tu AIza... de Google AI Studio",
+  "saveBtn": "Guardar Ajustes",
+  "clearBtn": "Limpiar Keys",
+  "savedMsg": "¡Keys guardadas! Ya tienes uso ilimitado.",
+  "clearedMsg": "Keys eliminadas. Se usará el límite gratuito de 3/día.",
+  "statusUser": "Modo Ilimitado: usando tus propias API Keys.",
+  "statusSystem": "Modo Gratuito del Sistema: máximo 3 pruebas por día (para ahorrar cuota).",
+  "statusBlocked": "Cuota diaria (3/3) agotada. Ingresa tus propias keys arriba o vuelve mañana.",
+  "guideTitle": "¿Cómo conseguir tus API Keys gratis en 1 minuto?",
+  "getKeyBtn": "Obtener Key",
+  "guideSpeedTitle": "1. PageSpeed Insights API Key (Gratis)",
+  "guideSpeedSteps": [
+    "Haz clic en 'Obtener Key' (Google Developers) o entra directo a PageSpeed API en Cloud Console.",
+    "Presiona el botón azul 'Get a Key' (o Habilitar API) y elige o crea un proyecto rápido.",
+    "Copia la clave AIza... generada y pégala arriba en Google PageSpeed."
+  ],
+  "guideGeminiTitle": "2. Gemini AI API Key (Gratis)",
+  "guideGeminiSteps": [
+    "Haz clic en 'Obtener Key' para abrir aistudio.google.com/api-keys.",
+    "Inicia sesión con tu cuenta Google y presiona 'Create API key'.",
+    "Copia tu clave AIza... y pégala arriba."
+  ]
+}

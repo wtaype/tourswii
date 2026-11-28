@@ -1,0 +1,765 @@
+/* ==========================================================================
+   APP.CSS — MOTOR GLOBAL DEV.SEOWII.COM
+   Todas las variables de color, tipografía y radios vienen de witema.css.
+   ========================================================================== */
+
+/* 1. RESET Y TIPOGRAFÍA BASE */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-card) transparent;
+}
+
+body {
+  font-family: var(--ff_P);
+  background: var(--mesh-bg, var(--bg-body));
+  background-attachment: fixed;
+  color: var(--tx2);
+  line-height: 1.5;
+  font-size: var(--fz_m);
+  width: 100%;
+  max-width: 100%;
+  min-height: 100vh;
+  overflow-x: clip;
+  transition: background var(--tr_m), color var(--tr_m);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--ff_J);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--tx1);
+}
+
+/* 2. SHELL PRINCIPAL */
+.wii-shell {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.wii-main-area {
+  flex: 1;
+  margin-left: 255px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: margin-left var(--tr_f);
+}
+
+.wii-content {
+  flex: 1;
+  width: 100%;
+  max-width: 100%;
+  padding: 1.4vh 1.8vh;
+}
+
+#wimain {
+  min-height: 92vh;
+}
+
+/* 3. SIDEBAR PERSISTENTE */
+.dv-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--dv-sb-w, 255px);
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 1.4vh 1.1vh;
+  gap: 1.2vh;
+  z-index: 40;
+  transition: width var(--tr_f), background var(--tr_m), border-color var(--tr_m);
+  overflow: hidden;
+}
+
+.dv-brand {
+  display: flex;
+  align-items: center;
+  gap: 1.1vh;
+  padding: 0.9vh 1vh;
+  border-radius: var(--r_m);
+  color: var(--tx1);
+}
+
+.dv-brand-ico {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: var(--r_m);
+  background: var(--gradient-primary);
+  color: var(--white);
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  box-shadow: 0 4px 12px var(--mco-glow);
+}
+
+.dv-brand-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.dv-brand-txt strong {
+  font-size: var(--fz_m2);
+  font-weight: 700;
+  color: var(--tx1);
+  line-height: 1.2;
+}
+
+.dv-brand-txt small {
+  font-size: var(--fz_s1);
+  color: var(--tx3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.dv-nav-top {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.dv-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 1.1vh;
+  padding: 1vh 1.1vh;
+  border-radius: var(--r_m);
+  border: 1px solid var(--border);
+  background: var(--bg1);
+  color: var(--tx2);
+  white-space: nowrap;
+  transition: all var(--tr_f);
+}
+
+.dv-nav-item:hover {
+  border-color: var(--border-accent);
+  background: var(--bg-card-hover);
+  color: var(--tx1);
+  transform: translateY(-1px);
+}
+
+.dv-nav-item.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--tx1);
+  box-shadow: 0 0 0 1px var(--mco-light);
+}
+
+.dv-nav-ico {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--r_s);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  font-size: 0.92rem;
+  transition: all var(--tr_f);
+}
+
+.dv-nav-item.active .dv-nav-ico {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--txa);
+}
+
+.dv-nav-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dv-nav-txt strong {
+  font-size: var(--fz_m);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.dv-nav-txt small {
+  font-size: var(--fz_s1);
+  color: var(--tx3);
+}
+
+.dv-nav-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6vh;
+  padding-top: 1vh;
+  border-top: 1px solid var(--border);
+}
+
+.dv-util-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 1vh;
+  padding: 0.85vh 1.1vh;
+  border-radius: var(--r_m);
+  border: 1px solid var(--border);
+  background: var(--bg1);
+  color: var(--tx2);
+  font-family: inherit;
+  font-size: var(--fz_s4);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--tr_f);
+}
+
+.dv-util-item:hover {
+  border-color: var(--border-accent);
+  color: var(--tx1);
+  background: var(--bg-card-hover);
+}
+
+.dv-util-item.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.dv-util-ico {
+  width: 24px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  font-size: 0.92rem;
+}
+
+/* Estado Colapsado */
+html.dv-collapsed .dv-sidebar {
+  --dv-sb-w: 74px;
+  padding-inline: 0.8vh;
+}
+
+html.dv-collapsed .dv-brand-txt,
+html.dv-collapsed .dv-nav-txt,
+html.dv-collapsed .dv-util-lbl {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html.dv-collapsed .dv-nav-item,
+html.dv-collapsed .dv-util-item,
+html.dv-collapsed .dv-brand {
+  justify-content: center;
+  gap: 0;
+  padding-inline: 0.6vh;
+}
+
+html.dv-collapsed [data-action="toggle-sidebar"] i {
+  transform: rotate(180deg);
+}
+
+html.dv-collapsed .wii-main-area {
+  margin-left: 74px;
+}
+
+/* 4. NAVEGACIÓN MÓVIL */
+.dv-mob-header,
+.dv-mobile {
+  display: none;
+}
+
+/* 5. MODAL ACERCA */
+.dv-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 15, 28, 0.62);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 2vh;
+  z-index: 90;
+}
+
+.dv-modal-backdrop[hidden] {
+  display: none;
+}
+
+.dv-modal-card {
+  width: min(480px, 100%);
+  background: var(--modal-bg);
+  border: 1px solid var(--border-card);
+  border-radius: var(--r_xl);
+  box-shadow: var(--shadow-xl);
+  padding: 2.2vh;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6vh;
+}
+
+.dv-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1vh;
+}
+
+.dv-modal-brand {
+  display: flex;
+  align-items: center;
+  gap: 1.2vh;
+}
+
+.dv-modal-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r_m);
+  background: var(--gradient-primary);
+  color: var(--white);
+  display: grid;
+  place-items: center;
+}
+
+.dv-modal-brand h2 {
+  font-size: var(--fz_m3);
+  color: var(--tx1);
+}
+
+.dv-modal-brand p {
+  font-size: var(--fz_s2);
+  color: var(--tx3);
+}
+
+.dv-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r_s);
+  border: 1px solid var(--border);
+  background: var(--bg1);
+  color: var(--tx2);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.dv-modal-close:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.dv-modal-desc {
+  font-size: var(--fz_m);
+  color: var(--tx2);
+  line-height: 1.5;
+}
+
+.dv-modal-links {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.8vh;
+}
+
+.dv-modal-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7vh;
+  padding: 0.9vh 1vh;
+  border-radius: var(--r_m);
+  border: 1px solid var(--border);
+  background: var(--bg1);
+  color: var(--tx2);
+  font-size: var(--fz_s3);
+  font-weight: 500;
+  transition: all var(--tr_f);
+}
+
+.dv-modal-pill i {
+  color: var(--primary);
+}
+
+.dv-modal-pill:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--tx1);
+}
+
+/* 6. RESPONSIVE */
+@media (max-width: 900px) {
+  .dv-sidebar {
+    display: none;
+  }
+
+  .wii-main-area,
+  html.dv-collapsed .wii-main-area {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .wii-content {
+    padding: 74px 1.2vh 78px;
+  }
+
+  .dv-card-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1vh;
+  }
+
+  .dv-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .dv-mob-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    padding: 0 1.4vh;
+    background: var(--glass-dock);
+    backdrop-filter: blur(var(--glass-blur));
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1vh;
+    z-index: 90;
+  }
+
+  .dv-mob-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.9vh;
+    color: var(--tx1);
+    min-width: 0;
+  }
+
+  .dv-mob-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--r_m);
+    background: var(--gradient-btn);
+    color: var(--white);
+    display: grid;
+    place-items: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+  }
+
+  .dv-mob-brand-txt {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    min-width: 0;
+  }
+
+  .dv-mob-brand-txt strong {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--tx1);
+    white-space: nowrap;
+  }
+
+  .dv-mob-brand-txt small {
+    font-size: 0.62rem;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+  }
+
+  .dv-mob-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.7vh;
+    flex-shrink: 0;
+  }
+
+  .dv-mob-act-btn {
+    height: 34px;
+    min-width: 34px;
+    padding: 0 1vh;
+    border-radius: var(--r_m);
+    background: var(--bg1);
+    border: 1px solid var(--border-card);
+    color: var(--tx2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5vh;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--tr_f);
+  }
+
+  .dv-mob-act-btn.active,
+  .dv-mob-act-btn:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+
+  .dv-mobile {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc(62px + env(safe-area-inset-bottom, 0px));
+    padding: 4px 0.6vh env(safe-area-inset-bottom, 0px);
+    background: var(--glass-dock);
+    backdrop-filter: blur(var(--glass-blur));
+    border-top: 1px solid var(--border-card);
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.22);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    z-index: 90;
+  }
+
+  .dv-mob-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    background: transparent;
+    border: none;
+    color: var(--tx3);
+    font-family: inherit;
+    font-size: 0.66rem;
+    font-weight: 500;
+    padding: 6px 2px;
+    border-radius: var(--r_s);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--tr_f), background var(--tr_f);
+  }
+
+  .dv-mob-item i {
+    font-size: 0.95rem;
+  }
+
+  .dv-mob-item.active {
+    color: var(--primary);
+    background: var(--primary-light);
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 480px) {
+  .dv-modal-links {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* 7. UTILIDADES GENERALES DE CARDS Y BADGES (dev.seowii.com) */
+.dv-fase1-check {
+  min-height: 85vh;
+  display: grid;
+  place-items: center;
+}
+
+.dv-card-demo {
+  max-width: 540px;
+  width: 100%;
+  padding: 3vh;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--r_xl);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 1.2vh;
+}
+
+.dv-badge {
+  align-self: flex-start;
+  padding: 0.4vh 1.2vh;
+  border-radius: var(--r_pill);
+  background: var(--primary-light);
+  border: 1px solid var(--border-accent);
+  color: var(--primary);
+  font-size: var(--fz_s2);
+  font-weight: 600;
+}
+
+.dv-card-demo code {
+  padding: 2px 6px;
+  border-radius: var(--r_xs);
+  background: var(--bg3);
+  color: var(--primary);
+  font-size: 0.9em;
+}
+
+.dv-sub {
+  color: var(--tx3);
+  font-size: var(--fz_s4);
+}
+
+/* 8. COMPONENTES UI COMPARTIDOS (Para Features Fase 2-5) */
+.dv-grid {
+  display: grid;
+  gap: 1.4vh;
+}
+
+.dv-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dv-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dv-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--r_xl);
+  box-shadow: var(--shadow-card);
+  padding: 1.8vh;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2vh;
+  transition: border-color var(--tr_f), box-shadow var(--tr_f);
+}
+
+.dv-card:hover {
+  border-color: var(--border-accent);
+}
+
+.dv-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1vh;
+}
+
+.dv-card-title {
+  display: flex;
+  align-items: center;
+  gap: 1vh;
+}
+
+.dv-card-ico {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--r_m);
+  background: var(--primary-light);
+  border: 1px solid var(--border-accent);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  font-size: 0.95rem;
+}
+
+.dv-card-title h2,
+.dv-card-title h3 {
+  font-size: var(--fz_m2);
+  color: var(--tx1);
+}
+
+.dv-card-title p {
+  font-size: var(--fz_s2);
+  color: var(--tx3);
+}
+
+.dv-pill-status {
+  padding: 0.35vh 1vh;
+  border-radius: var(--r_pill);
+  background: var(--primary-light);
+  border: 1px solid var(--border-accent);
+  color: var(--primary);
+  font-size: var(--fz_s1);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dv-input,
+.dv-textarea {
+  width: 100%;
+  background: var(--input-bg);
+  border: 1px solid var(--inp_brd);
+  border-radius: var(--r_m);
+  padding: 1vh 1.2vh;
+  color: var(--tx1);
+  font-family: inherit;
+  font-size: var(--fz_m);
+  outline: none;
+  transition: border-color var(--tr_f), box-shadow var(--tr_f);
+}
+
+.dv-input:focus,
+.dv-textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--mco-light);
+}
+
+.dv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7vh;
+  padding: 0.85vh 1.3vh;
+  border-radius: var(--r_m);
+  border: 1px solid var(--border);
+  background: var(--bg1);
+  color: var(--tx1);
+  font-family: inherit;
+  font-size: var(--fz_s3);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--tr_f);
+}
+
+.dv-btn:hover {
+  border-color: var(--primary);
+  background: var(--bg-card-hover);
+}
+
+.dv-btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--txa);
+}
+
+.dv-btn-primary:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+@media (max-width: 1100px) {
+  .dv-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .dv-grid-2,
+  .dv-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}

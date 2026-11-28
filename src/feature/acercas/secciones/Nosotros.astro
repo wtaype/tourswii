@@ -1,0 +1,145 @@
+---
+// src/feature/acercas/secciones/Nosotros.astro
+// 🏛️ Página Nosotros (0 Imágenes · Puro Texto Estructurado + Gráficos CSS · 0ms · .conwii 85vw)
+
+import { getFeatureLang, langPrincipal, type Idioma } from '@idioma';
+import { WII_INFO, rellenarWii } from '../lib/wiiVars';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+const locales = import.meta.glob<Record<string, any>>('../idioma/*.json', {
+  eager: true,
+  import: 'default'
+});
+const t = rellenarWii(getFeatureLang(locales, idioma).nosotros || {});
+
+const tituloHighlight = t.titulo_highlight || '';
+const historiaP1 = t.historia_p1 || '';
+const historiaP2 = t.historia_p2 || '';
+
+const metricas = Array.isArray(t.metricas) ? t.metricas : [];
+const valores = Array.isArray(t.valores) ? t.valores : [];
+const proceso = Array.isArray(t.proceso) ? t.proceso : [];
+const pilares = Array.isArray(t.pilares) ? t.pilares : [];
+---
+
+<section class="acercas-page-wrap" aria-label={t.page_title || 'Nosotros'}>
+  <div class="conwii">
+    <!-- Encabezado Corporativo -->
+    <header class="acercas-hero-header">
+      {t.badge && <div class="acercas-badge-pill">{t.badge}</div>}
+      <h1 class="acercas-hero-title">
+        {t.titulo_start} {tituloHighlight && <span>{tituloHighlight}</span>}
+      </h1>
+      {t.desc && <p class="acercas-hero-desc">{t.desc}</p>}
+
+      <div class="acercas-meta-strip">
+        <span class="acercas-meta-chip">
+          <i class="fa-solid fa-code"></i>
+          <span>{WII_INFO.by}</span>
+        </span>
+        <span class="acercas-meta-chip">
+          <i class="fa-solid fa-envelope"></i>
+          <span>{WII_INFO.correo}</span>
+        </span>
+        <span class="acercas-meta-chip">
+          <i class="fa-solid fa-bolt"></i>
+          <span>v{WII_INFO.version} · {WII_INFO.slogan}</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Bloque 1: Historia + Gráficos de Métricas (0 imágenes) -->
+    <div class="nosotros-intro-grid">
+      <article class="nosotros-story-card">
+        <div class="nosotros-story-body">
+          <h2 class="nosotros-story-title">{t.historia_titulo}</h2>
+          <p class="nosotros-story-text">{historiaP1}</p>
+          {historiaP2 && <p class="nosotros-story-text">{historiaP2}</p>}
+          {t.historia_p3 && <p class="nosotros-story-text">{t.historia_p3}</p>}
+        </div>
+
+        <div class="nosotros-mv-grid">
+          <div class="nosotros-mv-box">
+            <h3>{t.mision_tit}</h3>
+            <p>{t.mision_desc}</p>
+          </div>
+          <div class="nosotros-mv-box">
+            <h3>{t.vision_tit}</h3>
+            <p>{t.vision_desc}</p>
+          </div>
+        </div>
+      </article>
+
+      <aside class="nosotros-metrics-card">
+        <h2 class="nosotros-section-sub">{t.metricas_titulo}</h2>
+        <div class="nosotros-metrics-list">
+          {metricas.map((m: any) => (
+            <div class="nosotros-metric-row">
+              <div class="nosotros-metric-head">
+                <span class="nosotros-metric-label">{m.label}</span>
+                <strong class="nosotros-metric-val">{m.valor}</strong>
+              </div>
+              <div class="nosotros-metric-track">
+                <div class="nosotros-metric-fill" data-pct={m.pct}></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bloque 2: Principios de Cultura Técnica -->
+    {valores.length > 0 && (
+      <div class="nosotros-block-section">
+        <h2 class="nosotros-block-heading">{t.valores_titulo}</h2>
+        <div class="nosotros-pilares-grid">
+          {valores.map((v: any) => (
+            <article class="nosotros-pilar-card">
+              <div class="nosotros-emoji-badge">{v.emoji}</div>
+              <h3>{v.titulo}</h3>
+              <p>{v.desc}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <!-- Bloque 3: Metodología de Ingeniería en 4 Fases -->
+    {proceso.length > 0 && (
+      <div class="nosotros-block-section">
+        <h2 class="nosotros-block-heading">{t.proceso_titulo}</h2>
+        <div class="nosotros-pilares-grid">
+          {proceso.map((pr: any) => (
+            <article class="nosotros-pilar-card">
+              <div class="nosotros-step-num">{pr.paso}</div>
+              <h3>{pr.titulo}</h3>
+              <p>{pr.desc}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <!-- Bloque 4: Pilares de Garantía -->
+    {pilares.length > 0 && (
+      <div class="nosotros-block-section">
+        <h2 class="nosotros-block-heading">{t.pilares_titulo}</h2>
+        <div class="nosotros-pilares-grid">
+          {pilares.map((p: any) => (
+            <article class="nosotros-pilar-card">
+              <div class="nosotros-pilar-icon">
+                <i class={p.icono}></i>
+              </div>
+              <h3>{p.titulo}</h3>
+              <p>{p.desc}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+</section>

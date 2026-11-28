@@ -1,0 +1,250 @@
+{
+  "nosotros": {
+    "page_title": "Nosotros",
+    "badge": "⚡ Suite Dev & SEO en tu Navegador · v{version}",
+    "titulo_start": "Conoce",
+    "titulo_highlight": "{app}",
+    "desc": "Suite gratuita de herramientas ultrarrápidas para desarrolladores web: compresión WebP/AVIF, lectores JSON/Markdown, auditoría SEO/Speed en vivo y guías prácticas.",
+    "historia_titulo": "🚀 Herramientas Reales de Alto Rendimiento, 100% en tu Navegador",
+    "historia_p1": "{app} ({slogan}) nació para resolver tareas diarias de desarrollo web sin registros forzosos, sin marcas de agua ni servidores intermedios lentos.",
+    "historia_p2": "Desarrollado por {by} con arquitectura modular Astro y procesamiento local en el navegador, cada herramienta prioriza privacidad, velocidad sub-segundo y cero fricción.",
+    "historia_p3": "Todo el procesamiento de imágenes (ImgWii), validación JSON y lectura Markdown ocurre localmente en tu dispositivo; las auditorías en vivo se conectan directo a Google PageSpeed y metadatos.",
+    "metricas_titulo": "📊 Indicadores de la Plataforma",
+    "metricas": [
+      { "valor": "6+", "label": "Herramientas Integradas", "pct": "96%" },
+      { "valor": "100%", "label": "Procesamiento Local (Privado)", "pct": "100%" },
+      { "valor": "< 1.0s", "label": "Carga en Edge Cloudflare", "pct": "98%" },
+      { "valor": "ES / EN", "label": "Soporte Bilingüe Nativo", "pct": "100%" }
+    ],
+    "mision_tit": "🎯 Misión",
+    "mision_desc": "Dar a cada programador y creador web una suite rápida, gratuita y transparente para optimizar imágenes, validar datos, auditar SEO/Speed y aprender buenas prácticas.",
+    "vision_tit": "🔭 Visión",
+    "vision_desc": "Convertir a {app} en la caja de herramientas diaria de referencia para proyectos web modernos con Astro, Cloudflare, Vercel y Firebase.",
+    "valores_titulo": "⚡ Principios de Diseño",
+    "valores": [
+      { "emoji": "⚡", "titulo": "Cero Fricción", "desc": "Abre la herramienta y úsala al instante: sin cuentas obligatorias ni límites artificiales en herramientas locales." },
+      { "emoji": "🔐", "titulo": "Privacidad Local", "desc": "Tus imágenes, JSON, archivos Markdown y API Keys personales se quedan en tu navegador (LocalStorage)." },
+      { "emoji": "📐", "titulo": "Código Modular", "desc": "Construido con Astro, CSS en variables de tema y utilidades ligeras sin dependencias pesadas." },
+      { "emoji": "🌍", "titulo": "Bilingüe y Accesible", "desc": "Interfaz completa en Español e Inglés con tema claro/oscuro y atajos de productividad." }
+    ],
+    "proceso_titulo": "🛠️ Flujo Recomendado en {app}",
+    "proceso": [
+      { "paso": "01", "titulo": "Optimiza tus Imágenes", "desc": "Convierte JPG/PNG a WebP o AVIF en /imgwii y renombra en lote para SEO." },
+      { "paso": "02", "titulo": "Valida Datos & Docs", "desc": "Formatea JSON en /lector-json y previsualiza tus README o guías en /lector-md." },
+      { "paso": "03", "titulo": "Audita SEO & Metas", "desc": "Analiza cualquier URL en /seo-test con vista previa Google SERP y generador _headers." },
+      { "paso": "04", "titulo": "Mide Core Web Vitals", "desc": "Verifica FCP, LCP, CLS y peso real en /speed-test antes de lanzar a producción." }
+    ],
+    "pilares_titulo": "🏆 Lo que Hace Diferente a {app}",
+    "pilares": [
+      { "icono": "fa-solid fa-gauge-high", "titulo": "Velocidad Real", "desc": "Alojado en Cloudflare Workers para responder en milisegundos desde cualquier país." },
+      { "icono": "fa-solid fa-key", "titulo": "Tu Propia API Key", "desc": "Conecta tu clave gratuita de Google PageSpeed en /ajustes para auditorías ilimitadas." },
+      { "icono": "fa-solid fa-graduation-cap", "titulo": "Aprende Haciendo", "desc": "Incluye guías paso a paso para Astro, Cloudflare, Vercel y Firebase en /aprender." },
+      { "icono": "fa-solid fa-shield-halved", "titulo": "Sin Rastreadores", "desc": "Cero publicidad invasiva ni venta de datos; solo herramientas útiles para devs." }
+    ]
+  },
+  "terminos": {
+    "page_title": "Términos de Uso",
+    "badge": "⚖️ Uso Transparente · {app}",
+    "titulo_start": "Términos de Uso de",
+    "titulo_highlight": "{app}",
+    "desc": "Condiciones claras y directas sobre el uso de las herramientas gratuitas de {app}, desarrolladas por {by}.",
+    "vigencia": "Versión {version} · Noviembre 2026",
+    "indice_tit": "Índice Rápido:",
+    "clausulas": [
+      {
+        "num": "01",
+        "icono": "fa-solid fa-toolbox",
+        "titulo": "Uso Libre de las Herramientas",
+        "texto": "{app} ofrece utilidades web gratuitas para optimización de imágenes, lectura técnica y análisis SEO/Speed.",
+        "items": [
+          "Puedes usar todas las herramientas para proyectos personales o comerciales.",
+          "Las herramientas locales (ImgWii, Lector JSON, Lector MD) procesan archivos 100% en tu navegador.",
+          "No garantizamos disponibilidad ininterrumpida de APIs externas de terceros como Google PageSpeed."
+        ]
+      },
+      {
+        "num": "02",
+        "icono": "fa-solid fa-key",
+        "titulo": "Claves API y Cuotas",
+        "texto": "Para las pruebas de SEO Test y Speed Test, puedes usar la cuota compartida del sistema o ingresar tu propia API Key en /ajustes.",
+        "items": [
+          "La API Key que guardes en /ajustes se almacena únicamente en tu navegador.",
+          "El uso responsable evita bloqueos temporales por límite de peticiones de Google."
+        ]
+      },
+      {
+        "num": "03",
+        "icono": "fa-solid fa-shield-halved",
+        "titulo": "Propiedad de tus Archivos",
+        "texto": "Nunca reclamamos derechos ni almacenamos copias de las imágenes, JSON o documentos que procesas en la plataforma.",
+        "items": [
+          "Todo archivo convertido o descargado sigue siendo 100% de tu propiedad.",
+          "Al cerrar o limpiar tu navegador, cualquier caché local desaparece."
+        ]
+      },
+      {
+        "num": "04",
+        "icono": "fa-solid fa-envelope-open-text",
+        "titulo": "Contacto y Reportes",
+        "texto": "Si encuentras algún fallo o deseas sugerir una mejora, puedes escribirnos por los canales oficiales.",
+        "items": [
+          "Sitio oficial: {linkweb}",
+          "Correo de soporte: {correo}"
+        ]
+      }
+    ]
+  },
+  "cookies": {
+    "page_title": "Política de Cookies",
+    "badge": "🍪 Almacenamiento Local · {app}",
+    "titulo_start": "Política de",
+    "titulo_highlight": "Cookies & Storage",
+    "desc": "En {app} respetamos tu privacidad. Solo guardamos claves técnicas en tu propio navegador (LocalStorage) para recordar tus preferencias.",
+    "vigencia": "Versión {version} · Noviembre 2026",
+    "clausulas": [
+      {
+        "num": "01",
+        "icono": "fa-solid fa-cookie-bite",
+        "titulo": "¿Qué guardamos en tu navegador?",
+        "texto": "Usamos LocalStorage para recordar tu tema (Luz/Noche), estado de la barra lateral, pestaña activa en Aprender y caché de tu último análisis SEO/Speed."
+      },
+      {
+        "num": "02",
+        "icono": "fa-solid fa-key",
+        "titulo": "Tu API Key de Google",
+        "texto": "Si configuras tu clave en /ajustes, se guarda exclusivamente en tu navegador para enviarla directo en tus auditorías sin pasar por bases de datos externas."
+      },
+      {
+        "num": "03",
+        "icono": "fa-solid fa-shield-halved",
+        "titulo": "Cero rastreadores publicitarios",
+        "texto": "No usamos cookies de terceros para perfilado comercial ni vendemos datos de navegación."
+      },
+      {
+        "num": "04",
+        "icono": "fa-solid fa-laptop-file",
+        "titulo": "Control total desde tu navegador",
+        "texto": "Puedes borrar el almacenamiento local en cualquier momento desde las herramientas de desarrollador o ajustes de tu navegador. Consultas: {correo}."
+      }
+    ],
+    "tabla_tit": "Registro Técnico de Claves en Uso",
+    "col_clave": "Clave / Nombre",
+    "col_tipo": "Categoría",
+    "col_proposito": "Finalidad",
+    "col_duracion": "Duración",
+    "filas": [
+      { "clave": "witema", "tipo": "Esencial", "proposito": "Guarda tu preferencia de tema visual (Luz o Noche) sin parpadeos.", "duracion": "Persistente" },
+      { "clave": "dv_sidebar_collapsed", "tipo": "Preferencia", "proposito": "Recuerda si el menú lateral está expandido o colapsado.", "duracion": "Persistente" },
+      { "clave": "dv_aprender_tab", "tipo": "Preferencia", "proposito": "Mantiene la última guía abierta en /aprender.", "duracion": "Persistente" },
+      { "clave": "dv_seo_cache / dv_speed_cache", "tipo": "Funcional", "proposito": "Guarda tu último reporte SEO/Speed para recarga instantánea.", "duracion": "Local" },
+      { "clave": "dv_google_keys", "tipo": "Opcional", "proposito": "Almacena tu API Key personal de Google PageSpeed si la configuras en /ajustes.", "duracion": "Local" }
+    ]
+  },
+  "privacidad": {
+    "page_title": "Política de Privacidad",
+    "badge": "🔒 Privacidad por Diseño · {app}",
+    "titulo_start": "Política de",
+    "titulo_highlight": "Privacidad",
+    "desc": "En {app} priorizamos el procesamiento local en tu navegador para que tus archivos y configuraciones permanezcan bajo tu control.",
+    "vigencia": "Versión {version} · Noviembre 2026",
+    "indice_tit": "Índice rápido:",
+    "clausulas": [
+      {
+        "num": "01",
+        "icono": "fa-solid fa-database",
+        "titulo": "Datos Procesados Localmente",
+        "texto": "ImgWii, Lector JSON y Lector MD ejecutan todo en memoria dentro de tu navegador sin subir archivos a ningún servidor.",
+        "items": [
+          "Tus imágenes, archivos JSON y Markdown nunca abandonan tu dispositivo.",
+          "Los mensajes de Contacto o Feedback se registran localmente como historial de sesión."
+        ]
+      },
+      {
+        "num": "02",
+        "icono": "fa-solid fa-globe",
+        "titulo": "Consultas en Vivo (SEO Test & Speed Test)",
+        "texto": "Cuando analizas una URL pública en /seo-test o /speed-test, la URL solicitada se consulta vía Google PageSpeed API y el endpoint de metadatos.",
+        "items": [
+          "Solo se consulta la URL pública que ingresas explícitamente.",
+          "No indexamos ni publicamos tus análisis."
+        ]
+      },
+      {
+        "num": "03",
+        "icono": "fa-solid fa-shield-halved",
+        "titulo": "Seguridad y HTTPS",
+        "texto": "{app} se sirve íntegramente bajo HTTPS en Cloudflare Workers con cabeceras de seguridad activas.",
+        "items": [
+          "Conexiones cifradas TLS en todas las rutas.",
+          "Contacto directo para consultas de privacidad: {correo}."
+        ]
+      }
+    ]
+  },
+  "contacto": {
+    "page_title": "Contacto",
+    "badge": "📬 Contacto Directo · {app}",
+    "titulo_start": "Conversemos sobre",
+    "titulo_highlight": "{app}",
+    "desc": "¿Tienes sugerencias de nuevas herramientas, encontraste un bug o quieres colaborar? Escríbenos directo.",
+    "card_wa_tit": "Canal Web Oficial",
+    "card_wa_btn": "Visitar {app}",
+    "card_mail_tit": "Correo Directo",
+    "card_mail_btn": "Enviar Correo",
+    "card_sede_tit": "Autor & Proyecto",
+    "card_sede_btn": "Ver Herramientas",
+    "card_plat_tit": "Estado & Versión",
+    "form_tit": "Envíanos un Mensaje",
+    "form_desc": "Tu consulta se guarda en tu historial local y nos ayuda a mejorar {app}.",
+    "lbl_nombre": "Nombre Completo *",
+    "ph_nombre": "Ej. Juan Pérez",
+    "lbl_correo": "Correo Electrónico *",
+    "ph_correo": "juan@mi-negocio.com",
+    "lbl_asunto": "Asunto / Herramienta *",
+    "ph_asunto": "Ej. Sugerencia para Speed Test o ImgWii",
+    "lbl_mensaje": "Mensaje *",
+    "ph_mensaje": "Cuéntanos qué mejora o función te gustaría ver...",
+    "btn_enviar": "Enviar Mensaje",
+    "exito_tit": "¡Mensaje Guardado!",
+    "exito_desc": "Gracias por tu mensaje. También puedes escribir directo a {correo} si necesitas respuesta rápida.",
+    "btn_nuevo": "Enviar Otro Mensaje"
+  },
+  "feedback": {
+    "page_title": "Feedback",
+    "badge": "⭐ Tu Opinión Mejora {app}",
+    "titulo_start": "Comparte tu",
+    "titulo_highlight": "Experiencia",
+    "desc": "Ayúdanos a seguir puliendo la velocidad y utilidad de {app} ({slogan}).",
+    "lbl_rating": "Calificación General *",
+    "lbl_cat": "Herramienta Evaluada *",
+    "cats": [
+      "ImgWii (WebP & Resize)",
+      "Lector JSON & Lector MD",
+      "SEO Test & Meta Tags",
+      "Speed Test (Core Web Vitals)",
+      "Aprender & Guías"
+    ],
+    "lbl_nombre": "Tu Nombre (Opcional)",
+    "ph_nombre": "Ej. Juan Pérez",
+    "lbl_comentario": "Tu Comentario o Sugerencia *",
+    "ph_comentario": "¿Qué te pareció más útil o qué mejorarías en v2?",
+    "btn_enviar": "Enviar Feedback",
+    "exito_tit": "¡Muchas Gracias por tu Feedback!",
+    "exito_desc": "Tu valoración quedó registrada y nos ayuda a construir una mejor versión 2.",
+    "btn_nuevo": "Enviar Otra Valoración"
+  },
+  "mas": {
+    "page_title": "Más Herramientas",
+    "badge": "📱 Menú Completo · {app}",
+    "titulo_start": "Más en",
+    "titulo_highlight": "{app}",
+    "desc": "Accede al resto de herramientas para desarrolladores y a toda la información del proyecto.",
+    "tools_title": "Herramientas Adicionales",
+    "about_title": "Información & Legal",
+    "ajustes_label": "Ajustes API",
+    "extra_subs": {
+      "aprender": "Guías Astro, CF y Resend",
+      "ajustes": "Keys Google PageSpeed"
+    }
+  }
+}

@@ -1,3 +1,4 @@
+Dios bendice este proyecto, gracias por todo te amoo
 # Astro Starter Kit: Minimal
 
 ```sh

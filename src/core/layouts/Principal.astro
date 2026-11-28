@@ -1,0 +1,64 @@
+﻿---
+// src/core/layouts/Principal.astro
+import { ClientRouter } from 'astro:transitions';
+import { configurar } from '@semillas';
+import { getIdioma, type Idioma } from '@idioma';
+import Sidebar from '@componentes/Sidebar.astro';
+import Mobile from '@componentes/Mobile.astro';
+import Acerca from '@componentes/Acerca.astro';
+
+import witemaCss from '@wicss/witema.css?inline';
+import fontsCss from '@wicss/fonts.css?inline';
+import faCss from '@wicss/fontawesome.css?inline';
+import appCss from '@wicss/app.css?inline';
+
+interface Props {
+  titulo?: string;
+  descripcion?: string;
+  idioma?: Idioma;
+}
+
+const idiomaActivo: Idioma = Astro.props.idioma || getIdioma(Astro.url.pathname);
+const {
+  titulo = `${configurar.app} — ${configurar.slogan}`,
+  descripcion = 'Suite de herramientas dev, optimización WebP, lectores JSON/MD y auditoría SEO/Speed.'
+} = Astro.props;
+
+const globalCss = `${witemaCss}\n${fontsCss}\n${faCss}\n${appCss}`;
+const { temaDefecto, storageKeys } = configurar;
+const themeScript = `(()=>{try{const s=matchMedia('(prefers-color-scheme:dark)').matches?'noche':'${temaDefecto}';document.documentElement.dataset.theme=localStorage.getItem('${storageKeys.tema}')||s;if(localStorage.getItem('${storageKeys.sidebar}')==='1')document.documentElement.classList.add('dv-collapsed')}catch{}})();`;
+---
+
+<!doctype html>
+<html lang={idiomaActivo} data-theme={temaDefecto}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{titulo}</title>
+    <meta name="description" content={descripcion} />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <ClientRouter fallback="swap" />
+    <script is:inline set:html={themeScript} />
+    <style set:html={globalCss} data-astro-transition-persist="global-css"></style>
+  </head>
+
+  <body>
+    <div class="wii-shell">
+      <Sidebar idioma={idiomaActivo} />
+
+      <div class="wii-main-area">
+        <main id="wimain" class="wii-content">
+          <slot />
+        </main>
+      </div>
+
+      <Mobile idioma={idiomaActivo} />
+    </div>
+
+    <Acerca idioma={idiomaActivo} />
+
+    <script>
+      import '@layouts/principal.js';
+    </script>
+  </body>
+</html>
