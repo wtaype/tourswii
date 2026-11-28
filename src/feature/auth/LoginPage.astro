@@ -1,0 +1,49 @@
+---
+// src/feature/auth/LoginPage.astro
+// Plantilla maestra de pagina de inicio de sesion dedicada (Bilingue, Anti-FOUC y con Layout Oficial #wimain)
+
+import Principal from '@core/layouts/Principal.astro';
+import { buildRuta, type Idioma } from '@idioma';
+import loginCss from './login.css?inline';
+import { ROL_PATH } from '@core/rutas.js';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = 'es' } = Astro.props;
+const ruta = buildRuta('/login', idioma);
+const rolPathJson = JSON.stringify(ROL_PATH);
+---
+
+<Principal idioma={idioma} ruta={ruta} feature="login">
+  <!-- GUARD ANTI-FOUC ULTRA RAPIDO (0ms de latencia en <head>) -->
+  <script slot="head" is:inline define:vars={{ rolPathJson }}>
+    try {
+      const item = localStorage.getItem('wismile');
+      if (item) {
+        const parsed = JSON.parse(item);
+        const smile = (parsed && parsed.value) ? parsed.value : parsed;
+        const isExpired = parsed && parsed.expiry && Date.now() > parsed.expiry;
+        if (smile && !isExpired && smile.rol) {
+          const roles = JSON.parse(rolPathJson || '{}');
+          const params = new URLSearchParams(window.location.search);
+          const redirect = params.get('redirect');
+          window.location.replace(redirect || roles[smile.rol] || '/');
+        }
+      }
+    } catch (e) {}
+  </script>
+
+  <!-- Inyección de estilos de Auth en el head sin CSS bloqueante -->
+  <style slot="head" is:global set:html={loginCss}></style>
+
+  <!-- Envoltura de tarjeta centrada dentro de #wimain (con Header y Footer oficiales) -->
+  <div class="wilg_page_wrap">
+    <div class="wilg_card">
+      <form id="liForm">
+        <!-- Se puebla dinámicamente con visual.js -->
+      </form>
+    </div>
+  </div>
+</Principal>
