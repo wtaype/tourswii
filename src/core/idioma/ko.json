@@ -1,0 +1,38 @@
+{
+  "nav": {
+    "inicio": { "label": "홈", "sub": "Huacachina" },
+    "tours": { "label": "투어" },
+    "confianza": { "label": "안전 보장" },
+    "que-llevar": { "label": "준비물" },
+    "blog": { "label": "블로그" },
+    "resenas": { "label": "후기" },
+    "ubicacion": { "label": "위치" },
+    "faq": { "label": "FAQ" }
+  },
+  "topbar": {
+    "disponible": "오늘 예약 가능",
+    "horario": "월~일요일: 오후 3:00 (선셋 투어)"
+  },
+  "cta": {
+    "reservar": "예약하기",
+    "mapa": "지도"
+  },
+  "util": {
+    "temaLuz": "다크 테마",
+    "temaNoche": "라이트 테마",
+    "idioma": "언어",
+    "acerca": "소개",
+    "cuenta": "내 계정 / 로그인"
+  },
+  "acerca": {
+    "descripcion": "와카치나 사막 공식 투어 운영사: 바디보드, 프로 부츠 샌드보딩, 선셋 글램핑 및 무료 HD 사진 촬영.",
+    "enlaces": {
+      "nosotros": "회사 소개",
+      "contacto": "문의하기",
+      "feedback": "피드백",
+      "privacidad": "개인정보 처리방침",
+      "terminos": "이용약관",
+      "cookies": "쿠키 정책"
+    }
+  }
+}

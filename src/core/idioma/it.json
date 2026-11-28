@@ -1,0 +1,38 @@
+{
+  "nav": {
+    "inicio": { "label": "Home", "sub": "Huacachina" },
+    "tours": { "label": "Tour" },
+    "confianza": { "label": "Sicurezza" },
+    "que-llevar": { "label": "Cosa Portare" },
+    "blog": { "label": "Blog" },
+    "resenas": { "label": "Recensioni" },
+    "ubicacion": { "label": "Posizione" },
+    "faq": { "label": "FAQ" }
+  },
+  "topbar": {
+    "disponible": "Posti disponibili oggi",
+    "horario": "Lunedì a Domenica: 15:00 (Tramonto)"
+  },
+  "cta": {
+    "reservar": "Prenota",
+    "mapa": "Mappa"
+  },
+  "util": {
+    "temaLuz": "Tema Scuro",
+    "temaNoche": "Tema Chiaro",
+    "idioma": "Lingua",
+    "acerca": "Chi siamo",
+    "cuenta": "Il mio Account / Accesso"
+  },
+  "acerca": {
+    "descripcion": "Operatore ufficiale tra le dune di Huacachina: bodyboard, sandboard pro con scarponi, glamping al tramonto e foto HD gratuite.",
+    "enlaces": {
+      "nosotros": "Chi siamo",
+      "contacto": "Contatti",
+      "feedback": "Feedback",
+      "privacidad": "Privacy",
+      "terminos": "Termini",
+      "cookies": "Cookie"
+    }
+  }
+}

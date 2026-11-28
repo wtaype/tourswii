@@ -1,6 +1,7 @@
 // src/feature/acercas/lib/wiiVars.ts
-// Reemplaza placeholders ({app}, {slogan}, {by}, {version}, {linkweb}, {correo}) usando @wii
+// Reemplaza placeholders ({app}, {slogan}, {by}, {version}, {linkweb}, {correo}) usando @wii y tourswii.js
 import { app, slogan, by, version, linkweb } from '@wii';
+import { tourswii } from '@semillas/tourswii.js';
 
 export const WII_INFO = {
   app,
@@ -8,7 +9,7 @@ export const WII_INFO = {
   by,
   version,
   linkweb,
-  correo: 'contacto@seowii.com'
+  correo: tourswii.contacto.correo
 };
 
 export function rellenarWii<T>(valor: T): T {

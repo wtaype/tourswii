@@ -1,6 +1,6 @@
 ---
 // src/feature/acercas/AcercasPage.astro
-// ⭐ Contenedor unificado bilingüe para las 6 secciones de Acerca (Nosotros, Contacto, Feedback, Privacidad, Términos, Cookies)
+// 📄 Contenedor unificado multilingüe para las secciones legales y de contacto
 import './acercas.css';
 import Nosotros from './secciones/Nosotros.astro';
 import Contacto from './secciones/Contacto.astro';
@@ -8,13 +8,12 @@ import Feedback from './secciones/Feedback.astro';
 import Privacidad from './secciones/Privacidad.astro';
 import Terminos from './secciones/Terminos.astro';
 import Cookies from './secciones/Cookies.astro';
-import Mas from './secciones/Mas.astro';
 import { configurar } from '@semillas/configurar.js';
 import { buildRuta, getCoreLang, langPrincipal, type Idioma } from '@idioma';
 
 interface Props {
   idioma?: Idioma;
-  seccion: 'nosotros' | 'contacto' | 'feedback' | 'privacidad' | 'terminos' | 'cookies' | 'mas';
+  seccion: 'nosotros' | 'contacto' | 'feedback' | 'privacidad' | 'terminos' | 'cookies';
 }
 
 const { idioma = langPrincipal, seccion } = Astro.props;
@@ -26,8 +25,7 @@ const SECCIONES = {
   feedback: Feedback,
   privacidad: Privacidad,
   terminos: Terminos,
-  cookies: Cookies,
-  mas: Mas
+  cookies: Cookies
 };
 
 const SeccionActiva = SECCIONES[seccion] || Nosotros;
@@ -35,9 +33,9 @@ const SeccionActiva = SECCIONES[seccion] || Nosotros;
 
 <section class="dv-ac-shell">
   <nav class="dv-card dv-ac-topbar" aria-label={tCore.util?.acerca || 'Acerca'}>
-    <a href={buildRuta('/', idioma)} class="dv-btn dv-btn-sm" data-astro-prefetch="hover">
+    <a href={buildRuta('/', idioma)} class="dv-btn dv-btn-sm" data-astro-prefetch="viewport">
       <i class="fa-solid fa-arrow-left"></i>
-      <span>{tCore.nav?.general?.label || 'General'}</span>
+      <span>{tCore.nav?.inicio?.label || 'Inicio'}</span>
     </a>
 
     <div class="dv-ac-tabs">
@@ -47,7 +45,7 @@ const SeccionActiva = SECCIONES[seccion] || Nosotros;
           <a
             href={buildRuta(link.href, idioma)}
             class={`dv-btn dv-btn-sm ${seccion === link.id ? 'dv-btn-pri' : ''}`}
-            data-astro-prefetch="hover"
+            data-astro-prefetch="viewport"
           >
             <i class={link.icono}></i>
             <span>{label}</span>

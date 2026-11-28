@@ -1,24 +1,31 @@
 {
   "nav": {
-    "general": { "label": "General", "sub": "Dev Tools" },
-    "imgwii": { "label": "ImgWii", "sub": "WebP & Resize" },
-    "lector-json": { "label": "JSON Reader", "sub": "Validate & Tree" },
-    "lector-md": { "label": "MD Reader", "sub": "Markdown View" },
-    "seo-test": { "label": "SEO Audit", "sub": "Meta & Headers" },
-    "speed-test": { "label": "Speed Test", "sub": "Weight & Vitals" }
+    "inicio": { "label": "Home", "sub": "Huacachina" },
+    "tours": { "label": "Tours" },
+    "confianza": { "label": "Safety" },
+    "que-llevar": { "label": "What to Bring" },
+    "blog": { "label": "Blog" },
+    "resenas": { "label": "Reviews" },
+    "ubicacion": { "label": "Location" },
+    "faq": { "label": "FAQ" }
+  },
+  "topbar": {
+    "disponible": "Spots available today",
+    "horario": "Monday to Sunday: 3:00 p.m. (Sunset Shift)"
+  },
+  "cta": {
+    "reservar": "Book Now",
+    "mapa": "Map"
   },
   "util": {
-    "temaLuz": "Dark Mode",
-    "temaNoche": "Light Mode",
-    "idioma": "Language: EN",
+    "temaLuz": "Dark Theme",
+    "temaNoche": "Light Theme",
+    "idioma": "Language",
     "acerca": "About",
-    "aprender": "Learn",
-    "mas": "More",
-    "colapsar": "Collapse",
-    "temaMovil": "Theme"
+    "cuenta": "My Account / Login"
   },
   "acerca": {
-    "descripcion": "Ultra-fast web development suite for image optimization, technical readers, and SEO/Speed auditing 100% in your browser.",
+    "descripcion": "Official operator in the Huacachina dunes: bodyboard, pro sandboard with boots, sunset glamping, and free HD photos.",
     "enlaces": {
       "nosotros": "About Us",
       "contacto": "Contact",

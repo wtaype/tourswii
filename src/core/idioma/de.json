@@ -1,0 +1,38 @@
+{
+  "nav": {
+    "inicio": { "label": "Start", "sub": "Huacachina" },
+    "tours": { "label": "Touren" },
+    "confianza": { "label": "Sicherheit" },
+    "que-llevar": { "label": "Mitbringen" },
+    "blog": { "label": "Blog" },
+    "resenas": { "label": "Bewertungen" },
+    "ubicacion": { "label": "Standort" },
+    "faq": { "label": "FAQ" }
+  },
+  "topbar": {
+    "disponible": "Heute Plätze frei",
+    "horario": "Montag bis Sonntag: 15:00 Uhr (Sunset-Tour)"
+  },
+  "cta": {
+    "reservar": "Buchen",
+    "mapa": "Karte"
+  },
+  "util": {
+    "temaLuz": "Dunkelmodus",
+    "temaNoche": "Hellmodus",
+    "idioma": "Sprache",
+    "acerca": "Über uns",
+    "cuenta": "Mein Konto / Login"
+  },
+  "acerca": {
+    "descripcion": "Offizieller Anbieter in den Dünen von Huacachina: Bodyboard, Pro-Sandboard mit Boots, Sunset-Glamping und kostenlose HD-Fotos.",
+    "enlaces": {
+      "nosotros": "Über uns",
+      "contacto": "Kontakt",
+      "feedback": "Feedback",
+      "privacidad": "Datenschutz",
+      "terminos": "AGB",
+      "cookies": "Cookies"
+    }
+  }
+}

@@ -1,17 +1,12 @@
 // src/core/rutas.js
-// 🗺️ Enrutador Central de dev.seowii.com
+// 🗺️ Enrutador Central de tourswii-web
 
 import { configurar } from '@semillas';
 import { limpiarPrefijoIdioma, buildRuta } from '@idioma';
 
 export const RUTAS = {
-  general: '/',
-  imgwii: '/imgwii',
-  lectorJson: '/lector-json',
-  lectorMd: '/lector-md',
-  seoTest: '/seo-test',
-  speedTest: '/speed-test',
-  aprender: '/aprender',
+  inicio: '/',
+  login: '/login',
   nosotros: '/nosotros',
   contacto: '/contacto',
   privacidad: '/privacidad',

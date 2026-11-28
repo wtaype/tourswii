@@ -1,24 +1,31 @@
 {
   "nav": {
-    "general": { "label": "General", "sub": "Herramientas" },
-    "imgwii": { "label": "ImgWii", "sub": "WebP & Resize" },
-    "lector-json": { "label": "Lector JSON", "sub": "Validar & Árbol" },
-    "lector-md": { "label": "Lector MD", "sub": "Visor Markdown" },
-    "seo-test": { "label": "SEO Test", "sub": "Meta & Headers" },
-    "speed-test": { "label": "Speed Test", "sub": "Peso & Vitals" }
+    "inicio": { "label": "Inicio", "sub": "Huacachina" },
+    "tours": { "label": "Tours" },
+    "confianza": { "label": "Confianza" },
+    "que-llevar": { "label": "Qué Llevar" },
+    "blog": { "label": "Blog" },
+    "resenas": { "label": "Reseñas" },
+    "ubicacion": { "label": "Ubicación" },
+    "faq": { "label": "FAQ" }
+  },
+  "topbar": {
+    "disponible": "Cupos disponibles hoy",
+    "horario": "Lunes a Domingo: 3:00 p.m. (Turno Sunset)"
+  },
+  "cta": {
+    "reservar": "Reservar",
+    "mapa": "Mapa"
   },
   "util": {
     "temaLuz": "Tema Noche",
     "temaNoche": "Tema Luz",
-    "idioma": "Idioma: ES",
+    "idioma": "Idioma",
     "acerca": "Acerca",
-    "aprender": "Aprender",
-    "mas": "Más",
-    "colapsar": "Colapsar",
-    "temaMovil": "Tema"
+    "cuenta": "Mi Cuenta / Acceso"
   },
   "acerca": {
-    "descripcion": "Suite ultrarrápida para desarrollo web, optimización de imágenes, lectura técnica y auditoría SEO/Speed 100% en tu navegador.",
+    "descripcion": "Operador oficial en las dunas de Huacachina: bodyboard, sandboard pro con botas, glamping sunset y fotos HD gratis.",
     "enlaces": {
       "nosotros": "Nosotros",
       "contacto": "Contacto",

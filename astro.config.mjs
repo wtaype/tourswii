@@ -1,5 +1,60 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, passthroughImageService } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+import { linkweb } from './src/wii.js';
 
-// https://astro.build/config
-export default defineConfig({});
+const LOCALES = ['es', 'en', 'pt', 'fr', 'de', 'nl', 'it', 'ja', 'zh', 'ko'];
+
+export default defineConfig({
+  site: linkweb,
+  base: '/',
+  compressHTML: true,
+  devToolbar: { enabled: false },
+
+  i18n: {
+    defaultLocale: 'es',
+    locales: LOCALES,
+    routing: { prefixDefaultLocale: false }
+  },
+
+  prefetch: {
+    defaultStrategy: 'viewport'
+  },
+
+  build: {
+    inlineStylesheets: 'always'
+  },
+
+  image: {
+    service: passthroughImageService()
+  },
+
+  integrations: [
+    sitemap({
+      i18n: {
+        defaultLocale: 'es',
+        locales: Object.fromEntries(LOCALES.map((l) => [l, l]))
+      },
+      filter: (page) => !['/personal', '/login'].some((x) => page.includes(x))
+    })
+  ],
+
+  vite: {
+    build: {
+      target: 'esnext',
+      minify: true,
+      cssMinify: true,
+      sourcemap: false,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            const norm = id.replace(/\\/g, '/');
+            if (norm.includes('node_modules/firebase') || norm.includes('node_modules/@firebase')) {
+              return 'vendor-firebase';
+            }
+          }
+        }
+      }
+    }
+  }
+});

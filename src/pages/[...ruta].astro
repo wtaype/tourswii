@@ -1,33 +1,16 @@
 ---
 // src/pages/[...ruta].astro
-// ⭐ Enrutador único bilingüe — Genera todas las rutas en ES (/) y EN (/en/...)
+// ⭐ Enrutador único multilingüe — Genera las 10 versiones de idioma + páginas legales
 import Principal from '@layouts/Principal.astro';
-import GeneralPage from '@feature/general/GeneralPage.astro';
-import ImgwiiPage from '@feature/imgwii/ImgwiiPage.astro';
-import LectorJsonPage from '@feature/lector-json/LectorJsonPage.astro';
-import LectorMdPage from '@feature/lector-md/LectorMdPage.astro';
-import SeoTestPage from '@feature/seo-test/SeoTestPage.astro';
-import SpeedTestPage from '@feature/speed-test/SpeedTestPage.astro';
-import AjustesPage from '@feature/ajustes/AjustesPage.astro';
-import AprenderPage from '@feature/aprender/AprenderPage.astro';
-import AcercasPage from '@feature/acercas/AcercasPage.astro';
-import { app } from '@wii';
+import AcercasPage from '@acercas/AcercasPage.astro';
+import { app, slogan } from '@wii';
 import { configurar } from '@semillas/configurar.js';
-import { LISTA_IDIOMAS, buildRuta, getCoreLang, type Idioma } from '@idioma';
+import { tourswii } from '@semillas/tourswii.js';
+import { LISTA_IDIOMAS, buildRuta, getCoreLang, resolverRutaIdioma, type Idioma } from '@idioma';
 
-// Genera las rutas estáticas por cada módulo y cada idioma soportado en LISTA_IDIOMAS
 export function getStaticPaths() {
-  // Las 6 rutas de Acerca vienen directo de configurar.enlacesAcerca (1 sola fuente de verdad)
   const modulos = [
-    { id: 'general', href: '/' },
-    { id: 'imgwii', href: '/imgwii' },
-    { id: 'lector-json', href: '/lector-json' },
-    { id: 'lector-md', href: '/lector-md' },
-    { id: 'seo-test', href: '/seo-test' },
-    { id: 'speed-test', href: '/speed-test' },
-    { id: 'ajustes', href: '/ajustes' },
-    { id: 'aprender', href: '/aprender' },
-    { id: 'mas', href: '/mas' },
+    { id: 'inicio', href: '/' },
     ...configurar.enlacesAcerca.map(({ id, href }) => ({ id, href }))
   ];
 
@@ -39,42 +22,54 @@ export function getStaticPaths() {
   );
 }
 
-// Mapa de módulos principales (los de Acerca caen automático en AcercasPage)
-const PAGES: Record<string, any> = {
-  general: GeneralPage,
-  imgwii: ImgwiiPage,
-  'lector-json': LectorJsonPage,
-  'lector-md': LectorMdPage,
-  'seo-test': SeoTestPage,
-  'speed-test': SpeedTestPage,
-  ajustes: AjustesPage,
-  aprender: AprenderPage
-};
-
-// Resuelve idioma, título dinámico desde @wii y componente activo de la ruta actual
 const { idioma, modulo } = Astro.props;
 const t = getCoreLang(idioma);
-const label = t.nav?.[modulo]?.label || t.util?.[modulo] || t.acerca?.enlaces?.[modulo] || modulo;
-const titulo = `${app} — ${label}`;
-const Page = PAGES[modulo] || AcercasPage;
-const scriptModulo = PAGES[modulo] ? modulo : 'acercas';
+const label = t.nav?.[modulo]?.label || t.acerca?.enlaces?.[modulo] || modulo;
+const titulo = modulo === 'inicio' ? `${app} — ${slogan}` : `${app} — ${label}`;
+const rutaActual = Astro.url.pathname || buildRuta('/', idioma);
+const esInicio = modulo === 'inicio';
+const scriptModulo = esInicio ? 'inicio' : 'acercas';
 ---
 
-<Principal idioma={idioma} titulo={titulo}>
-  {/* Contenedor neutro (display:contents) para identificar el módulo activo sin alterar el layout */}
-  <div id="dvModuloRoot" data-modulo={scriptModulo} style="display:contents">
-    <Page idioma={idioma} seccion={modulo} />
-  </div>
+<Principal idioma={idioma} titulo={titulo} ruta={rutaActual} feature={scriptModulo}>
+  <div id="twModuloRoot" data-modulo={scriptModulo} style="display:contents">
+    {esInicio ? (
+      <main style="max-width:960px;margin:6vh auto;padding:24px;font-family:'Poppins',system-ui,sans-serif">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px">
+          <div>
+            <strong style="font-size:1.3rem">{tourswii.nombre}</strong>
+            <div style="font-size:0.85rem;opacity:.75">{tourswii.subtitulo} · {slogan} · [{idioma.toUpperCase()}]</div>
+          </div>
+          <button type="button" data-action="toggle-tema" style="padding:8px 14px;border-radius:8px;cursor:pointer">
+            <i class="fa-solid fa-moon" data-tema-ico="1"></i> {t.util?.temaLuz}
+          </button>
+        </div>
 
-  {/* Carga dinámica bajo demanda del script cliente de cada feature (../feature/<mod>/<mod>.js) */}
-  <script>
-    const scripts = import.meta.glob('../feature/*/*.js');
-    const cargarModulo = () => {
-      const mod = document.getElementById('dvModuloRoot')?.dataset.modulo;
-      const ruta = mod ? `../feature/${mod}/${mod}.js` : '';
-      if (ruta && scripts[ruta]) scripts[ruta]();
-    };
-    cargarModulo();
-    document.addEventListener('astro:page-load', cargarModulo);
-  </script>
+        <p style="margin-bottom:16px">{t.acerca?.descripcion}</p>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px">
+          {LISTA_IDIOMAS.map((l) => (
+            <a
+              href={resolverRutaIdioma(rutaActual, l.code)}
+              style={`display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;border:1px solid currentColor;opacity:${l.code === idioma ? '1' : '0.65'}`}
+              data-astro-prefetch="viewport"
+            >
+              <span set:html={l.banderaSvg} />
+              <span>{l.label} · {l.nombre}</span>
+            </a>
+          ))}
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          {configurar.enlacesAcerca.map((link) => (
+            <a href={buildRuta(link.href, idioma)} style="padding:6px 12px;border-radius:8px;border:1px solid rgba(128,128,128,.35)">
+              <i class={link.icono}></i> {t.acerca?.enlaces?.[link.id] || link.id}
+            </a>
+          ))}
+        </div>
+      </main>
+    ) : (
+      <AcercasPage idioma={idioma} seccion={modulo as any} />
+    )}
+  </div>
 </Principal>

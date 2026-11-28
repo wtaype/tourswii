@@ -2,7 +2,8 @@
 // Cliente general de Inteligencia Artificial con Google Gemini (Cascada Auto-Fallback Multimodelo)
 // Resolución dinámica de API Key: Bóveda de Servicios (Local-First 0ms -> Firestore) con fallback a .env
 
-import { getls, savels, descifrar } from '@widev';
+import { getls, savels } from '@widev/storage.js';
+import { descifrar } from '@widev/cifrar.js';
 
 const MODELOS_CANDIDATOS = [
   'gemini-2.5-flash',

@@ -1,11 +1,16 @@
 ﻿---
 // src/core/layouts/Principal.astro
+// 🌐 Layout Maestro Base (0 CSS externos, 2 JS externos, 10 hreflang SEO, Anti-FOUC)
 import { ClientRouter } from 'astro:transitions';
 import { configurar } from '@semillas';
-import { getIdioma, type Idioma } from '@idioma';
-import Sidebar from '@componentes/Sidebar.astro';
-import Mobile from '@componentes/Mobile.astro';
-import Acerca from '@componentes/Acerca.astro';
+import { tourswii } from '@semillas/tourswii.js';
+import {
+  IDIOMAS,
+  LISTA_IDIOMAS,
+  getIdioma,
+  resolverRutaIdioma,
+  type Idioma
+} from '@idioma';
 
 import witemaCss from '@wicss/witema.css?inline';
 import fontsCss from '@wicss/fonts.css?inline';
@@ -16,17 +21,29 @@ interface Props {
   titulo?: string;
   descripcion?: string;
   idioma?: Idioma;
+  ruta?: string;
+  feature?: string;
 }
 
 const idiomaActivo: Idioma = Astro.props.idioma || getIdioma(Astro.url.pathname);
 const {
   titulo = `${configurar.app} — ${configurar.slogan}`,
-  descripcion = 'Suite de herramientas dev, optimización WebP, lectores JSON/MD y auditoría SEO/Speed.'
+  descripcion = `${tourswii.nombre} (${tourswii.subtitulo}) — ${configurar.slogan}`,
+  ruta = Astro.url.pathname || '/',
+  feature = 'inicio'
 } = Astro.props;
+
+const siteUrl = tourswii.linkweb;
+const canonicalUrl = new URL(ruta, siteUrl).href;
+const ogLocale = IDIOMAS[idiomaActivo]?.ogLocale || 'es_PE';
+const hreflangs = LISTA_IDIOMAS.map((l) => ({
+  code: l.code,
+  href: new URL(resolverRutaIdioma(ruta, l.code), siteUrl).href
+}));
 
 const globalCss = `${witemaCss}\n${fontsCss}\n${faCss}\n${appCss}`;
 const { temaDefecto, storageKeys } = configurar;
-const themeScript = `(()=>{try{const s=matchMedia('(prefers-color-scheme:dark)').matches?'noche':'${temaDefecto}';document.documentElement.dataset.theme=localStorage.getItem('${storageKeys.tema}')||s;if(localStorage.getItem('${storageKeys.sidebar}')==='1')document.documentElement.classList.add('dv-collapsed')}catch{}})();`;
+const themeScript = `(()=>{try{const s=matchMedia('(prefers-color-scheme:dark)').matches?'noche':'${temaDefecto}';document.documentElement.dataset.theme=localStorage.getItem('${storageKeys.tema}')||s;}catch{}})();`;
 ---
 
 <!doctype html>
@@ -36,26 +53,24 @@ const themeScript = `(()=>{try{const s=matchMedia('(prefers-color-scheme:dark)')
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{titulo}</title>
     <meta name="description" content={descripcion} />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/x-icon" href={tourswii.marca.favicon} />
+    <link rel="canonical" href={canonicalUrl} />
+    {hreflangs.map((h) => <link rel="alternate" hreflang={h.code} href={h.href} />)}
+    <link rel="alternate" hreflang="x-default" href={hreflangs[0]?.href || canonicalUrl} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={ogLocale} />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:url" content={canonicalUrl} />
+
     <ClientRouter fallback="swap" />
     <script is:inline set:html={themeScript} />
     <style set:html={globalCss} data-astro-transition-persist="global-css"></style>
   </head>
 
-  <body>
-    <div class="wii-shell">
-      <Sidebar idioma={idiomaActivo} />
-
-      <div class="wii-main-area">
-        <main id="wimain" class="wii-content">
-          <slot />
-        </main>
-      </div>
-
-      <Mobile idioma={idiomaActivo} />
-    </div>
-
-    <Acerca idioma={idiomaActivo} />
+  <body data-feature={feature}>
+    <slot />
 
     <script>
       import '@layouts/principal.js';

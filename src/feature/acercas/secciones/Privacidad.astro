@@ -80,7 +80,7 @@ const clausulas = Array.isArray(t.clausulas) ? t.clausulas : [];
             )}
             <h2>{c.titulo}</h2>
           </div>
-          <p>{(c.texto || '').replace('{correo}', correo).replace('{sede}', sede).replace('{marca}', razonSocial || nombreMarca)}</p>
+          <p>{(c.texto || '').replace('{correo}', correo).replace('{sede}', sede).replace('{marca}', razonSocial)}</p>
           {Array.isArray(c.items) && c.items.length > 0 && (
             <ul class="tm_list">
               {c.items.map((item: string) => (

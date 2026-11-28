@@ -1,8 +1,9 @@
 // src/semillas/configurar.js
-// 🛠️ Tablero Maestro de Configuración — dev.seowii.com
-// Solo estructura, iconos y rutas base. Los textos viven en core/idioma/{es,en}.json.
+// 🛠️ Tablero Maestro de Configuración — tourswii-web
+// Solo estructura, rutas y claves de almacenamiento. Los textos viven en core/idioma/*.json.
 
 import { id, app, slogan, by, version, linkweb } from '@wii';
+import { tourswii } from '@semillas/tourswii.js';
 
 export const configurar = {
   id,
@@ -11,41 +12,42 @@ export const configurar = {
   by,
   version,
   linkweb,
-  dominioOficial: 'dev.seowii.com',
+  dominioOficial: new URL(linkweb).hostname,
   temaDefecto: 'luz',
   storageKeys: {
     tema: 'witema',
-    sidebar: 'dv_sidebar_collapsed'
+    moneda: tourswii.monedas.storageKey
   },
 
   rutas: {
-    general: '/',
-    imgwii: '/imgwii',
-    lectorJson: '/lector-json',
-    lectorMd: '/lector-md',
-    seoTest: '/seo-test',
-    speedTest: '/speed-test',
-    ajustes: '/ajustes',
-    aprender: '/aprender'
+    inicio: '/',
+    login: '/login',
+    nosotros: '/nosotros',
+    contacto: '/contacto',
+    feedback: '/feedback',
+    privacidad: '/privacidad',
+    terminos: '/terminos',
+    cookies: '/cookies'
   },
 
-  // Navegación principal (General vive en '/', sin '/general')
+  // Anclas de la portada (Landing principal)
   navPrincipal: [
-    { id: 'general', href: '/', icono: 'fa-solid fa-layer-group' },
-    { id: 'imgwii', href: '/imgwii', icono: 'fa-solid fa-image' },
-    { id: 'lector-json', href: '/lector-json', icono: 'fa-solid fa-code' },
-    { id: 'lector-md', href: '/lector-md', icono: 'fa-solid fa-file-lines' },
-    { id: 'seo-test', href: '/seo-test', icono: 'fa-solid fa-magnifying-glass-chart' },
-    { id: 'speed-test', href: '/speed-test', icono: 'fa-solid fa-gauge-high' }
+    { id: 'tours', href: '#tours', icono: 'fa-solid fa-person-snowboarding' },
+    { id: 'confianza', href: '#confianza', icono: 'fa-solid fa-shield-halved' },
+    { id: 'que-llevar', href: '#que-llevar', icono: 'fa-solid fa-backpack' },
+    { id: 'blog', href: '#blog', icono: 'fa-solid fa-newspaper' },
+    { id: 'resenas', href: '#resenas', icono: 'fa-solid fa-star' },
+    { id: 'ubicacion', href: '#ubicacion', icono: 'fa-solid fa-location-dot' },
+    { id: 'faq', href: '#faq', icono: 'fa-solid fa-circle-question' }
   ],
 
-  // Navegación inferior (Aprender arriba de Colapsar)
-  navInferior: [
-    { id: 'tema', tipo: 'accion', accion: 'toggle-tema', icono: 'fa-solid fa-moon', key: 'temaLuz' },
-    { id: 'idioma', tipo: 'accion', accion: 'toggle-idioma', icono: 'fa-solid fa-globe', key: 'idioma' },
-    { id: 'acerca', tipo: 'accion', accion: 'open-acerca', icono: 'fa-solid fa-circle-info', key: 'acerca' },
-    { id: 'aprender', tipo: 'link', href: '/aprender', icono: 'fa-solid fa-graduation-cap', key: 'aprender' },
-    { id: 'colapsar', tipo: 'accion', accion: 'toggle-sidebar', icono: 'fa-solid fa-angles-left', key: 'colapsar' }
+  // Dock móvil inferior (<= 960px, 5 accesos)
+  navMobile: [
+    { id: 'hero', href: '#hero', icono: 'fa-solid fa-house' },
+    { id: 'tours', href: '#tours', icono: 'fa-solid fa-person-snowboarding' },
+    { id: 'ubicacion', href: '#ubicacion', icono: 'fa-solid fa-location-dot' },
+    { id: 'blog', href: '#blog', icono: 'fa-solid fa-newspaper' },
+    { id: 'reservar', tipo: 'whatsapp', icono: 'fa-brands fa-whatsapp' }
   ],
 
   enlacesAcerca: [
