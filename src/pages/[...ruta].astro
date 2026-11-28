@@ -2,11 +2,11 @@
 // src/pages/[...ruta].astro
 // ⭐ Enrutador único multilingüe — Genera las 10 versiones de idioma + páginas legales
 import Principal from '@layouts/Principal.astro';
+import InicioPage from '@feature/inicio/inicioPage.astro';
 import AcercasPage from '@acercas/AcercasPage.astro';
 import { app, slogan } from '@wii';
 import { configurar } from '@semillas/configurar.js';
-import { tourswii } from '@semillas/tourswii.js';
-import { LISTA_IDIOMAS, buildRuta, getCoreLang, resolverRutaIdioma, type Idioma } from '@idioma';
+import { LISTA_IDIOMAS, buildRuta, getCoreLang, type Idioma } from '@idioma';
 
 export function getStaticPaths() {
   const modulos = [
@@ -34,40 +34,7 @@ const scriptModulo = esInicio ? 'inicio' : 'acercas';
 <Principal idioma={idioma} titulo={titulo} ruta={rutaActual} feature={scriptModulo}>
   <div id="twModuloRoot" data-modulo={scriptModulo} style="display:contents">
     {esInicio ? (
-      <main style="max-width:960px;margin:6vh auto;padding:24px;font-family:'Poppins',system-ui,sans-serif">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px">
-          <div>
-            <strong style="font-size:1.3rem">{tourswii.nombre}</strong>
-            <div style="font-size:0.85rem;opacity:.75">{tourswii.subtitulo} · {slogan} · [{idioma.toUpperCase()}]</div>
-          </div>
-          <button type="button" data-action="toggle-tema" style="padding:8px 14px;border-radius:8px;cursor:pointer">
-            <i class="fa-solid fa-moon" data-tema-ico="1"></i> {t.util?.temaLuz}
-          </button>
-        </div>
-
-        <p style="margin-bottom:16px">{t.acerca?.descripcion}</p>
-
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px">
-          {LISTA_IDIOMAS.map((l) => (
-            <a
-              href={resolverRutaIdioma(rutaActual, l.code)}
-              style={`display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;border:1px solid currentColor;opacity:${l.code === idioma ? '1' : '0.65'}`}
-              data-astro-prefetch="viewport"
-            >
-              <span set:html={l.banderaSvg} />
-              <span>{l.label} · {l.nombre}</span>
-            </a>
-          ))}
-        </div>
-
-        <div style="display:flex;flex-wrap:wrap;gap:10px">
-          {configurar.enlacesAcerca.map((link) => (
-            <a href={buildRuta(link.href, idioma)} style="padding:6px 12px;border-radius:8px;border:1px solid rgba(128,128,128,.35)">
-              <i class={link.icono}></i> {t.acerca?.enlaces?.[link.id] || link.id}
-            </a>
-          ))}
-        </div>
-      </main>
+      <InicioPage idioma={idioma} />
     ) : (
       <AcercasPage idioma={idioma} seccion={modulo as any} />
     )}

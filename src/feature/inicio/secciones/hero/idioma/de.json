@@ -1,0 +1,46 @@
+{
+  "ariaHero": "Offizielle Tour in Huacachina",
+  "imgAlt": "Bodyboard-Tour in den Dünen von Huacachina",
+  "floatTopLeft": "#1 in Huacachina · Offizieller Anbieter",
+  "floatTopRight": "Sunset 15:00 Uhr",
+  "opinionesLabel": "Bewertungen",
+  "showcaseTitle": "Bodyboard-Tour in den Dünen",
+  "showcaseSub": "HD-Fotos & Videos inklusive · Lagerfeuer & Cocktail",
+  "tarifaDesdeLabel": "AB",
+  "ctaReservar": "Buchen",
+  "waShowcase": "Hallo Sand Board Evolution, ich möchte die Bodyboard-Tour um 15:00 Uhr buchen",
+  "ratingBarBold": "auf Google",
+  "ratingBarTail": "Offizieller Anbieter in Huacachina",
+  "badge": "SUNSET-ERLEBNIS IN HUACACHINA · ICA",
+  "h1Start": "Dein Bestes Abenteuer in Huacachina:",
+  "h1Highlight": "Riesendünen & Goldener Sonnenuntergang",
+  "lead1": "Über 15.000 Reisende haben Huacachina mit uns entdeckt: 6 Sandboard- und Bodyboard-Abfahrten auf 120-Meter-Dünen im 4x4-Buggy mit lokalen Fahrern und über 10 Jahren Erfahrung.",
+  "lead2": "Einzige Abfahrt um 15:00 Uhr für den goldenen Sonnenuntergang in toller Gesellschaft, Chill-Musik, Lagerfeuer unterm Sternenhimmel, Gratis-Cocktails und kostenlosen HD-Fotos am selben Tag.",
+  "perks": {
+    "fogata": "Lagerfeuer & Chill-Musik",
+    "coctel": "Gratis-Cocktails (+18)",
+    "fotos": "Kostenlose HD-Fotos & Videos",
+    "grupo": "Tolle Gruppe & Pro-Boards"
+  },
+  "tarjetas": {
+    "diaria": {
+      "tag": "TÄGLICH · 15:00 UHR",
+      "titulo": "Tägliche Abfahrt 15:00 Uhr",
+      "sub": "Sonnenuntergangstour · Dünen + Sandboard",
+      "btn": "15:00 Uhr Buchen",
+      "waMsg": "Hallo, ich möchte Plätze für die Abfahrt um 15:00 Uhr reservieren"
+    },
+    "vip": {
+      "tag": "PRIVATE TOUR · VIP",
+      "titulo": "Private VIP-Tour",
+      "sub": "Flexible Uhrzeit · Exklusiver Privat-Buggy",
+      "btn": "VIP-Tour Anfragen",
+      "waMsg": "Hallo, ich möchte ein Angebot für eine Private VIP-Tour in Huacachina"
+    }
+  },
+  "kpis": {
+    "rating": { "valor": "4.9 / 5.0", "sub": "584+ Google" },
+    "hd": { "valor": "100% HD", "sub": "Gratis-Fotos" },
+    "directo": { "valor": "0% Gebühren", "sub": "Direktanbieter" }
+  }
+}

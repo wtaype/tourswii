@@ -1,0 +1,46 @@
+{
+  "ariaHero": "와카치나 공식 사막 투어",
+  "imgAlt": "와카치나 사구 바디보드 투어",
+  "floatTopLeft": "와카치나 #1 · 공식 운영사",
+  "floatTopRight": "선셋 오후 3:00",
+  "opinionesLabel": "개 리뷰",
+  "showcaseTitle": "사막 바디보드 투어",
+  "showcaseSub": "HD 사진·영상 무료 포함 · 모닥불 & 칵테일",
+  "tarifaDesdeLabel": "최저 요금",
+  "ctaReservar": "예약하기",
+  "waShowcase": "안녕하세요 Sand Board Evolution, 오후 3시 바디보드 투어를 예약하고 싶습니다",
+  "ratingBarBold": "Google 평점",
+  "ratingBarTail": "와카치나 공식 투어 운영사",
+  "badge": "와카치나 · 이카 선셋 어드벤처",
+  "h1Start": "와카치나 최고의 사막 모험:",
+  "h1Highlight": "거대 사구 & 황금빛 일몰",
+  "lead1": "15,000명 이상의 여행자가 우리와 함께 와카치나를 누볐습니다. 10년 이상 경력의 현지 전문 드라이버가 모는 4x4 버기카를 타고 120m 사구에서 6번의 샌드보딩·바디보딩을 즐겨보세요.",
+  "lead2": "오후 3:00 단독 출발로 만나는 황금빛 노을, 좋은 동행과 칠(Chill)한 음악, 별빛 아래 캠프파이어, 무료 웰컴 칵테일과 당일 무료 HD 사진까지 모두 포함입니다.",
+  "perks": {
+    "fogata": "별빛 모닥불 & 음악",
+    "coctel": "무료 웰컴 칵테일 (+18)",
+    "fotos": "HD 사진 & 영상 무료",
+    "grupo": "최고의 동행 & 프로 보드"
+  },
+  "tarjetas": {
+    "diaria": {
+      "tag": "매일 출발 · 오후 3:00",
+      "titulo": "매일 오후 3:00 출발",
+      "sub": "정상 일몰 코스 · 버기카 + 샌드보드",
+      "btn": "3:00 PM 자리 예약",
+      "waMsg": "안녕하세요, 오후 3시 선셋 투어 자리를 예약하고 싶습니다"
+    },
+    "vip": {
+      "tag": "프라이빗 · VIP",
+      "titulo": "프라이빗 VIP 투어",
+      "sub": "맞춤형 일정 조율 · 단독 전용 버기카",
+      "btn": "프라이빗 투어 문의",
+      "waMsg": "안녕하세요, 와카치나 프라이빗 VIP 투어 견적을 문의합니다"
+    }
+  },
+  "kpis": {
+    "rating": { "valor": "4.9 / 5.0", "sub": "584+ Google" },
+    "hd": { "valor": "100% HD", "sub": "무료 촬영" },
+    "directo": { "valor": "수수료 0%", "sub": "직접 운영" }
+  }
+}

@@ -1,0 +1,25 @@
+---
+// src/core/componentes/Topbar.astro
+import { tourswii } from '@semillas/tourswii.js';
+import { getCoreLang, langPrincipal, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+const t = getCoreLang(idioma);
+---
+
+<aside class="sb-topbar" aria-label={tourswii.marca.nombre}>
+  <div class="conwii sb-topbar-in">
+    <div class="sb-tb-left">
+      <span><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {tourswii.contacto.direccion}</span>
+      <span><i class="fa-regular fa-clock" aria-hidden="true"></i> {t.topbar?.horario || tourswii.contacto.horario}</span>
+    </div>
+    <span class="sb-tb-pill">
+      <span class="sb-dot" aria-hidden="true"></span>
+      {t.topbar?.disponible}
+    </span>
+  </div>
+</aside>

@@ -1,0 +1,46 @@
+{
+  "ariaHero": "Officiële Tour in Huacachina",
+  "imgAlt": "Bodyboard-tour door de duinen van Huacachina",
+  "floatTopLeft": "#1 in Huacachina · Officiële Aanbieder",
+  "floatTopRight": "Sunset 15:00",
+  "opinionesLabel": "reviews",
+  "showcaseTitle": "Duin Bodyboard Tour",
+  "showcaseSub": "Gratis HD-foto's & video's · Kampvuur & cocktail",
+  "tarifaDesdeLabel": "VANAF",
+  "ctaReservar": "Boeken",
+  "waShowcase": "Hallo Sand Board Evolution, ik wil de Bodyboard Tour van 15:00 uur boeken",
+  "ratingBarBold": "op Google",
+  "ratingBarTail": "Officiële Aanbieder van Huacachina",
+  "badge": "SUNSET ERVARING IN HUACACHINA · ICA",
+  "h1Start": "Jouw Beste Avontuur in Huacachina:",
+  "h1Highlight": "Reuzenduinen & Gouden Zonsondergang",
+  "lead1": "Meer dan 15.000 reizigers verkenden Huacachina met ons: 6 afdalingen met sandboard en bodyboard op duinen van 120 meter in 4x4 buggy's met lokale chauffeurs met 10+ jaar ervaring.",
+  "lead2": "Enkele afvaart om 15:00 uur voor de gouden zonsondergang met goed gezelschap, chill muziek, kampvuur onder de sterren, gratis cocktails en HD-foto's dezelfde dag 100% gratis.",
+  "perks": {
+    "fogata": "Kampvuur & Chill Muziek",
+    "coctel": "Gratis Cocktails (+18)",
+    "fotos": "Gratis HD-Foto's & Video's",
+    "grupo": "Gezellige Groep & Pro Boards"
+  },
+  "tarjetas": {
+    "diaria": {
+      "tag": "ELKE DAG · 15:00 UUR",
+      "titulo": "Dagelijkse Vertrek 15:00",
+      "sub": "Sunset-shift · Duinen + Sandboard",
+      "btn": "Boek 15:00 Plekken",
+      "waMsg": "Hallo, ik wil plekken reserveren voor het vertrek van 15:00 uur"
+    },
+    "vip": {
+      "tag": "PRIVÉTOUR · VIP",
+      "titulo": "Privé VIP Tour",
+      "sub": "Flexibele tijd op maat · Exclusieve buggy",
+      "btn": "Privé Tour Offerte",
+      "waMsg": "Hallo, ik wil graag een offerte voor een Privé VIP Tour in Huacachina"
+    }
+  },
+  "kpis": {
+    "rating": { "valor": "4.9 / 5.0", "sub": "584+ Google" },
+    "hd": { "valor": "100% HD", "sub": "Gratis Foto's" },
+    "directo": { "valor": "0% Kosten", "sub": "Directe Aanbieder" }
+  }
+}

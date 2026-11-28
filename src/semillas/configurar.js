@@ -30,20 +30,20 @@ export const configurar = {
     cookies: '/cookies'
   },
 
-  // Anclas de la portada (Landing principal)
+  // 7 anclas de navegación en Header.astro
   navPrincipal: [
     { id: 'tours', href: '#tours', icono: 'fa-solid fa-person-snowboarding' },
     { id: 'confianza', href: '#confianza', icono: 'fa-solid fa-shield-halved' },
-    { id: 'que-llevar', href: '#que-llevar', icono: 'fa-solid fa-backpack' },
+    { id: 'que-llevar', href: '#que-llevar', icono: 'fa-solid fa-suitcase-rolling' },
     { id: 'blog', href: '#blog', icono: 'fa-solid fa-newspaper' },
     { id: 'resenas', href: '#resenas', icono: 'fa-solid fa-star' },
     { id: 'ubicacion', href: '#ubicacion', icono: 'fa-solid fa-location-dot' },
     { id: 'faq', href: '#faq', icono: 'fa-solid fa-circle-question' }
   ],
 
-  // Dock móvil inferior (<= 960px, 5 accesos)
+  // 5 accesos en Mobile.astro (dock fijo inferior <= 960px)
   navMobile: [
-    { id: 'hero', href: '#hero', icono: 'fa-solid fa-house' },
+    { id: 'inicio', href: '#hero', icono: 'fa-solid fa-house' },
     { id: 'tours', href: '#tours', icono: 'fa-solid fa-person-snowboarding' },
     { id: 'ubicacion', href: '#ubicacion', icono: 'fa-solid fa-location-dot' },
     { id: 'blog', href: '#blog', icono: 'fa-solid fa-newspaper' },

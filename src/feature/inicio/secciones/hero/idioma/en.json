@@ -1,0 +1,46 @@
+{
+  "ariaHero": "Official Huacachina Dunes Tour",
+  "imgAlt": "Bodyboard tour on the Huacachina sand dunes",
+  "floatTopLeft": "#1 in Huacachina · Official Operator",
+  "floatTopRight": "Sunset 3:00 PM",
+  "opinionesLabel": "reviews",
+  "showcaseTitle": "Dune Bodyboard Tour",
+  "showcaseSub": "Free HD photos & videos · Bonfire & cocktail",
+  "tarifaDesdeLabel": "STARTING FROM",
+  "ctaReservar": "Book Now",
+  "waShowcase": "Hello Sand Board Evolution, I want to book the 3:00 PM Bodyboard Tour",
+  "ratingBarBold": "on Google",
+  "ratingBarTail": "Official Huacachina Operator",
+  "badge": "SUNSET EXPERIENCE IN HUACACHINA · ICA",
+  "h1Start": "Your Best Adventure in Huacachina:",
+  "h1Highlight": "Giant Dunes & Golden Sunset",
+  "lead1": "Over 15,000 travelers explored Huacachina with us: 6 sandboard and bodyboard descents down 120-meter dunes in 4x4 buggies with local drivers with 10+ years of experience.",
+  "lead2": "Single 3:00 PM departure to enjoy the golden sunset with great company, chill music, a desert bonfire under the stars, complimentary cocktails, and same-day HD photos 100% free.",
+  "perks": {
+    "fogata": "Night Bonfire & Chill Music",
+    "coctel": "Complimentary Cocktails (+18)",
+    "fotos": "Free HD Photos & Videos",
+    "grupo": "Great Company & Pro Boards"
+  },
+  "tarjetas": {
+    "diaria": {
+      "tag": "EVERY DAY · 3:00 PM",
+      "titulo": "Daily Departures 3:00 PM",
+      "sub": "Sunset Summit Shift · Dunes + Sandboard",
+      "btn": "Book 3:00 PM Spots",
+      "waMsg": "Hello, I want to book spots for the 3:00 PM departure"
+    },
+    "vip": {
+      "tag": "PRIVATE TOUR · VIP",
+      "titulo": "Private VIP Tour",
+      "sub": "Flexible schedule · Exclusive private buggy",
+      "btn": "Quote Private Tour",
+      "waMsg": "Hello, I would like a quote for a Private VIP Tour in Huacachina"
+    }
+  },
+  "kpis": {
+    "rating": { "valor": "4.9 / 5.0", "sub": "584+ Google" },
+    "hd": { "valor": "100% HD", "sub": "Free Photos" },
+    "directo": { "valor": "0% Fees", "sub": "Direct Operator" }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "ariaHero": "Tour ufficiale a Huacachina",
+  "imgAlt": "Tour in bodyboard sulle dune di Huacachina",
+  "floatTopLeft": "#1 a Huacachina · Operatore Ufficiale",
+  "floatTopRight": "Tramonto 15:00",
+  "opinionesLabel": "recensioni",
+  "showcaseTitle": "Tour Bodyboard sulle Dune",
+  "showcaseSub": "Foto HD e video inclusi · Falò & cocktail",
+  "tarifaDesdeLabel": "A PARTIRE DA",
+  "ctaReservar": "Prenota",
+  "waShowcase": "Ciao Sand Board Evolution, vorrei prenotare il Tour Bodyboard delle 15:00",
+  "ratingBarBold": "su Google",
+  "ratingBarTail": "Operatore Ufficiale di Huacachina",
+  "badge": "ESPERIENZA TRAMONTO A HUACACHINA · ICA",
+  "h1Start": "La Tua Migliore Avventura a Huacachina:",
+  "h1Highlight": "Dune Giganti & Tramonto Dorato",
+  "lead1": "Oltre 15.000 viaggiatori hanno esplorato Huacachina con noi: 6 discese in sandboard e bodyboard su dune di 120 metri, in buggy 4x4 con piloti locali con più di 10 anni di esperienza.",
+  "lead2": "Partenza unica alle 15:00 per godersi il tramonto dorato in ottima compagnia, musica chill, falò sotto le stelle, cocktail in omaggio e foto HD consegnate in giornata 100% gratis.",
+  "perks": {
+    "fogata": "Falò Notturno & Musica",
+    "coctel": "Cocktail in Omaggio (+18)",
+    "fotos": "Foto & Video HD Gratis",
+    "grupo": "Ottima Compagnia & Tavole Pro"
+  },
+  "tarjetas": {
+    "diaria": {
+      "tag": "TUTTI I GIORNI · 15:00",
+      "titulo": "Partenze Giornaliere 15:00",
+      "sub": "Turno Tramonto · Dune + Sandboard",
+      "btn": "Prenota Posti 15:00",
+      "waMsg": "Ciao, vorrei prenotare dei posti per la partenza delle 15:00"
+    },
+    "vip": {
+      "tag": "TOUR PRIVATO · VIP",
+      "titulo": "Tour Privato VIP",
+      "sub": "Orario flessibile su misura · Buggy esclusivo",
+      "btn": "Preventivo Tour Privato",
+      "waMsg": "Ciao, vorrei un preventivo per un Tour Privato VIP a Huacachina"
+    }
+  },
+  "kpis": {
+    "rating": { "valor": "4.9 / 5.0", "sub": "584+ Google" },
+    "hd": { "valor": "100% HD", "sub": "Foto Gratis" },
+    "directo": { "valor": "0% Commissioni", "sub": "Operatore Diretto" }
+  }
+}

@@ -1,0 +1,71 @@
+/* ==========================================================================
+   INICIO.CSS — ESTILOS COMPARTIDOS DE PORTADA (Tokens desde witema.css)
+   ========================================================================== */
+
+.sb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: var(--r_pill);
+  background: var(--mco-light);
+  color: var(--color-primary);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.sb-btn-wa,
+.sb-btn-gold,
+.sb-btn-blue,
+.sb-btn-mini,
+.sb-btn-vermas {
+  padding: 10px 14px;
+  border-radius: var(--r_m);
+  text-decoration: none;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  border: none;
+  white-space: nowrap;
+  transition: transform var(--tr_f), background var(--tr_f), border-color var(--tr_f);
+}
+
+.sb-btn-wa,
+.sb-btn-mini {
+  background: var(--btn-wa);
+  color: #ffffff;
+}
+
+.sb-btn-wa:hover,
+.sb-btn-mini:hover {
+  background: var(--btn-wa-hover);
+  transform: translateY(-1px);
+}
+
+.sb-btn-gold {
+  background: var(--btn-gold);
+  color: var(--btn-gold-text);
+}
+
+.sb-btn-gold:hover {
+  background: var(--btn-gold-hover);
+  transform: translateY(-1px);
+}
+
+.sb-btn-blue {
+  background: var(--brand-blue);
+  color: #ffffff;
+}
+
+.sb-btn-vermas {
+  background: var(--bg3);
+  color: var(--tx1);
+  border: 1px solid var(--border);
+}

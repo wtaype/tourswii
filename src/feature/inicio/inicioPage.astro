@@ -1,0 +1,15 @@
+---
+// src/feature/inicio/inicioPage.astro
+// 🚀 Orquestador de Secciones de Portada — tourswii-web
+import './inicio.css';
+import Hero from '@inicio/secciones/hero/Hero.astro';
+import { langPrincipal, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+---
+
+<Hero idioma={idioma} />

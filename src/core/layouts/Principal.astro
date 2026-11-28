@@ -1,9 +1,13 @@
 ﻿---
 // src/core/layouts/Principal.astro
-// 🌐 Layout Maestro Base (0 CSS externos, 2 JS externos, 10 hreflang SEO, Anti-FOUC)
+// 🌐 Layout Maestro Base (0 CSS externos, 2 JS externos, 10 hreflang SEO, Schema.org, Anti-FOUC)
 import { ClientRouter } from 'astro:transitions';
 import { configurar } from '@semillas';
 import { tourswii } from '@semillas/tourswii.js';
+import Topbar from '@componentes/Topbar.astro';
+import Header from '@componentes/Header.astro';
+import Mobile from '@componentes/Mobile.astro';
+import Whatsapp from '@componentes/Whatsapp.astro';
 import {
   IDIOMAS,
   LISTA_IDIOMAS,
@@ -36,18 +40,53 @@ const {
 const siteUrl = tourswii.linkweb;
 const canonicalUrl = new URL(ruta, siteUrl).href;
 const ogLocale = IDIOMAS[idiomaActivo]?.ogLocale || 'es_PE';
+const heroImgAbs = new URL(tourswii.hero.imagen, siteUrl).href;
 const hreflangs = LISTA_IDIOMAS.map((l) => ({
   code: l.code,
   href: new URL(resolverRutaIdioma(ruta, l.code), siteUrl).href
 }));
 
+const schemaLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${siteUrl}#website`,
+      url: siteUrl,
+      name: tourswii.nombre,
+      description: descripcion,
+      inLanguage: idiomaActivo
+    },
+    {
+      '@type': 'TravelAgency',
+      '@id': `${siteUrl}#organization`,
+      name: tourswii.nombre,
+      url: siteUrl,
+      image: heroImgAbs,
+      telephone: `+${tourswii.contacto.whatsapp}`,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: tourswii.contacto.direccion,
+        addressLocality: 'Ica',
+        addressCountry: 'PE'
+      },
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: tourswii.hero.rating,
+        reviewCount: tourswii.hero.resenasCount
+      }
+    }
+  ]
+});
+
 const globalCss = `${witemaCss}\n${fontsCss}\n${faCss}\n${appCss}`;
 const { temaDefecto, storageKeys } = configurar;
-const themeScript = `(()=>{try{const s=matchMedia('(prefers-color-scheme:dark)').matches?'noche':'${temaDefecto}';document.documentElement.dataset.theme=localStorage.getItem('${storageKeys.tema}')||s;}catch{}})();`;
+const monedaDefecto = tourswii.monedas.defecto;
+const bootScript = `(()=>{try{var d=document.documentElement,s=matchMedia('(prefers-color-scheme:dark)').matches?'noche':'${temaDefecto}',t=localStorage.getItem('${storageKeys.tema}')||s,c=localStorage.getItem('${storageKeys.moneda}')||'${monedaDefecto}';d.dataset.theme=t;d.classList.toggle('noche',t==='noche');d.dataset.currency=c;}catch{}})();`;
 ---
 
 <!doctype html>
-<html lang={idiomaActivo} data-theme={temaDefecto}>
+<html lang={idiomaActivo} data-theme={temaDefecto} data-currency={monedaDefecto}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -63,14 +102,32 @@ const themeScript = `(()=>{try{const s=matchMedia('(prefers-color-scheme:dark)')
     <meta property="og:title" content={titulo} />
     <meta property="og:description" content={descripcion} />
     <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={heroImgAbs} />
+    <meta name="twitter:card" content="summary_large_image" />
 
+    <script type="application/ld+json" set:html={schemaLd} />
     <ClientRouter fallback="swap" />
-    <script is:inline set:html={themeScript} />
+    <script is:inline set:html={bootScript} />
     <style set:html={globalCss} data-astro-transition-persist="global-css"></style>
   </head>
 
   <body data-feature={feature}>
-    <slot />
+    <div class="glass-ambient-orbs" aria-hidden="true">
+      <div class="glass-orb glass-orb-1"></div>
+      <div class="glass-orb glass-orb-2"></div>
+      <div class="glass-orb glass-orb-3"></div>
+    </div>
+
+    <Topbar idioma={idiomaActivo} />
+    <Header idioma={idiomaActivo} rutaActual={ruta} />
+
+    <main id="wimain">
+      <slot />
+    </main>
+
+    <Whatsapp idioma={idiomaActivo} />
+    <Mobile idioma={idiomaActivo} rutaActual={ruta} />
+    <div class="tw-toast" id="twToast" role="status" aria-live="polite"></div>
 
     <script>
       import '@layouts/principal.js';

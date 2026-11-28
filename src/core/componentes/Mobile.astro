@@ -1,0 +1,44 @@
+---
+// src/core/componentes/Mobile.astro
+// 📱 Dock móvil ergonómico inferior (<= 960px, 5 botones fijos con safe-area)
+import { configurar } from '@semillas/configurar.js';
+import { tourswii, buildWaUrl } from '@semillas/tourswii.js';
+import { buildRuta, getCoreLang, langPrincipal, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+  rutaActual?: string;
+}
+
+const { idioma = langPrincipal, rutaActual = '/' } = Astro.props;
+const t = getCoreLang(idioma);
+const homeBase = buildRuta('/', idioma);
+const esHome = rutaActual === homeBase || rutaActual === `${homeBase}/`;
+const waUrl = buildWaUrl('', tourswii.contacto.whatsapp);
+
+const getLabel = (id: string) => {
+  if (id === 'reservar') return t.cta?.reservar;
+  if (id === 'ubicacion') return t.cta?.mapa || t.nav?.ubicacion?.label;
+  return t.nav?.[id]?.label || id;
+};
+---
+
+<nav class="sb-mobile-dock" aria-label={t.nav?.inicio?.label || 'Mobile'}>
+  {configurar.navMobile.map((item, idx) => {
+    const isWa = item.tipo === 'whatsapp';
+    const href = isWa ? waUrl : (esHome ? item.href : `${homeBase}${item.href}`);
+    return (
+      <a
+        href={href}
+        target={isWa ? '_blank' : undefined}
+        rel={isWa ? 'noopener noreferrer' : undefined}
+        class={`${idx === 0 && esHome ? 'is-active' : ''} ${isWa ? 'is-wa' : ''}`}
+        data-mob-anchor={!isWa ? item.href : undefined}
+        data-astro-prefetch={!isWa && !esHome ? 'viewport' : undefined}
+      >
+        <i class={item.icono} aria-hidden="true"></i>
+        <span>{getLabel(item.id)}</span>
+      </a>
+    );
+  })}
+</nav>

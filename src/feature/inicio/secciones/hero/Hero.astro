@@ -1,0 +1,162 @@
+---
+// src/feature/inicio/secciones/hero/Hero.astro
+// 🚀 Sección 01 Hero — Simetría 1:1 con 136.astro usando tourswii.hero (map{}) + idioma/*.json
+import './hero.css';
+import { tourswii, formatearTarifa, buildWaUrl } from '@semillas/tourswii.js';
+import { getFeatureLang, langPrincipal, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+const locales = import.meta.glob<Record<string, any>>('./idioma/*.json', {
+  eager: true,
+  import: 'default'
+});
+const t = getFeatureLang(locales, idioma);
+
+const heroCfg = tourswii.hero;
+const perks = Object.values(heroCfg.perks);
+const tarjetas = Object.values(heroCfg.tarjetas);
+const kpis = Object.values(heroCfg.kpis);
+const waShowcase = buildWaUrl(t.waShowcase || t.showcaseTitle || '');
+const precioInicial = formatearTarifa(
+  heroCfg.tarifaDesde.pen,
+  heroCfg.tarifaDesde.usd,
+  tourswii.monedas.defecto
+);
+---
+
+<section class="sb-hero" id="hero" aria-label={t.ariaHero || tourswii.nombre}>
+  <div class="conwii sb-hero-grid">
+    <!-- Columna Izquierda: Showcase Visual + Barra Rating -->
+    <div class="sb-hero-visual">
+      <div class="sb-showcase">
+        <div class="sb-showcase-img">
+          <img
+            src={heroCfg.imagen}
+            alt={t.imgAlt || tourswii.nombre}
+            width={heroCfg.width}
+            height={heroCfg.height}
+            fetchpriority="high"
+            decoding="async"
+            style={`object-position: ${heroCfg.pos};`}
+          />
+          <span class="sb-float-tl">
+            <i class="fa-solid fa-award" aria-hidden="true"></i>
+            <b>{t.floatTopLeft}</b>
+          </span>
+          <span class="sb-float-tr">
+            <i class="fa-regular fa-clock" aria-hidden="true"></i>
+            <b>{t.floatTopRight}</b>
+          </span>
+          <div class="sb-showcase-rating">
+            <i class="fa-solid fa-star" aria-hidden="true"></i>
+            {heroCfg.rating} ({heroCfg.resenasCount} {t.opinionesLabel})
+          </div>
+        </div>
+
+        <div class="sb-showcase-foot">
+          <div class="sb-sf-left">
+            <span class="sb-sf-ico" aria-hidden="true">
+              <i class={tourswii.marca.icono}></i>
+            </span>
+            <div>
+              <strong>{t.showcaseTitle}</strong>
+              <small>{t.showcaseSub}</small>
+            </div>
+          </div>
+
+          <div class="sb-sf-right">
+            <div>
+              <small>{t.tarifaDesdeLabel}</small>
+              <strong
+                class="sb-hero-price"
+                id="sbShowcasePrice"
+                data-price-pen={heroCfg.tarifaDesde.pen}
+                data-price-usd={heroCfg.tarifaDesde.usd}
+              >
+                {precioInicial}
+              </strong>
+            </div>
+            <a href={waShowcase} target="_blank" rel="noopener noreferrer" class="sb-btn-mini">
+              <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+              <span>{t.ctaReservar}</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="sb-rating-bar">
+        ★★★★★ <strong>{heroCfg.rating}★ {t.ratingBarBold} ({heroCfg.resenasCount} {t.opinionesLabel})</strong> · {t.ratingBarTail}
+      </div>
+    </div>
+
+    <!-- Columna Derecha: Propuesta de Valor + Perks + Dual Cards + KPIs -->
+    <div class="sb-hero-copy">
+      <span class="sb-pill">
+        <i class="fa-solid fa-fire" aria-hidden="true"></i>
+        {t.badge}
+      </span>
+
+      <h1>
+        {t.h1Start} <span class="hl">{t.h1Highlight}</span>
+      </h1>
+
+      <p class="sb-lead">{t.lead1}</p>
+      <p class="sb-lead">{t.lead2}</p>
+
+      <ul class="sb-hero-perks">
+        {perks.map((p) => (
+          <li>
+            <i class={p.icono} aria-hidden="true"></i>
+            <span>{t.perks?.[p.id] || p.id}</span>
+          </li>
+        ))}
+      </ul>
+
+      <div class="sb-dual-cards">
+        {tarjetas.map((card) => {
+          const td = t.tarjetas?.[card.id] || {};
+          const waHref = buildWaUrl(td.waMsg || td.titulo || '');
+          return (
+            <div class={`sb-act-card is-${card.tono}`}>
+              <span class="sb-act-tag">
+                <i class={card.badgeIco} aria-hidden="true"></i> {td.tag}
+              </span>
+              <div class="sb-act-row">
+                <span class="sb-act-ico" aria-hidden="true">
+                  <i class={card.icono}></i>
+                </span>
+                <div>
+                  <strong>{td.titulo}</strong>
+                  <small>{td.sub}</small>
+                </div>
+              </div>
+              <a href={waHref} target="_blank" rel="noopener noreferrer" class={card.btnCls}>
+                <i class={card.btnIco} aria-hidden="true"></i>
+                <span>{td.btn}</span>
+              </a>
+            </div>
+          );
+        })}
+      </div>
+
+      <div class="sb-kpis-3">
+        {kpis.map((kpi) => {
+          const kd = t.kpis?.[kpi.id] || {};
+          return (
+            <div class="sb-kpi">
+              <i class={kpi.icono} aria-hidden="true"></i>
+              <div>
+                <strong>{kd.valor || kpi.valor}</strong>
+                <small>{kd.sub}</small>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+</section>

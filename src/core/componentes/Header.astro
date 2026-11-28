@@ -1,0 +1,123 @@
+---
+// src/core/componentes/Header.astro
+// 🧭 Header Sticky 64px: Marca, 7 Anclas, Moneda USD/S/, Dropdown 10 Idiomas, Tema, Acceso y WhatsApp
+import { configurar } from '@semillas/configurar.js';
+import { tourswii, buildWaUrl } from '@semillas/tourswii.js';
+import {
+  IDIOMAS,
+  LISTA_IDIOMAS,
+  buildRuta,
+  getCoreLang,
+  langPrincipal,
+  resolverRutaIdioma,
+  type Idioma
+} from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+  rutaActual?: string;
+}
+
+const { idioma = langPrincipal, rutaActual = '/' } = Astro.props;
+const t = getCoreLang(idioma);
+const currentLang = IDIOMAS[idioma] || IDIOMAS[langPrincipal];
+const homeBase = buildRuta('/', idioma);
+const esHome = rutaActual === homeBase || rutaActual === `${homeBase}/`;
+const waUrl = buildWaUrl('', tourswii.contacto.whatsapp);
+---
+
+<header class="sb-header" id="sbHeader">
+  <div class="conwii sb-header-in">
+    <a href={esHome ? '#hero' : homeBase} class="sb-brand" data-astro-prefetch={esHome ? undefined : 'viewport'}>
+      <span class="sb-logo-box" aria-hidden="true">
+        <i class={tourswii.marca.icono}></i>
+      </span>
+      <div>
+        <strong>{tourswii.marca.nombre}</strong>
+        <small>{tourswii.marca.subtitulo}</small>
+      </div>
+    </a>
+
+    <nav class="sb-nav" aria-label={t.nav?.inicio?.label || 'Menu'}>
+      {configurar.navPrincipal.map((item) => {
+        const href = esHome ? item.href : `${homeBase}${item.href}`;
+        return (
+          <a href={href} data-nav-anchor={item.href}>
+            {t.nav?.[item.id]?.label || item.id}
+          </a>
+        );
+      })}
+    </nav>
+
+    <div class="sb-ctrls">
+      <div class="sb-curr" role="group" aria-label="USD / PEN">
+        {tourswii.monedas.lista.map((m) => (
+          <button
+            type="button"
+            class={`sb-curr-btn ${m.id === tourswii.monedas.defecto ? 'is-active' : ''}`}
+            data-curr={m.id}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      <div class="sb-lang-drop" id="sbLangDrop">
+        <button
+          type="button"
+          class="sb-lang-btn"
+          id="sbLangBtn"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-label={t.util?.idioma}
+        >
+          <span class="sb-flag" set:html={currentLang.banderaSvg} />
+          <span>{currentLang.label}</span>
+          <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+        </button>
+
+        <div class="sb-lang-menu" id="sbLangMenu" role="menu">
+          {LISTA_IDIOMAS.map((l) => (
+            <a
+              href={resolverRutaIdioma(rutaActual, l.code)}
+              class={`sb-lang-opt ${l.code === idioma ? 'is-active' : ''}`}
+              data-astro-prefetch="hover"
+              role="menuitem"
+            >
+              <span class="sb-flag-slot" set:html={l.banderaSvg} />
+              <span>{l.nombre}</span>
+              <i class="fa-solid fa-check" aria-hidden="true"></i>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="sb-ico-btn"
+        id="sbThemeBtn"
+        data-action="toggle-tema"
+        aria-label={t.util?.temaLuz}
+        title={t.util?.temaLuz}
+      >
+        <i class="fa-solid fa-moon" id="sbThemeIco" data-tema-ico="1" aria-hidden="true"></i>
+      </button>
+
+      <button
+        type="button"
+        class="sb-ico-btn sb-user-btn"
+        id="sbUserBtn"
+        data-action="open-auth"
+        aria-label={t.util?.cuenta}
+        title={t.util?.cuenta}
+      >
+        <i class="fa-regular fa-circle-user" aria-hidden="true"></i>
+      </button>
+
+      <a href={waUrl} target="_blank" rel="noopener noreferrer" class="sb-head-wa">
+        <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+        <span>{t.cta?.reservar}</span>
+      </a>
+    </div>
+  </div>
+</header>
