@@ -916,6 +916,15 @@ html.is-collapsed .ps-main {
   cursor: pointer;
 }
 
+.tw-dock-done-btn {
+  border: none;
+  background: transparent;
+  color: #10b981;
+  font-size: var(--fz_s1);
+  font-weight: 800;
+  cursor: pointer;
+}
+
 /* ─── 6. RESPONSIVE (SIEMPRE AL FINAL) ─── */
 @media (max-width: 960px) {
   .ps-mobile-toggle {

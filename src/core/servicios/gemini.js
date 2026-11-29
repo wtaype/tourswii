@@ -4,14 +4,14 @@
 
 import { obtenerSecretoServicio } from '@feature/personal/modulos/perfil/boveda.js';
 
-// Orden Free Tier AI Studio: primero 500 RPD / 15 RPM (Flash Lite), luego 5 fallbacks (20 RPD / 5 RPM)
+// Orden Free Tier AI Studio: primero 500 RPD / 15 RPM (3.1 Lite), 4 fallbacks (20 RPD / 5 RPM) y 3.5 Lite al final
 export const MODELOS_GEMINI = [
-  'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
   'gemini-3.8-flash',
   'gemini-3.6-flash',
   'gemini-4-hydrogen',
-  'gemini-3-flash'
+  'gemini-3-flash',
+  'gemini-3.5-flash-lite'
 ];
 
 const TIMEOUT_MS = 25000;

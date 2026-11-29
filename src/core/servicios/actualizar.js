@@ -99,7 +99,12 @@ function renderSeoSection(s) {
         <strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ¡Web Publicada!</strong>
         <span class="tw-dock-pct is-ok">100%</span>
       </div>
-      <p class="tw-dock-desc">Sincronizado en Cloudflare CDN y visible en view-source.</p>`;
+      <p class="tw-dock-desc">Sincronizado en Cloudflare CDN y visible en view-source.</p>
+      <div class="tw-dock-foot">
+        <span>Publicado correctamente</span>
+        <button type="button" class="tw-dock-done-btn" id="twDockCerrarListo">Cerrar</button>
+      </div>`;
+    sec.querySelector('#twDockCerrarListo')?.addEventListener('click', cancelarDeploy);
     return;
   }
 
@@ -160,6 +165,13 @@ function pintarTick() {
   const pillLbl = dock.querySelector('#twDockPillLbl');
   const pillTime = dock.querySelector('#twDockPillTime');
 
+  if (s.estado === 'listo') {
+    if (_timer) { clearInterval(_timer); _timer = null; }
+    if (pillLbl) pillLbl.textContent = 'Listo';
+    if (pillTime) pillTime.textContent = '100%';
+    return;
+  }
+
   if (s.estado === 'publicando') {
     const trans = now - (s.inicioCompilacion || now);
     const pct = Math.min(100, Math.floor((trans / COMPILAR_MS) * 100));
@@ -174,12 +186,11 @@ function pintarTick() {
       if (_timer) { clearInterval(_timer); _timer = null; }
       const listo = { estado: 'listo', colapsado: false };
       setState(listo);
+      colapsarDock(dock, false);
       renderSeoSection(listo);
+      if (pillLbl) pillLbl.textContent = 'Listo';
+      if (pillTime) pillTime.textContent = '100%';
       Notificacion('¡Web pública recompilada y actualizada en view-source!', 'success');
-      setTimeout(() => {
-        clearState();
-        document.getElementById('twDeployDock')?.remove();
-      }, 7000);
     }
     return;
   }
@@ -235,11 +246,14 @@ export function pausarSmartDock() {
 }
 
 export function cancelarDeploy() {
+  const eraListo = getState()?.estado === 'listo';
   if (_timer) { clearInterval(_timer); _timer = null; }
   _desplegando = false;
   clearState();
   document.getElementById('twDeployDock')?.remove();
-  Notificacion('Publicación cancelada. Tus cambios siguen vivos en caché y Firestore.', 'info');
+  if (!eraListo) {
+    Notificacion('Publicación cancelada. Tus cambios siguen vivos en caché y Firestore.', 'info');
+  }
 }
 
 export async function ejecutarDeploy(origen = 'manual') {
