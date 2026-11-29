@@ -1,12 +1,11 @@
 // src/feature/personal/modulos/app/app.js
-// 🏜️ Controlador /personal/app — White-Label 1->2->"", Redes Bio (EN), Idiomas Selectivos & Fase 1 (0ms)
+// 🏜️ Controlador /personal/app — White-Label 1->2->"", 10 Idiomas Siempre Sincronizados & Fase 1 (0ms)
 
 import { wiSpin } from '@widev/spin.js';
 import { Notificacion } from '@widev/mensajes.js';
 import { wiConfirmar } from '@widev/confirmar.js';
 import {
   obtenerSnapshotApp,
-  obtenerIdiomasGuardadosLocal,
   sincronizarAppFirestore,
   guardarAppCentral,
   normalizarApp,
@@ -31,6 +30,88 @@ const esc = (s = '') =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
+const getPath = (obj, path) => {
+  let cur = obj;
+  for (let i = 0; i < path.length; i++) cur = cur?.[path[i]];
+  return cur;
+};
+const setPath = (obj, path, value) => {
+  let cur = obj;
+  for (let i = 0; i < path.length - 1; i++) {
+    cur[path[i]] = cur[path[i]] || {};
+    cur = cur[path[i]];
+  }
+  cur[path[path.length - 1]] = value;
+};
+
+const toNum = (v) => Number(v || 0) || 0;
+const onlyDigits = (v) => String(v || '').replace(/\D/g, '');
+const defStr = (def) => (v) => v || def;
+
+// [idInput, [rutaEnMemoria], defectoLeer, transformGuardar]
+const CAMPOS_NIVEL1 = [
+  ['ap_nombre', ['marca', 'nombreComercial']],
+  ['ap_subtitulo', ['marca', 'sede']],
+  ['ap_marca_nombre', ['marca', 'nombreHeader']],
+  ['ap_marca_subtitulo', ['marca', 'etiquetaHeader']],
+  ['ap_linkweb', ['marca', 'linkweb']],
+  ['ap_fecha_lanzamiento', ['marca', 'fechaLanzamiento']],
+  ['ap_marca_icono', ['marca', 'icono']],
+  ['ap_marca_logo', ['marca', 'logo']],
+  ['ap_marca_logo_full', ['marca', 'logoFull']],
+  ['ap_marca_favicon', ['marca', 'favicon'], '/favicon.ico', defStr('/favicon.ico')],
+  ['ap_hero_imagen', ['portada', 'imagen']],
+  ['ap_moneda_principal', ['tarifas', 'monedaPrincipal'], 'usd', defStr('usd')],
+  ['ap_tarifa_usd', ['tarifas', 'usd'], 0, toNum],
+  ['ap_tarifa_pen', ['tarifas', 'pen'], 0, toNum],
+  ['ap_rating', ['tarifas', 'rating'], 0, toNum],
+  ['ap_reservas_q', ['tarifas', 'reservasQ'], 0, toNum],
+  ['ap_wa', ['contacto', 'whatsapp'], '', onlyDigits],
+  ['ap_correo', ['contacto', 'correo']],
+  ['ap_direccion', ['contacto', 'direccion']],
+  ['ap_maps_url', ['contacto', 'mapsUrl']],
+  ['ap_maps_embed', ['contacto', 'mapsEmbed']],
+  ['ap_bio_img', ['redesBio', 'img']],
+  ['ap_bio_usuario', ['redesBio', 'usuario']],
+  ['ap_bio_texto', ['redesBio', 'bio']]
+];
+const BIO_METRICA_IDS = ['ap_bio_m1', 'ap_bio_m2', 'ap_bio_m3'];
+
+const CAMPOS_IDIOMA = [
+  ['ap_seo_titulo', ['seo', 'titulo']],
+  ['ap_seo_desc', ['seo', 'descripcion']],
+  ['ap_seo_keywords', ['seo', 'keywords']],
+  ['ap_lang_slogan', ['marca', 'slogan']],
+  ['ap_lang_horario', ['contacto', 'horario']],
+  ['ap_lang_wamsg', ['contacto', 'waMsg']],
+  ['ap_hero_badge', ['hero', 'badge']],
+  ['ap_hero_h1start', ['hero', 'h1Start']],
+  ['ap_hero_h1hl', ['hero', 'h1Highlight']],
+  ['ap_hero_lead1', ['hero', 'lead1']],
+  ['ap_hero_lead2', ['hero', 'lead2']],
+  ['ap_hero_show_title', ['hero', 'showcaseTitle']],
+  ['ap_hero_show_sub', ['hero', 'showcaseSub']],
+  ['ap_hero_float_tl', ['hero', 'floatTopLeft']],
+  ['ap_hero_float_tr', ['hero', 'floatTopRight']],
+  ['ap_perk_fogata', ['hero', 'perks', 'fogata']],
+  ['ap_perk_coctel', ['hero', 'perks', 'coctel']],
+  ['ap_perk_fotos', ['hero', 'perks', 'fotos']],
+  ['ap_perk_grupo', ['hero', 'perks', 'grupo']],
+  ['ap_diaria_tag', ['hero', 'tarjetas', 'diaria', 'tag']],
+  ['ap_diaria_titulo', ['hero', 'tarjetas', 'diaria', 'titulo']],
+  ['ap_diaria_sub', ['hero', 'tarjetas', 'diaria', 'sub']],
+  ['ap_diaria_btn', ['hero', 'tarjetas', 'diaria', 'btn']],
+  ['ap_diaria_wa', ['hero', 'tarjetas', 'diaria', 'waMsg']],
+  ['ap_vip_tag', ['hero', 'tarjetas', 'vip', 'tag']],
+  ['ap_vip_titulo', ['hero', 'tarjetas', 'vip', 'titulo']],
+  ['ap_vip_sub', ['hero', 'tarjetas', 'vip', 'sub']],
+  ['ap_vip_btn', ['hero', 'tarjetas', 'vip', 'btn']],
+  ['ap_vip_wa', ['hero', 'tarjetas', 'vip', 'waMsg']]
+];
+
+const NIVEL1_POR_ID = new Map(CAMPOS_NIVEL1.map((c) => [c[0], c]));
+const IDIOMA_POR_ID = new Map(CAMPOS_IDIOMA.map((c) => [c[0], c[1]]));
+
 export function inicializarApp() {
   const panel = $('panel-app');
   if (!panel || panel.dataset.appReady === '1') return;
@@ -41,7 +122,6 @@ export function inicializarApp() {
   window.__twAppCtrl = ctrl;
 
   let memoria = obtenerSnapshotApp();
-  let idiomasTocados = new Set(obtenerIdiomasGuardadosLocal());
   let idiomaActivo = 'es';
   let dirty = false;
   let credsR2 = null;
@@ -171,126 +251,28 @@ export function inicializarApp() {
   }
 
   function llenarNivel1() {
-    const m = memoria.marca;
-    const t = memoria.tarifas;
-    const p = memoria.portada;
-    const c = memoria.contacto;
-    const aj = memoria.ajustes;
-    const b = memoria.redesBio;
-
-    setVal('ap_nombre', m.nombreComercial);
-    setVal('ap_subtitulo', m.sede);
-    setVal('ap_marca_nombre', m.nombreHeader);
-    setVal('ap_marca_subtitulo', m.etiquetaHeader);
-    setVal('ap_linkweb', m.linkweb);
-    setVal('ap_fecha_lanzamiento', m.fechaLanzamiento);
-    setVal('ap_marca_icono', m.icono);
-    setVal('ap_marca_logo', m.logo);
-    setVal('ap_marca_logo_full', m.logoFull);
-    setVal('ap_marca_favicon', m.favicon);
-
-    setVal('ap_hero_imagen', p.imagen);
-
-    setVal('ap_moneda_principal', t.monedaPrincipal || 'usd');
-    setVal('ap_tarifa_usd', t.usd);
-    setVal('ap_tarifa_pen', t.pen);
-    setVal('ap_rating', t.rating);
-    setVal('ap_reservas_q', t.reservasQ);
-
-    setVal('ap_wa', c.whatsapp);
-    setVal('ap_correo', c.correo);
-    setVal('ap_direccion', c.direccion);
-    setVal('ap_maps_url', c.mapsUrl);
-    setVal('ap_maps_embed', c.mapsEmbed);
-
-    setVal('ap_bio_img', b.img);
-    setVal('ap_bio_usuario', b.usuario);
-    setVal('ap_bio_texto', b.bio);
-    setVal('ap_bio_m1', b.metricas?.[0] || '');
-    setVal('ap_bio_m2', b.metricas?.[1] || '');
-    setVal('ap_bio_m3', b.metricas?.[2] || '');
-
+    for (const [id, path, def = ''] of CAMPOS_NIVEL1) {
+      setVal(id, getPath(memoria, path) ?? def);
+    }
+    BIO_METRICA_IDS.forEach((id, i) => setVal(id, memoria.redesBio?.metricas?.[i] || ''));
     const chkIco = $('ap_aj_icono_header');
-    if (chkIco) chkIco.checked = Boolean(aj?.usarIconoHeader);
+    if (chkIco) chkIco.checked = Boolean(memoria.ajustes?.usarIconoHeader);
   }
 
   function leerNivel1AMemoria() {
-    memoria.marca = {
-      nombreComercial: val('ap_nombre'),
-      sede: val('ap_subtitulo'),
-      nombreHeader: val('ap_marca_nombre'),
-      etiquetaHeader: val('ap_marca_subtitulo'),
-      linkweb: val('ap_linkweb'),
-      fechaLanzamiento: val('ap_fecha_lanzamiento'),
-      icono: val('ap_marca_icono'),
-      logo: val('ap_marca_logo'),
-      logoFull: val('ap_marca_logo_full'),
-      favicon: val('ap_marca_favicon') || '/favicon.ico'
-    };
-    memoria.portada = {
-      imagen: val('ap_hero_imagen')
-    };
-    memoria.tarifas = {
-      monedaPrincipal: val('ap_moneda_principal') || 'usd',
-      usd: Number(val('ap_tarifa_usd') || 0),
-      pen: Number(val('ap_tarifa_pen') || 0),
-      rating: Number(val('ap_rating') || 0),
-      reservasQ: Number(val('ap_reservas_q') || 0)
-    };
-    memoria.contacto = {
-      whatsapp: val('ap_wa').replace(/\D/g, ''),
-      correo: val('ap_correo'),
-      direccion: val('ap_direccion'),
-      mapsUrl: val('ap_maps_url'),
-      mapsEmbed: val('ap_maps_embed')
-    };
-    memoria.ajustes = {
-      usarIconoHeader: Boolean($('ap_aj_icono_header')?.checked)
-    };
-    memoria.redesBio = {
-      img: val('ap_bio_img'),
-      usuario: val('ap_bio_usuario'),
-      bio: val('ap_bio_texto'),
-      metricas: [val('ap_bio_m1'), val('ap_bio_m2'), val('ap_bio_m3')]
-    };
+    for (const [id, path, , fn] of CAMPOS_NIVEL1) {
+      const v = val(id);
+      setPath(memoria, path, fn ? fn(v) : v);
+    }
+    memoria.redesBio.metricas = BIO_METRICA_IDS.map((id) => val(id));
+    memoria.ajustes = { usarIconoHeader: Boolean($('ap_aj_icono_header')?.checked) };
   }
 
   function llenarIdiomaEnDOM(lang) {
     const t = getAppLang(memoria, lang);
-    setVal('ap_seo_titulo', t.seo?.titulo);
-    setVal('ap_seo_desc', t.seo?.descripcion);
-    setVal('ap_seo_keywords', t.seo?.keywords);
-    setVal('ap_lang_slogan', t.marca?.slogan);
-    setVal('ap_lang_horario', t.contacto?.horario);
-    setVal('ap_lang_wamsg', t.contacto?.waMsg);
-
-    setVal('ap_hero_badge', t.hero?.badge);
-    setVal('ap_hero_h1start', t.hero?.h1Start);
-    setVal('ap_hero_h1hl', t.hero?.h1Highlight);
-    setVal('ap_hero_lead1', t.hero?.lead1);
-    setVal('ap_hero_lead2', t.hero?.lead2);
-    setVal('ap_hero_show_title', t.hero?.showcaseTitle);
-    setVal('ap_hero_show_sub', t.hero?.showcaseSub);
-    setVal('ap_hero_float_tl', t.hero?.floatTopLeft);
-    setVal('ap_hero_float_tr', t.hero?.floatTopRight);
-
-    setVal('ap_perk_fogata', t.hero?.perks?.fogata);
-    setVal('ap_perk_coctel', t.hero?.perks?.coctel);
-    setVal('ap_perk_fotos', t.hero?.perks?.fotos);
-    setVal('ap_perk_grupo', t.hero?.perks?.grupo);
-
-    setVal('ap_diaria_tag', t.hero?.tarjetas?.diaria?.tag);
-    setVal('ap_diaria_titulo', t.hero?.tarjetas?.diaria?.titulo);
-    setVal('ap_diaria_sub', t.hero?.tarjetas?.diaria?.sub);
-    setVal('ap_diaria_btn', t.hero?.tarjetas?.diaria?.btn);
-    setVal('ap_diaria_wa', t.hero?.tarjetas?.diaria?.waMsg);
-
-    setVal('ap_vip_tag', t.hero?.tarjetas?.vip?.tag);
-    setVal('ap_vip_titulo', t.hero?.tarjetas?.vip?.titulo);
-    setVal('ap_vip_sub', t.hero?.tarjetas?.vip?.sub);
-    setVal('ap_vip_btn', t.hero?.tarjetas?.vip?.btn);
-    setVal('ap_vip_wa', t.hero?.tarjetas?.vip?.waMsg);
-
+    for (const [id, path] of CAMPOS_IDIOMA) {
+      setVal(id, getPath(t, path));
+    }
     if ($('apActiveLangBadge')) $('apActiveLangBadge').textContent = lang.toUpperCase();
     panel.querySelectorAll('[data-ap-lang-lbl]').forEach((el) => {
       el.textContent = lang.toUpperCase();
@@ -300,57 +282,21 @@ export function inicializarApp() {
   }
 
   function leerIdiomaAMemoria(lang = idiomaActivo) {
-    memoria.idiomas[lang] = {
-      seo: {
-        titulo: val('ap_seo_titulo'),
-        descripcion: val('ap_seo_desc'),
-        keywords: val('ap_seo_keywords')
-      },
-      marca: { slogan: val('ap_lang_slogan') },
-      contacto: { horario: val('ap_lang_horario'), waMsg: val('ap_lang_wamsg') },
-      hero: {
-        badge: val('ap_hero_badge'),
-        h1Start: val('ap_hero_h1start'),
-        h1Highlight: val('ap_hero_h1hl'),
-        lead1: val('ap_hero_lead1'),
-        lead2: val('ap_hero_lead2'),
-        showcaseTitle: val('ap_hero_show_title'),
-        showcaseSub: val('ap_hero_show_sub'),
-        floatTopLeft: val('ap_hero_float_tl'),
-        floatTopRight: val('ap_hero_float_tr'),
-        perks: {
-          fogata: val('ap_perk_fogata'),
-          coctel: val('ap_perk_coctel'),
-          fotos: val('ap_perk_fotos'),
-          grupo: val('ap_perk_grupo')
-        },
-        tarjetas: {
-          diaria: {
-            tag: val('ap_diaria_tag'),
-            titulo: val('ap_diaria_titulo'),
-            sub: val('ap_diaria_sub'),
-            btn: val('ap_diaria_btn'),
-            waMsg: val('ap_diaria_wa')
-          },
-          vip: {
-            tag: val('ap_vip_tag'),
-            titulo: val('ap_vip_titulo'),
-            sub: val('ap_vip_sub'),
-            btn: val('ap_vip_btn'),
-            waMsg: val('ap_vip_wa')
-          }
-        }
-      }
-    };
+    const base = memoria.idiomas[lang] || getAppLang(memoria, lang);
+    for (const [id, path] of CAMPOS_IDIOMA) {
+      setPath(base, path, val(id));
+    }
+    memoria.idiomas[lang] = base;
   }
 
   function pintarPillsIdioma() {
     panel.querySelectorAll('[data-ap-lang]').forEach((btn) => {
       const code = btn.getAttribute('data-ap-lang');
       const activo = code === idiomaActivo;
-      const enBd = code ? idiomasTocados.has(code) : false;
+      const langObj = code ? memoria.idiomas?.[code] : null;
+      const completo = Boolean(langObj?.seo?.titulo && langObj?.hero?.h1Start);
       btn.classList.toggle('is-active', activo);
-      btn.classList.toggle('is-translated', enBd);
+      btn.classList.toggle('is-translated', completo);
       btn.setAttribute('aria-selected', String(activo));
     });
   }
@@ -449,15 +395,7 @@ export function inicializarApp() {
     renderRedes();
   });
 
-  // ── Eventos Reactivos Unificados ──
-  const ES_CAMPO_IDIOMA = (id) =>
-    id.startsWith('ap_seo_') ||
-    id.startsWith('ap_lang_') ||
-    (id.startsWith('ap_hero_') && id !== 'ap_hero_imagen') ||
-    id.startsWith('ap_perk_') ||
-    id.startsWith('ap_diaria_') ||
-    id.startsWith('ap_vip_');
-
+  // ── Eventos Reactivos Unificados (O(1) por campo editado) ──
   panel.addEventListener('input', (e) => {
     const tgt = e.target;
     if (!(tgt instanceof HTMLInputElement || tgt instanceof HTMLTextAreaElement || tgt instanceof HTMLSelectElement)) return;
@@ -471,13 +409,22 @@ export function inicializarApp() {
       return;
     }
 
-    leerNivel1AMemoria();
-    if (ES_CAMPO_IDIOMA(tgt.id)) {
-      idiomasTocados.add(idiomaActivo);
-      leerIdiomaAMemoria(idiomaActivo);
+    const cN1 = NIVEL1_POR_ID.get(tgt.id);
+    const cId = IDIOMA_POR_ID.get(tgt.id);
+    if (cN1) {
+      const v = tgt.value.trim();
+      setPath(memoria, cN1[1], cN1[3] ? cN1[3](v) : v);
+    } else if (tgt.id === 'ap_aj_icono_header') {
+      memoria.ajustes = { usarIconoHeader: tgt.checked };
+    } else if (BIO_METRICA_IDS.includes(tgt.id)) {
+      memoria.redesBio.metricas[BIO_METRICA_IDS.indexOf(tgt.id)] = tgt.value.trim();
+    } else if (cId) {
+      const langObj = (memoria.idiomas[idiomaActivo] ||= getAppLang(memoria, idiomaActivo));
+      setPath(langObj, cId, tgt.value.trim());
+      if (tgt.id === 'ap_seo_titulo' || tgt.id === 'ap_hero_h1start') pintarPillsIdioma();
     }
+
     setDirty(true);
-    pintarPillsIdioma();
     actualizarPreviews();
   });
 
@@ -581,7 +528,6 @@ export function inicializarApp() {
       for (const [code, pkg] of Object.entries(trads || {})) {
         if (!pkg || code === 'es') continue;
         memoria.idiomas[code] = pkg;
-        idiomasTocados.add(code);
         count++;
       }
       llenarIdiomaEnDOM(idiomaActivo);
@@ -637,17 +583,17 @@ export function inicializarApp() {
     } catch {}
   })();
 
-  // ── Guardado Central (Fase 1 0ms + Firestore limpio + Smart Dock Fase 2) ──
+  // ── Guardado Central (Fase 1 0ms + 10 Idiomas en Firestore + Smart Dock Fase 2) ──
   async function guardar() {
     const btn = $('btnGuardarApp');
     if (!btn || btn.disabled) return;
 
     leerNivel1AMemoria();
-    if (idiomasTocados.has(idiomaActivo)) leerIdiomaAMemoria(idiomaActivo);
+    leerIdiomaAMemoria(idiomaActivo);
 
     wiSpin(btn, true, 'Guardando...');
     try {
-      const res = await guardarAppCentral(memoria, { idiomasGuardar: Array.from(idiomasTocados) });
+      const res = await guardarAppCentral(memoria);
       if (res?.ok) {
         memoria = normalizarApp(res.datos || memoria);
         setDirty(false);
@@ -676,7 +622,6 @@ export function inicializarApp() {
     .then((fresco) => {
       if (dirty || !fresco) return;
       memoria = fresco;
-      idiomasTocados = new Set(obtenerIdiomasGuardadosLocal());
       llenarNivel1();
       renderRedes();
       llenarIdiomaEnDOM(idiomaActivo);

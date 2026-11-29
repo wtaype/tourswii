@@ -58,56 +58,57 @@ export function parseFirestoreDoc(fields = {}) {
   return out;
 }
 
-// Única semilla inicial: tourswiiSeed.idiomas[lang] -> "" (cero textos fijos en otras carpetas)
-export function getSeedIdioma(lang = 'es') {
-  const s = tourswiiSeed.idiomas?.[lang] || {};
+const txt = (a, b) => a ?? b ?? '';
+
+function normalizarIdiomaItem(over = {}, seed = {}) {
+  const tarjeta = (k) => {
+    const o = over?.hero?.tarjetas?.[k];
+    const s = seed?.hero?.tarjetas?.[k];
+    return {
+      tag: txt(o?.tag, s?.tag),
+      titulo: txt(o?.titulo, s?.titulo),
+      sub: txt(o?.sub, s?.sub),
+      btn: txt(o?.btn, s?.btn),
+      waMsg: txt(o?.waMsg, s?.waMsg)
+    };
+  };
+  const oh = over?.hero;
+  const sh = seed?.hero;
   return {
     seo: {
-      titulo: s.seo?.titulo || '',
-      descripcion: s.seo?.descripcion || '',
-      keywords: s.seo?.keywords || ''
+      titulo: txt(over?.seo?.titulo, seed?.seo?.titulo),
+      descripcion: txt(over?.seo?.descripcion, seed?.seo?.descripcion),
+      keywords: txt(over?.seo?.keywords, seed?.seo?.keywords)
     },
-    marca: {
-      slogan: s.marca?.slogan || ''
-    },
+    marca: { slogan: txt(over?.marca?.slogan, seed?.marca?.slogan) },
     contacto: {
-      horario: s.contacto?.horario || '',
-      waMsg: s.contacto?.waMsg || ''
+      horario: txt(over?.contacto?.horario, seed?.contacto?.horario),
+      waMsg: txt(over?.contacto?.waMsg, seed?.contacto?.waMsg)
     },
     hero: {
-      badge: s.hero?.badge || '',
-      h1Start: s.hero?.h1Start || '',
-      h1Highlight: s.hero?.h1Highlight || '',
-      lead1: s.hero?.lead1 || '',
-      lead2: s.hero?.lead2 || '',
-      showcaseTitle: s.hero?.showcaseTitle || '',
-      showcaseSub: s.hero?.showcaseSub || '',
-      floatTopLeft: s.hero?.floatTopLeft || '',
-      floatTopRight: s.hero?.floatTopRight || '',
+      badge: txt(oh?.badge, sh?.badge),
+      h1Start: txt(oh?.h1Start, sh?.h1Start),
+      h1Highlight: txt(oh?.h1Highlight, sh?.h1Highlight),
+      lead1: txt(oh?.lead1, sh?.lead1),
+      lead2: txt(oh?.lead2, sh?.lead2),
+      showcaseTitle: txt(oh?.showcaseTitle, sh?.showcaseTitle),
+      showcaseSub: txt(oh?.showcaseSub, sh?.showcaseSub),
+      floatTopLeft: txt(oh?.floatTopLeft, sh?.floatTopLeft),
+      floatTopRight: txt(oh?.floatTopRight, sh?.floatTopRight),
       perks: {
-        fogata: s.hero?.perks?.fogata || '',
-        coctel: s.hero?.perks?.coctel || '',
-        fotos: s.hero?.perks?.fotos || '',
-        grupo: s.hero?.perks?.grupo || ''
+        fogata: txt(oh?.perks?.fogata, sh?.perks?.fogata),
+        coctel: txt(oh?.perks?.coctel, sh?.perks?.coctel),
+        fotos: txt(oh?.perks?.fotos, sh?.perks?.fotos),
+        grupo: txt(oh?.perks?.grupo, sh?.perks?.grupo)
       },
-      tarjetas: {
-        diaria: {
-          tag: s.hero?.tarjetas?.diaria?.tag || '',
-          titulo: s.hero?.tarjetas?.diaria?.titulo || '',
-          sub: s.hero?.tarjetas?.diaria?.sub || '',
-          btn: s.hero?.tarjetas?.diaria?.btn || '',
-          waMsg: s.hero?.tarjetas?.diaria?.waMsg || ''
-        },
-        vip: {
-          tag: s.hero?.tarjetas?.vip?.tag || '',
-          titulo: s.hero?.tarjetas?.vip?.titulo || '',
-          sub: s.hero?.tarjetas?.vip?.sub || '',
-          btn: s.hero?.tarjetas?.vip?.btn || '',
-          waMsg: s.hero?.tarjetas?.vip?.waMsg || ''
-        }
-      }
+      tarjetas: { diaria: tarjeta('diaria'), vip: tarjeta('vip') }
     }
   };
+}
+
+// Única semilla inicial: tourswiiSeed.idiomas[lang] -> "" (cero textos fijos en otras carpetas)
+export function getSeedIdioma(lang = 'es') {
+  return normalizarIdiomaItem(tourswiiSeed.idiomas?.[lang]);
 }
 
 // Cascada estricta para lectura en web y panel: 1. raw (Firebase/local) -> 2. semilla -> ""
@@ -138,10 +139,10 @@ export function normalizarApp(raw = {}) {
   const monedaPrincipal = d.tarifas?.monedaPrincipal || d.monedas?.defecto || b.tarifas?.monedaPrincipal || 'usd';
   const tarifas = {
     monedaPrincipal,
-    usd: Number(d.tarifas?.usd ?? d.hero?.tarifaDesde?.usd ?? b.tarifas?.usd ?? 0),
-    pen: Number(d.tarifas?.pen ?? d.hero?.tarifaDesde?.pen ?? b.tarifas?.pen ?? 0),
-    rating: Number(d.tarifas?.rating ?? d.hero?.rating ?? b.tarifas?.rating ?? 0),
-    reservasQ: Number(d.tarifas?.reservasQ ?? d.hero?.resenasCount ?? b.tarifas?.reservasQ ?? 0)
+    usd: Number(d.tarifas?.usd ?? d.hero?.tarifaDesde?.usd ?? b.tarifas?.usd ?? 0) || 0,
+    pen: Number(d.tarifas?.pen ?? d.hero?.tarifaDesde?.pen ?? b.tarifas?.pen ?? 0) || 0,
+    rating: Number(d.tarifas?.rating ?? d.hero?.rating ?? b.tarifas?.rating ?? 0) || 0,
+    reservasQ: Number(d.tarifas?.reservasQ ?? d.hero?.resenasCount ?? b.tarifas?.reservasQ ?? 0) || 0
   };
 
   const portada = {
@@ -157,7 +158,7 @@ export function normalizarApp(raw = {}) {
   };
 
   const ajustes = {
-    usarIconoHeader: d.ajustes?.usarIconoHeader ?? b.ajustes?.usarIconoHeader ?? true
+    usarIconoHeader: Boolean(d.ajustes?.usarIconoHeader ?? b.ajustes?.usarIconoHeader ?? true)
   };
 
   const bioSeed = b.redesBio || {};
@@ -188,55 +189,7 @@ export function normalizarApp(raw = {}) {
   const idiomas = {};
   const rawIdiomas = d.idiomas || d.i18n || {};
   for (const l of IDIOMAS_DISPONIBLES) {
-    const seedL = getSeedIdioma(l.code);
-    const over = rawIdiomas[l.code] || {};
-    idiomas[l.code] = {
-      seo: {
-        titulo: over.seo?.titulo ?? seedL.seo.titulo ?? '',
-        descripcion: over.seo?.descripcion ?? seedL.seo.descripcion ?? '',
-        keywords: over.seo?.keywords ?? seedL.seo.keywords ?? ''
-      },
-      marca: {
-        slogan: over.marca?.slogan ?? seedL.marca.slogan ?? ''
-      },
-      contacto: {
-        horario: over.contacto?.horario ?? seedL.contacto.horario ?? '',
-        waMsg: over.contacto?.waMsg ?? seedL.contacto.waMsg ?? ''
-      },
-      hero: {
-        badge: over.hero?.badge ?? seedL.hero.badge ?? '',
-        h1Start: over.hero?.h1Start ?? seedL.hero.h1Start ?? '',
-        h1Highlight: over.hero?.h1Highlight ?? seedL.hero.h1Highlight ?? '',
-        lead1: over.hero?.lead1 ?? seedL.hero.lead1 ?? '',
-        lead2: over.hero?.lead2 ?? seedL.hero.lead2 ?? '',
-        showcaseTitle: over.hero?.showcaseTitle ?? seedL.hero.showcaseTitle ?? '',
-        showcaseSub: over.hero?.showcaseSub ?? seedL.hero.showcaseSub ?? '',
-        floatTopLeft: over.hero?.floatTopLeft ?? seedL.hero.floatTopLeft ?? '',
-        floatTopRight: over.hero?.floatTopRight ?? seedL.hero.floatTopRight ?? '',
-        perks: {
-          fogata: over.hero?.perks?.fogata ?? seedL.hero.perks.fogata ?? '',
-          coctel: over.hero?.perks?.coctel ?? seedL.hero.perks.coctel ?? '',
-          fotos: over.hero?.perks?.fotos ?? seedL.hero.perks.fotos ?? '',
-          grupo: over.hero?.perks?.grupo ?? seedL.hero.perks.grupo ?? ''
-        },
-        tarjetas: {
-          diaria: {
-            tag: over.hero?.tarjetas?.diaria?.tag ?? seedL.hero.tarjetas.diaria.tag ?? '',
-            titulo: over.hero?.tarjetas?.diaria?.titulo ?? seedL.hero.tarjetas.diaria.titulo ?? '',
-            sub: over.hero?.tarjetas?.diaria?.sub ?? seedL.hero.tarjetas.diaria.sub ?? '',
-            btn: over.hero?.tarjetas?.diaria?.btn ?? seedL.hero.tarjetas.diaria.btn ?? '',
-            waMsg: over.hero?.tarjetas?.diaria?.waMsg ?? seedL.hero.tarjetas.diaria.waMsg ?? ''
-          },
-          vip: {
-            tag: over.hero?.tarjetas?.vip?.tag ?? seedL.hero.tarjetas.vip.tag ?? '',
-            titulo: over.hero?.tarjetas?.vip?.titulo ?? seedL.hero.tarjetas.vip.titulo ?? '',
-            sub: over.hero?.tarjetas?.vip?.sub ?? seedL.hero.tarjetas.vip.sub ?? '',
-            btn: over.hero?.tarjetas?.vip?.btn ?? seedL.hero.tarjetas.vip.btn ?? '',
-            waMsg: over.hero?.tarjetas?.vip?.waMsg ?? seedL.hero.tarjetas.vip.waMsg ?? ''
-          }
-        }
-      }
-    };
+    idiomas[l.code] = normalizarIdiomaItem(rawIdiomas[l.code], b.idiomas?.[l.code]);
   }
 
   return {
@@ -254,63 +207,25 @@ export function normalizarApp(raw = {}) {
   };
 }
 
-// Serializador limpio Cero-Basura para enviar únicamente el esquema acordado a Firestore tourswii/principal
-export function serializarAppFirestore(appData = {}, idiomasGuardar = null) {
-  const n = normalizarApp(appData);
-  const codigos = Array.isArray(idiomasGuardar) && idiomasGuardar.length
-    ? Array.from(new Set(['es', ...idiomasGuardar]))
-    : ['es'];
-
-  const idiomas = {};
-  for (const code of codigos) {
-    if (n.idiomas[code]) idiomas[code] = n.idiomas[code];
-  }
-
+// Serializador limpio Cero-Basura para tourswii/principal (siempre guarda los 10 idiomas completos)
+export function serializarAppFirestore(appData = {}) {
+  const { marca, redes, tarifas, portada, contacto, ajustes, redesBio, idiomas } = normalizarApp(appData);
   return {
     id: DOC_APP_ID,
-    marca: {
-      nombreComercial: n.marca.nombreComercial,
-      sede: n.marca.sede,
-      nombreHeader: n.marca.nombreHeader,
-      etiquetaHeader: n.marca.etiquetaHeader,
-      linkweb: n.marca.linkweb,
-      fechaLanzamiento: n.marca.fechaLanzamiento,
-      logo: n.marca.logo,
-      logoFull: n.marca.logoFull,
-      favicon: n.marca.favicon,
-      icono: n.marca.icono
-    },
-    redes: n.redes.map((r) => ({
-      id: r.id,
-      nombre: r.nombre,
-      url: r.url,
-      visible: r.visible !== false
+    marca,
+    redes: redes.map(({ id, nombre, url, visible }) => ({
+      id,
+      nombre,
+      url,
+      visible: visible !== false
     })),
-    tarifas: {
-      monedaPrincipal: n.tarifas.monedaPrincipal,
-      usd: Number(n.tarifas.usd) || 0,
-      pen: Number(n.tarifas.pen) || 0,
-      rating: Number(n.tarifas.rating) || 0,
-      reservasQ: Number(n.tarifas.reservasQ) || 0
-    },
-    portada: {
-      imagen: n.portada.imagen
-    },
-    contacto: {
-      whatsapp: n.contacto.whatsapp,
-      correo: n.contacto.correo,
-      direccion: n.contacto.direccion,
-      mapsUrl: n.contacto.mapsUrl,
-      mapsEmbed: n.contacto.mapsEmbed
-    },
-    ajustes: {
-      usarIconoHeader: Boolean(n.ajustes?.usarIconoHeader)
-    },
+    tarifas,
+    portada,
+    contacto,
+    ajustes,
     redesBio: {
-      img: n.redesBio.img,
-      usuario: n.redesBio.usuario,
-      bio: n.redesBio.bio,
-      metricas: n.redesBio.metricas.map((m) => String(m || '').trim()).filter(Boolean)
+      ...redesBio,
+      metricas: redesBio.metricas.map((m) => String(m || '').trim()).filter(Boolean)
     },
     idiomas
   };
@@ -366,12 +281,6 @@ export function obtenerSnapshotApp() {
   return local ? normalizarApp(local) : datosApp;
 }
 
-export function obtenerIdiomasGuardadosLocal() {
-  const local = obtenerAppLocal();
-  const keys = Object.keys(local?.idiomas || local?.i18n || {});
-  return keys.length ? keys : ['es'];
-}
-
 // En PROD sin forzar retorna caché local en 0ms (0 reads). En DEV usa TTL 10 min.
 export async function sincronizarAppFirestore(forzar = false) {
   const local = obtenerAppLocal();
@@ -389,9 +298,14 @@ export async function sincronizarAppFirestore(forzar = false) {
     if (snap.exists()) {
       const raw = snap.data();
       const norm = normalizarApp(raw);
-      const langsEnDoc = Object.keys(raw?.idiomas || raw?.i18n || {});
-      const serializado = serializarAppFirestore(norm, langsEnDoc);
-      savels(STORAGE_KEY, serializado, null);
+      const idiomasReales = raw?.idiomas || raw?.i18n || {};
+      const faltanIdiomas = IDIOMAS_DISPONIBLES.some((l) => !idiomasReales[l.code]);
+      const serializado = serializarAppFirestore(norm);
+      savels(
+        STORAGE_KEY,
+        faltanIdiomas ? { ...serializado, idiomas: idiomasReales } : serializado,
+        null
+      );
       savels(STORAGE_TS_KEY, Date.now(), null);
       return norm;
     }
@@ -402,14 +316,13 @@ export async function sincronizarAppFirestore(forzar = false) {
 }
 
 export async function guardarAppCentral(payload, opciones = {}) {
-  const serializado = serializarAppFirestore(payload, opciones.idiomasGuardar);
   return actualizarCentral({
     modulo: 'app',
     coleccion: COLECCION_APP,
     docId: DOC_APP_ID,
     storageKey: STORAGE_KEY,
     evento: EVENTO_APP_ACTUALIZADO,
-    datos: serializado,
+    datos: serializarAppFirestore(payload),
     redeploy: opciones.redeploy !== false,
     reemplazar: true,
     mensajeExito: '¡Mi Negocio guardado! Activo en vivo (0ms).',
