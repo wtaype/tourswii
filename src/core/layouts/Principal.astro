@@ -150,6 +150,9 @@ const bootScript = `(()=>{try{var d=document.documentElement,s=matchMedia('(pref
     {metaArticulo?.modifiedTime && <meta property="article:modified_time" content={metaArticulo.modifiedTime} />}
     {metaArticulo?.section && <meta property="article:section" content={metaArticulo.section} />}
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={titulo} />
+    <meta name="twitter:description" content={descripcion} />
+    <meta name="twitter:image" content={heroImgAbs} />
 
     <script type="application/ld+json" set:html={schemaLd} />
     <ClientRouter fallback="swap" />

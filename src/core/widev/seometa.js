@@ -15,6 +15,7 @@ export function buildInicioSeo({ tours = [], getTourLang = () => ({}), idioma = 
         '@id': `${homeUrl}#tours-list`,
         name: datosApp.marca?.nombreComercial || '',
         url: homeUrl,
+        itemListOrder: 'https://schema.org/ItemListOrderAscending',
         numberOfItems: activos.length,
         itemListElement: activos.map((tour, i) => {
           const tl = getTourLang(tour, idioma, true) || {};
@@ -62,6 +63,7 @@ export function buildTourSeo({ tour = {}, getTourLang = () => ({}), idioma = 'es
     .map(([curr, p]) => ({ '@type': 'Offer', price: Number(p), priceCurrency: curr, availability: 'https://schema.org/InStock', url: tripUrl, priceValidUntil: validUntil }));
   const pasos = Array.isArray(det.itinerario) ? det.itinerario.filter((s) => s?.titulo || s?.fase) : [];
   const faqs = Array.isArray(det.faqs) ? det.faqs.filter((f) => f?.q && f?.a) : [];
+  const horas = String(tour.duracion || '').match(/(\d+)\s*h/i)?.[1];
 
   const nodes = [
     {
@@ -71,6 +73,7 @@ export function buildTourSeo({ tour = {}, getTourLang = () => ({}), idioma = 'es
       inLanguage: idioma,
       name: det.tituloLargo || tl.titulo || tour.slug,
       description: descripcion,
+      ...(horas ? { duration: `PT${horas}H` } : {}),
       ...(imgs.length > 1 ? { image: imgs } : imgs[0] ? { image: imgs[0] } : {}),
       touristType: 'Adventure travelers',
       provider: { '@id': `${siteUrl}#organization` },

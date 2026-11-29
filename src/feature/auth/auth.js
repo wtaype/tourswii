@@ -1,7 +1,7 @@
 // src/feature/auth/auth.js
 // 🔐 Orquestador del modal de Auth (cargado bajo demanda) y vista /login
 
-import './auth.css';
+import authCss from './auth.css?inline';
 import { wiTip } from '@widev/witip.js';
 import { ROL_PATH, wiAuth } from './sesion.js';
 import {
@@ -175,6 +175,12 @@ export const initListeners = () => {
 };
 
 export const abrirModalAuth = (vista = 'login') => {
+  if (!document.getElementById('wiAuthModalCss')) {
+    const s = document.createElement('style');
+    s.id = 'wiAuthModalCss';
+    s.textContent = authCss;
+    document.head.appendChild(s);
+  }
   initListeners();
   document.getElementById('wi_auth_modal')?.remove();
 

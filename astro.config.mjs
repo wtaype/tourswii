@@ -17,9 +17,7 @@ export default defineConfig({
     routing: { prefixDefaultLocale: false }
   },
 
-  prefetch: {
-    defaultStrategy: 'viewport'
-  },
+  prefetch: true,
 
   build: {
     inlineStylesheets: 'always'

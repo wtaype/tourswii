@@ -12,6 +12,7 @@ import heroCss from '@inicio/secciones/hero/hero.css?inline';
 import toursHomeCss from '@inicio/secciones/tours/tours.css?inline';
 import tourPageCss from '@feature/tours/tourPage.css?inline';
 import acercasCss from '@feature/acercas/acercas.css?inline';
+import authCss from '@feature/auth/auth.css?inline';
 
 import { configurar } from '@semillas/configurar.js';
 import { buildInicioSeo, buildTourSeo } from '@widev/seometa.js';
@@ -47,7 +48,8 @@ export function getStaticPaths() {
 const CSS_MAP: Record<string, string> = {
   inicio: `${inicioCss}\n${heroCss}\n${toursHomeCss}`,
   tours: tourPageCss,
-  acercas: acercasCss
+  acercas: acercasCss,
+  auth: authCss
 };
 
 const { idioma, modulo, tour } = Astro.props;
