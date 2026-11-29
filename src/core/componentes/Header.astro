@@ -1,6 +1,6 @@
 ---
 // src/core/componentes/Header.astro
-// 🧭 Header Sticky 64px: Marca, 7 Anclas, Moneda USD/S/, Dropdown 10 Idiomas, Tema, Acceso y WhatsApp
+// 🧭 Header Sticky 64px: Marca, 7 Anclas, Dropdown 10 Idiomas, Tema, Acceso y WhatsApp
 import { configurar } from '@semillas/configurar.js';
 import { buildWaUrl } from '@semillas/tourswii.js';
 import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
@@ -22,7 +22,7 @@ interface Props {
 const { idioma = langPrincipal, rutaActual = '/' } = Astro.props;
 const t = getCoreLang(idioma);
 const appLang = getAppLang(datosApp, idioma);
-const { marca, tarifas, monedas, contacto, ajustes } = datosApp;
+const { marca, contacto, ajustes } = datosApp;
 const currentLang = IDIOMAS[idioma] || IDIOMAS[langPrincipal];
 const homeBase = buildRuta('/', idioma);
 const esHome = rutaActual === homeBase || rutaActual === `${homeBase}/`;
@@ -30,17 +30,17 @@ const waUrl = buildWaUrl(appLang.contacto?.waMsg || '', contacto.whatsapp);
 const usarIcono = Boolean(ajustes?.usarIconoHeader ?? true);
 const tieneLogoCustom = !usarIcono && Boolean(marca.logo && marca.logo !== '/favicon.ico' && (marca.logo.startsWith('http') || marca.logo.startsWith('/')));
 
-const USER_TXT: Record<string, { cuenta: string; negocio: string; salir: string }> = {
-  es: { cuenta: 'Gestionar tu cuenta', negocio: 'Gestionar Negocio', salir: 'Cerrar sesión' },
-  en: { cuenta: 'Manage your account', negocio: 'Manage Business', salir: 'Sign out' },
-  pt: { cuenta: 'Gerenciar sua conta', negocio: 'Gerenciar Negócio', salir: 'Sair' },
-  fr: { cuenta: 'Gérer votre compte', negocio: 'Gérer l’entreprise', salir: 'Déconnexion' },
-  de: { cuenta: 'Konto verwalten', negocio: 'Geschäft verwalten', salir: 'Abmelden' },
-  nl: { cuenta: 'Account beheren', negocio: 'Bedrijf beheren', salir: 'Uitloggen' },
-  it: { cuenta: 'Gestisci il tuo account', negocio: 'Gestisci Attività', salir: 'Esci' },
-  ja: { cuenta: 'アカウント管理', negocio: 'ビジネス管理', salir: 'ログアウト' },
-  zh: { cuenta: '管理您的账户', negocio: '管理业务', salir: '退出登录' },
-  ko: { cuenta: '계정 관리', negocio: '비즈니스 관리', salir: '로그아웃' }
+const USER_TXT: Record<string, { ingresar: string; cuenta: string; negocio: string; salir: string }> = {
+  es: { ingresar: 'Ingresar', cuenta: 'Gestionar tu cuenta', negocio: 'Gestionar Negocio', salir: 'Cerrar sesión' },
+  en: { ingresar: 'Sign in', cuenta: 'Manage your account', negocio: 'Manage Business', salir: 'Sign out' },
+  pt: { ingresar: 'Entrar', cuenta: 'Gerenciar sua conta', negocio: 'Gerenciar Negócio', salir: 'Sair' },
+  fr: { ingresar: 'Connexion', cuenta: 'Gérer votre compte', negocio: 'Gérer l’entreprise', salir: 'Déconnexion' },
+  de: { ingresar: 'Anmelden', cuenta: 'Konto verwalten', negocio: 'Geschäft verwalten', salir: 'Abmelden' },
+  nl: { ingresar: 'Inloggen', cuenta: 'Account beheren', negocio: 'Bedrijf beheren', salir: 'Uitloggen' },
+  it: { ingresar: 'Accedi', cuenta: 'Gestisci il tuo account', negocio: 'Gestisci Attività', salir: 'Esci' },
+  ja: { ingresar: 'ログイン', cuenta: 'アカウント管理', negocio: 'ビジネス管理', salir: 'ログアウト' },
+  zh: { ingresar: '登录', cuenta: '管理您的账户', negocio: '管理业务', salir: '退出登录' },
+  ko: { ingresar: '로그인', cuenta: '계정 관리', negocio: '비즈니스 관리', salir: '로그아웃' }
 };
 const userTxt = USER_TXT[idioma] || USER_TXT[langPrincipal];
 ---
@@ -73,18 +73,6 @@ const userTxt = USER_TXT[idioma] || USER_TXT[langPrincipal];
     </nav>
 
     <div class="sb-ctrls">
-      <div class="sb-curr" role="group" aria-label="USD / PEN">
-        {monedas.lista.map((m: any) => (
-          <button
-            type="button"
-            class={`sb-curr-btn ${m.id === tarifas.monedaPrincipal ? 'is-active' : ''}`}
-            data-curr={m.id}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
-
       <div class="sb-lang-drop" id="sbLangDrop">
         <button
           type="button"
@@ -128,13 +116,14 @@ const userTxt = USER_TXT[idioma] || USER_TXT[langPrincipal];
 
       <button
         type="button"
-        class="sb-ico-btn sb-user-btn"
+        class="sb-user-btn"
         id="sbUserBtn"
         data-action="open-auth"
         aria-label={t.util?.cuenta}
         title={t.util?.cuenta}
       >
         <i class="fa-regular fa-circle-user" aria-hidden="true"></i>
+        <span class="sb-user-btn-txt">{userTxt.ingresar}</span>
       </button>
 
       <div class="sb-user-wrap" id="twUserWrap" hidden>

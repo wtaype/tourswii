@@ -223,32 +223,6 @@ main,
   flex-shrink: 0;
 }
 
-.sb-curr {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: var(--r_m);
-  border: 1px solid var(--border);
-  background: var(--bg3);
-}
-
-.sb-curr-btn {
-  border: none;
-  background: transparent;
-  color: var(--tx3);
-  padding: 5px 8px;
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background var(--tr_f), color var(--tr_f);
-}
-
-.sb-curr-btn.is-active {
-  background: var(--color-primary);
-  color: #ffffff;
-}
-
 .sb-lang-drop {
   position: relative;
 }
@@ -350,6 +324,30 @@ main,
   align-items: center;
   justify-content: center;
   transition: border-color var(--tr_f), color var(--tr_f);
+}
+
+.sb-user-btn {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border-radius: var(--r_m);
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--tx1);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--tr_f), color var(--tr_f);
+}
+
+.sb-user-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 #sbUserBtn[hidden],
@@ -687,8 +685,7 @@ main,
 
   .sb-topbar,
   .sb-head-wa,
-  .sb-floats,
-  .sb-curr {
+  .sb-floats {
     display: none;
   }
 
@@ -733,12 +730,18 @@ main,
 }
 
 @media (max-width: 640px) {
-  .sb-user-pill {
-    padding: 0 5px;
+  .sb-user-btn {
+    width: 36px;
+    padding: 0;
   }
 
+  .sb-user-btn-txt,
   .sb-user-name,
   .sb-user-caret {
     display: none;
+  }
+
+  .sb-user-pill {
+    padding: 0 5px;
   }
 }

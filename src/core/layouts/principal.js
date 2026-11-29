@@ -80,7 +80,9 @@ function getMoneda() {
 function syncMonedaUI(curr = getMoneda()) {
   document.documentElement.dataset.currency = curr;
   document.querySelectorAll('.sb-curr-btn').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.curr === curr);
+    const on = btn.dataset.curr === curr;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', String(on));
   });
   document.querySelectorAll('[data-price-pen][data-price-usd]').forEach((el) => {
     const pax = Number(el.dataset.pricePax || 1);

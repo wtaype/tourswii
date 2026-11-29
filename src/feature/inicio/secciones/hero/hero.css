@@ -127,11 +127,58 @@
   gap: 12px;
 }
 
+.sb-price-box {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+}
+
+.sb-curr-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .sb-sf-right small {
   display: block;
   font-size: 9.5px;
   color: var(--tx3);
   font-weight: 700;
+}
+
+.sb-curr {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r_pill);
+  border: 1px solid var(--border);
+  background: var(--bg3);
+}
+
+.sb-curr-btn {
+  border: none;
+  background: transparent;
+  color: var(--tx3);
+  padding: 2px 7px;
+  border-radius: var(--r_pill);
+  font-family: inherit;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background var(--tr_f), color var(--tr_f);
+}
+
+.sb-curr-btn:hover {
+  color: var(--tx1);
+}
+
+html[data-currency='usd'] .sb-curr-btn[data-curr='usd'],
+html[data-currency='pen'] .sb-curr-btn[data-curr='pen'],
+html:not([data-currency]) .sb-curr-btn.is-active {
+  background: var(--color-primary);
+  color: #ffffff;
 }
 
 .sb-hero-price {
@@ -345,5 +392,14 @@
 
   .sb-showcase-foot {
     flex-wrap: wrap;
+  }
+
+  .sb-sf-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .sb-price-box {
+    justify-items: start;
   }
 }

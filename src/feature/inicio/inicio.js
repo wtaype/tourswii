@@ -53,8 +53,14 @@ export function sincronizarHero(rawApp = null) {
   if (priceEl) {
     priceEl.setAttribute('data-price-pen', String(tarifas.pen));
     priceEl.setAttribute('data-price-usd', String(tarifas.usd));
-    const curr = localStorage.getItem('wimoneda') || tarifas.monedaPrincipal || 'usd';
+    const stored = localStorage.getItem('wimoneda');
+    const curr = stored === 'pen' || stored === 'usd' ? stored : (tarifas.monedaPrincipal || 'usd');
     priceEl.textContent = formatearTarifa(tarifas.pen, tarifas.usd, curr);
+    document.querySelectorAll('.sb-curr-btn').forEach((btn) => {
+      const on = btn.dataset.curr === curr;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
   }
 
   const showWa = document.getElementById('heroShowcaseWa');

@@ -27,7 +27,7 @@ const t = {
   }
 };
 
-const { marca, tarifas, portada, contacto } = datosApp;
+const { marca, tarifas, monedas, portada, contacto } = datosApp;
 const perks: any[] = HERO_UI.perks;
 const tarjetas: any[] = HERO_UI.tarjetas;
 const kpis: any[] = HERO_UI.kpis;
@@ -77,8 +77,25 @@ const precioInicial = formatearTarifa(tarifas.pen, tarifas.usd, tarifas.monedaPr
           </div>
 
           <div class="sb-sf-right">
-            <div>
-              <small>{t.tarifaDesdeLabel || ''}</small>
+            <div class="sb-price-box">
+              <div class="sb-curr-row">
+                <small>{t.tarifaDesdeLabel || ''}</small>
+                <div class="sb-curr" role="group" aria-label="USD / PEN">
+                  {monedas.lista.map((m: any) => {
+                    const activo = m.id === tarifas.monedaPrincipal;
+                    return (
+                      <button
+                        type="button"
+                        class={`sb-curr-btn ${activo ? 'is-active' : ''}`}
+                        data-curr={m.id}
+                        aria-pressed={activo ? 'true' : 'false'}
+                      >
+                        {m.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <strong
                 class="sb-hero-price"
                 id="sbShowcasePrice"
