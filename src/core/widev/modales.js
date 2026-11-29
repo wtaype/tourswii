@@ -5,7 +5,10 @@
 let escapeActivo = false;
 
 const manejarEscape = (e) => {
-  if (e.key === 'Escape') wiModal.closeAll();
+  if (e.key !== 'Escape') return;
+  const abiertos = Array.from(document.querySelectorAll(SELECTOR_MODALES_ABIERTOS));
+  if (abiertos.length > 1) wiModal.close(abiertos[abiertos.length - 1]);
+  else wiModal.closeAll();
 };
 
 const SELECTOR_MODALES_ABIERTOS = '.modal-overlay.open, .wiModal.active, .modal.open, [data-modal].open, [data-drawer].open';
@@ -66,8 +69,15 @@ export const wiModal = {
 if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
     const target = e.target;
-    if (target.classList?.contains('modal-overlay') || target.closest?.('[data-modal-close], .modal-close-btn, .modalX')) {
-      wiModal.closeAll();
+    const closeBtn = target.closest?.('[data-modal-close], .modal-close-btn, .modalX');
+    if (closeBtn) {
+      const actual = closeBtn.closest('.modal-overlay, .wiModal, .modal, [data-modal], [data-drawer]');
+      if (actual) wiModal.close(actual);
+      else wiModal.closeAll();
+      return;
+    }
+    if (target.classList?.contains('modal-overlay') || target.classList?.contains('wiModal')) {
+      wiModal.close(target);
     }
   });
 }

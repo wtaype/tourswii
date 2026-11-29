@@ -112,7 +112,7 @@ export const tourswii = {
   // Tab 3 · Tarifas y Reputación
   tarifas: {
     monedaPrincipal: 'usd',
-    usd: 19,
+    usd: 20,
     pen: 70,
     rating: 4.9,
     reservasQ: 584

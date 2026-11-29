@@ -1,0 +1,258 @@
+---
+// src/feature/personal/modulos/productos/Productos.astro
+// 🏜️ Módulo /personal/productos — Catálogo Compacto de Tours & Ajustes WhatsApp (tours/ajustes)
+import { obtenerToursLocal, obtenerAjustesToursLocal, IDIOMAS_DISPONIBLES } from './dataProductos.js';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+import ModalTour from './modales/ModalTour.astro';
+
+const toursIniciales = obtenerToursLocal();
+const aj = obtenerAjustesToursLocal();
+const ajEs: Record<string, any> = (aj.idiomas as Record<string, any>)?.es || {};
+const telNegocio = datosApp.contacto?.whatsapp || '';
+---
+
+<section class="ps-panel" id="panel-productos">
+  <!-- Cabecera del Módulo ("Tours") -->
+  <header class="pr-head">
+    <div class="pr-head-info">
+      <div class="pr-head-top">
+        <h1 class="pr-title">
+          <i class="fa-solid fa-person-snowboarding" aria-hidden="true"></i>
+          <span>Catálogo de Tours</span>
+        </h1>
+        <span class="pr-sync-pill is-ok" id="prSyncBadge">
+          <span class="pr-sync-dot" aria-hidden="true"></span>
+          <span>Sincronizado</span>
+        </span>
+      </div>
+      <p class="pr-sub">
+        Gestiona tus tours, precios USD / PEN, URLs amigables (slug) y plantillas globales de WhatsApp desde 1 solo panel.
+      </p>
+    </div>
+
+    <div class="pr-actions">
+      <div class="pr-view-tabs" id="prMainTabs" role="tablist" aria-label="Vistas del módulo">
+        <button type="button" class="pr-view-tab is-active" data-pr-view="tours" role="tab" aria-selected="true">
+          <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+          <span>Tours</span>
+        </button>
+        <button type="button" class="pr-view-tab" data-pr-view="ajustes" role="tab" aria-selected="false">
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+          <span>Ajustes</span>
+        </button>
+      </div>
+
+      <button type="button" class="ps-btn pr-btn-sync" id="prBtnSync" data-witip="Recargar desde Firebase">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+        <span>Sincronizar</span>
+      </button>
+
+      <button type="button" class="ps-btn ps-btn-primary" id="prBtnNuevo">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        <span>Nuevo Tour</span>
+      </button>
+
+      <button type="button" class="ps-btn ps-btn-primary" id="prBtnGuardarAjustes" hidden>
+        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+        <span>Guardar Ajustes</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ VISTA 1: CATÁLOGO COMPACTO DE TOURS ══ -->
+  <div class="pr-view is-active" id="prViewTours">
+    <div class="pr-toolbar">
+      <div class="pr-filters" id="prFiltros">
+        <button type="button" class="pr-filter-pill is-active" data-pr-filter="todos">
+          <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+          <span>Todos</span>
+          <b id="prCntTodos">({toursIniciales.length})</b>
+        </button>
+        <button type="button" class="pr-filter-pill" data-pr-filter="activos">
+          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+          <span>Activos</span>
+          <b id="prCntActivos">({toursIniciales.filter((t) => t.activo).length})</b>
+        </button>
+        <button type="button" class="pr-filter-pill" data-pr-filter="pin">
+          <i class="fa-solid fa-thumbtack" aria-hidden="true"></i>
+          <span>Fijados</span>
+          <b id="prCntPin">({toursIniciales.filter((t) => t.pin).length})</b>
+        </button>
+      </div>
+
+      <label class="pr-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" id="prBuscar" placeholder="Buscar por título o slug..." autocomplete="off" />
+      </label>
+    </div>
+
+    <div class="pr-grid" id="prGrid"></div>
+
+    <div class="pr-empty" id="prEmpty" hidden>
+      <i class="fa-solid fa-compass" aria-hidden="true"></i>
+      <h3>No hay tours en esta vista</h3>
+      <p>Prueba quitando los filtros o crea un nuevo tour en 1 clic.</p>
+      <button type="button" class="ps-btn ps-btn-primary" id="prBtnEmptyNuevo">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        <span>Crear Primer Tour</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ VISTA 2: AJUSTES GLOBALES Y WHATSAPP (tours/ajustes) ══ -->
+  <div class="pr-view" id="prViewAjustes">
+    <div class="pr-grid-2">
+      <!-- Izquierda: WhatsApp y Opciones Generales -->
+      <article class="pr-card-box">
+        <div class="pr-card-box-head">
+          <h2><i class="fa-brands fa-whatsapp is-wa" aria-hidden="true"></i> Canales &amp; Comportamiento del Catálogo</h2>
+          <p>El número de WhatsApp se hereda de Mi Negocio ({telNegocio || 'sin definir'}) salvo que indiques uno distinto aquí.</p>
+        </div>
+
+        <div class="pr-field">
+          <label for="prAjWhatsapp">WhatsApp Exclusivo para Tours (Opcional)</label>
+          <input
+            type="text"
+            id="prAjWhatsapp"
+            class="pr-inp"
+            value={aj.whatsappOverride}
+            placeholder={telNegocio ? `Heredado de Mi Negocio (${telNegocio})` : 'Ej: 51985496463'}
+          />
+          <small class="pr-hint">Déjalo vacío para usar siempre el WhatsApp principal de Mi Negocio y evitar duplicados.</small>
+        </div>
+
+        <div class="pr-field">
+          <label for="prAjHorarios">Horarios Sugeridos por Defecto (uno por línea)</label>
+          <textarea id="prAjHorarios" class="pr-inp pr-textarea" rows="3">{(aj.horariosDefecto || []).join('\n')}</textarea>
+        </div>
+
+        <div class="pr-switch-list">
+          <label class="pr-switch-row" for="prAjMostrarVerMas">
+            <span class="pr-switch-info">
+              <strong>Mostrar botón "Ver más" (/{'{slug}'})</strong>
+              <small>Lleva al visitante desde la portada hacia la página completa del tour.</small>
+            </span>
+            <input type="checkbox" id="prAjMostrarVerMas" class="pr-switch" checked={aj.mostrarVerMas} />
+          </label>
+
+          <label class="pr-switch-row" for="prAjMostrarReserva">
+            <span class="pr-switch-info">
+              <strong>Mostrar reserva directa por WhatsApp</strong>
+              <small>Activa el botón verde instantáneo en las tarjetas de portada.</small>
+            </span>
+            <input type="checkbox" id="prAjMostrarReserva" class="pr-switch" checked={aj.mostrarReservaRapida} />
+          </label>
+        </div>
+      </article>
+
+      <!-- Derecha: Vista Previa en Vivo WhatsApp -->
+      <article class="pr-card-box">
+        <div class="pr-card-box-head pr-row-between">
+          <div>
+            <h2><i class="fa-solid fa-eye" aria-hidden="true"></i> Simulación WhatsApp en Vivo</h2>
+            <p>Previsualiza cómo llega el mensaje real del viajero usando las variables.</p>
+          </div>
+          <div class="pr-mini-tabs" id="prAjPrevMode">
+            <button type="button" class="pr-mini-tab is-active" data-prev-mode="card">Tarjeta</button>
+            <button type="button" class="pr-mini-tab" data-prev-mode="detalle">Detalle</button>
+          </div>
+        </div>
+
+        <div class="pr-wa-sim">
+          <div class="pr-wa-sim-top">
+            <span class="pr-lang-badge" id="prAjPrevLang">ES</span>
+            <span>Destinatario: <strong id="prAjPrevTel">{aj.whatsappOverride || telNegocio || '--'}</strong></span>
+          </div>
+          <div class="pr-wa-bubble" id="prAjPrevMsg">{ajEs.waPlantillaCard}</div>
+          <div class="pr-wa-sim-foot">
+            <span>Botón visible: <strong id="prAjPrevBtnTxt">{ajEs.btnReservar}</strong></span>
+            <a href="#" id="prAjPrevTestLink" target="_blank" rel="noopener noreferrer" class="ps-btn ps-btn-wa">
+              <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+              <span>Probar enlace real</span>
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Ancho completo inferior: Textos y Plantillas en los 10 Idiomas -->
+    <article class="pr-card-box">
+      <div class="pr-lang-bar-head">
+        <div>
+          <h2><i class="fa-solid fa-globe" aria-hidden="true"></i> Textos Globales &amp; Plantillas (<span id="prAjLangBadge">ES</span>)</h2>
+          <p>Se aplican automáticamente a todos los tours y páginas detalle en los 10 idiomas.</p>
+        </div>
+
+        <div class="pr-lang-actions">
+          <button type="button" class="ps-btn pr-btn-gemini" id="prBtnTraducirAjustes">
+            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+            <span>Traducir Ajustes IA</span>
+          </button>
+          <div class="ap-lang-bar" id="prAjLangBar" role="tablist" aria-label="Idioma de ajustes">
+            {IDIOMAS_DISPONIBLES.map((l) => (
+              <button
+                type="button"
+                class={`ap-lang-pill ${l.code === 'es' ? 'is-active' : ''}`}
+                data-aj-lang={l.code}
+                role="tab"
+                aria-selected={l.code === 'es' ? 'true' : 'false'}
+              >
+                <span class="ap-lang-flag" set:html={l.banderaSvg} />
+                <span>{l.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div class="pr-grid-3">
+        <div class="pr-field">
+          <label for="prAjBtnReservar">Botón Tarjeta ("Reservar")</label>
+          <input type="text" id="prAjBtnReservar" class="pr-inp" value={ajEs.btnReservar} />
+        </div>
+        <div class="pr-field">
+          <label for="prAjBtnVerMas">Botón Tarjeta ("Ver más")</label>
+          <input type="text" id="prAjBtnVerMas" class="pr-inp" value={ajEs.btnVerMas} />
+        </div>
+        <div class="pr-field">
+          <label for="prAjBtnDetalleWa">Botón Detalle ("Reservar por WhatsApp")</label>
+          <input type="text" id="prAjBtnDetalleWa" class="pr-inp" value={ajEs.btnDetalleWa} />
+        </div>
+      </div>
+
+      <div class="pr-grid-2">
+        <div class="pr-field">
+          <label for="prAjTplCard">Plantilla WhatsApp Tarjeta ({'{tour}'}, {'{precio}'})</label>
+          <textarea id="prAjTplCard" class="pr-inp pr-textarea" rows="2">{ajEs.waPlantillaCard}</textarea>
+        </div>
+        <div class="pr-field">
+          <label for="prAjTplDetalle">Plantilla WhatsApp Detalle ({'{tour}'}, {'{fecha}'}, {'{pax}'}, {'{horario}'}, {'{total}'})</label>
+          <textarea id="prAjTplDetalle" class="pr-inp pr-textarea" rows="2">{ajEs.waPlantillaDetalle}</textarea>
+        </div>
+      </div>
+
+      <div class="pr-field">
+        <label for="prAjTasaNota">Nota Oficial Tasa Turística ACR (se muestra en los detalles)</label>
+        <input type="text" id="prAjTasaNota" class="pr-inp" value={ajEs.tasaAcrNota} />
+      </div>
+
+      <div class="pr-grid-3">
+        <div class="pr-field">
+          <label for="prAjG1">Garantía Lateral 1</label>
+          <input type="text" id="prAjG1" class="pr-inp" value={ajEs.garantias?.[0] || ''} />
+        </div>
+        <div class="pr-field">
+          <label for="prAjG2">Garantía Lateral 2</label>
+          <input type="text" id="prAjG2" class="pr-inp" value={ajEs.garantias?.[1] || ''} />
+        </div>
+        <div class="pr-field">
+          <label for="prAjG3">Garantía Lateral 3</label>
+          <input type="text" id="prAjG3" class="pr-inp" value={ajEs.garantias?.[2] || ''} />
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <!-- Modal Amplio 2 Columnas (97vw × 96vh) -->
+  <ModalTour />
+</section>

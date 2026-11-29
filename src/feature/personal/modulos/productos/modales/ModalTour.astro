@@ -1,0 +1,330 @@
+---
+// src/feature/personal/modulos/productos/modales/ModalTour.astro
+// 🪟 Modal Amplio 2 Columnas (97vw × 96vh) — Editor Completo de Tour (10 Idiomas + Gemini IA)
+// Gestionado con @widev/modales.js (.modal-overlay + data-modal-close)
+import { CATEGORIAS_TOUR, IDIOMAS_DISPONIBLES } from '../dataProductos.js';
+---
+
+<div class="modal-overlay pr-modal-backdrop" id="prTourModal" role="dialog" aria-modal="true" aria-labelledby="mtHeaderTitle">
+  <form class="pr-modal-dialog" id="prTourForm" novalidate>
+    <!-- Cabecera Modal -->
+    <header class="pr-modal-head">
+      <div class="pr-modal-head-left">
+        <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+        <h2 id="mtHeaderTitle">Editar Tour</h2>
+        <span class="pr-modal-uid" id="mtUidBadge">UID: --</span>
+      </div>
+      <button type="button" class="modal-close-btn pr-modal-close" data-modal-close aria-label="Cerrar editor">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <!-- Cuerpo Split 2 Columnas -->
+    <div class="pr-modal-split">
+      <!-- ── COLUMNA IZQUIERDA (30vw): ID, Fecha, Slug, Media, Precios, Horario, Estado ── -->
+      <aside class="pr-modal-left">
+        <div class="pr-m-grid-2">
+          <div class="pr-field">
+            <label for="mt_id"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i> ID Interno *</label>
+            <input type="text" id="mt_id" class="pr-inp pr-mono" placeholder="tour-bodyboard" required />
+          </div>
+          <div class="pr-field">
+            <label for="mt_fecha"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Fecha (YYYY/MM/DD)</label>
+            <input type="text" id="mt_fecha" class="pr-inp pr-mono" placeholder="2026/11/29" maxlength="10" />
+          </div>
+        </div>
+
+        <div class="pr-field">
+          <div class="pr-label-row">
+            <label for="mt_slug"><i class="fa-solid fa-link" aria-hidden="true"></i> Slug URL Pública (/{'{slug}'}) *</label>
+            <button type="button" class="pr-mini-link" id="mt_btn_slug" data-witip="Generar desde el título ES">
+              <i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> Auto
+            </button>
+          </div>
+          <input type="text" id="mt_slug" class="pr-inp pr-mono" minlength="7" placeholder="bodyboard-buggy-tour-huacachina..." required />
+        </div>
+
+        <div class="pr-m-preview" data-witip="Clic para ampliar portada">
+          <img id="mt_prev_img" src="/repowii/01_portada_bodyboarding.webp" alt="Portada del tour" />
+        </div>
+
+        <div class="pr-field">
+          <div class="pr-label-row">
+            <label for="mt_imagen"><i class="fa-regular fa-image" aria-hidden="true"></i> Imagen Principal (WebP / URL)</label>
+            <button type="button" class="pr-mini-link" id="mt_btn_r2" hidden>
+              <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Subir WebP
+            </button>
+            <input type="file" id="mt_file_r2" accept="image/*" hidden />
+          </div>
+          <input type="text" id="mt_imagen" class="pr-inp pr-mono" placeholder="/repowii/01_portada_bodyboarding.webp" />
+        </div>
+
+        <div class="pr-m-grid-3">
+          <div class="pr-field">
+            <label for="mt_usd"><i class="fa-solid fa-dollar-sign" aria-hidden="true"></i> Precio USD *</label>
+            <input type="number" id="mt_usd" class="pr-inp" min="0" step="0.5" placeholder="19" required />
+          </div>
+          <div class="pr-field">
+            <label for="mt_pen"><i class="fa-solid fa-coins" aria-hidden="true"></i> Precio S/ *</label>
+            <input type="number" id="mt_pen" class="pr-inp" min="0" step="1" placeholder="70" required />
+          </div>
+          <div class="pr-field">
+            <label for="mt_orden"><i class="fa-solid fa-arrow-down-1-9" aria-hidden="true"></i> Orden</label>
+            <input type="number" id="mt_orden" class="pr-inp" min="1" value="1" />
+          </div>
+        </div>
+
+        <div class="pr-m-grid-2">
+          <div class="pr-field">
+            <label for="mt_cat"><i class="fa-solid fa-tags" aria-hidden="true"></i> Categoría</label>
+            <select id="mt_cat" class="pr-inp">
+              {CATEGORIAS_TOUR.map((c) => <option value={c.id}>{c.label}</option>)}
+            </select>
+          </div>
+          <div class="pr-field">
+            <label for="mt_dur"><i class="fa-regular fa-clock" aria-hidden="true"></i> Duración</label>
+            <input type="text" id="mt_dur" class="pr-inp" placeholder="4 - 5h" />
+          </div>
+        </div>
+
+        <div class="pr-m-grid-3">
+          <div class="pr-field">
+            <label for="mt_hora"><i class="fa-regular fa-sun" aria-hidden="true"></i> Salida</label>
+            <input type="text" id="mt_hora" class="pr-inp" placeholder="3:00 PM" />
+          </div>
+          <div class="pr-field">
+            <label for="mt_rating"><i class="fa-solid fa-star" aria-hidden="true"></i> Rating</label>
+            <input type="number" id="mt_rating" class="pr-inp" min="0" max="5" step="0.1" value="4.9" />
+          </div>
+          <div class="pr-field">
+            <label for="mt_reservas"><i class="fa-regular fa-comments" aria-hidden="true"></i> Reseñas</label>
+            <input type="number" id="mt_reservas" class="pr-inp" min="0" value="0" />
+          </div>
+        </div>
+
+        <div class="pr-switch-list">
+          <label class="pr-switch-row" for="mt_activo">
+            <span class="pr-switch-info">
+              <strong><i class="fa-solid fa-eye" aria-hidden="true"></i> Tour Activo (Visible)</strong>
+              <small>Se muestra en portada y genera su página /{ '{slug}' }</small>
+            </span>
+            <input type="checkbox" id="mt_activo" class="pr-switch" checked />
+          </label>
+
+          <label class="pr-switch-row" for="mt_pin">
+            <span class="pr-switch-info">
+              <strong><i class="fa-solid fa-thumbtack" aria-hidden="true"></i> Fijar en Portada (Pin)</strong>
+              <small>Prioriza este tour en los primeros lugares del catálogo.</small>
+            </span>
+            <input type="checkbox" id="mt_pin" class="pr-switch" />
+          </label>
+        </div>
+      </aside>
+
+      <!-- ── COLUMNA DERECHA (1fr): 1 Sola Fila (Inicio|Página|Galería|SEO + Banderas + Traducir IA) ── -->
+      <section class="pr-modal-right">
+        <header class="pr-modal-topbar">
+          <nav class="pr-m-subtabs" id="mtSubtabs" role="tablist" aria-label="Secciones del tour">
+            <button type="button" class="pr-m-subtab is-active" data-mt-sub="card" role="tab">
+              <i class="fa-solid fa-house" aria-hidden="true"></i>
+              <span>Inicio</span>
+            </button>
+            <button type="button" class="pr-m-subtab" data-mt-sub="detalle" role="tab">
+              <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+              <span>Página</span>
+            </button>
+            <button type="button" class="pr-m-subtab" data-mt-sub="gal" role="tab">
+              <i class="fa-solid fa-images" aria-hidden="true"></i>
+              <span>Galería</span>
+            </button>
+            <button type="button" class="pr-m-subtab" data-mt-sub="seo" role="tab">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+              <span>SEO</span>
+            </button>
+          </nav>
+
+          <div class="pr-modal-lang-right">
+            <div class="pr-flag-bar" id="mtLangBar" role="tablist" aria-label="Idiomas del tour">
+              {IDIOMAS_DISPONIBLES.map((l) => (
+                <button
+                  type="button"
+                  class={`pr-flag-pill ${l.code === 'es' ? 'is-active' : ''}`}
+                  data-mt-lang={l.code}
+                  data-witip={`${l.nombre} (${l.label})`}
+                  aria-label={`${l.nombre} (${l.label})`}
+                  role="tab"
+                  aria-selected={l.code === 'es' ? 'true' : 'false'}
+                >
+                  <span class="pr-flag-svg" set:html={l.banderaSvg} />
+                </button>
+              ))}
+            </div>
+
+            <button type="button" class="ps-btn pr-btn-gemini pr-btn-ia-sm" id="mt_btn_gemini">
+              <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+              <span>Traducir con IA</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- SUB-TAB 1: INICIO (TARJETA) -->
+        <div class="pr-m-pane is-active" data-mt-pane="card">
+          <div class="pr-m-grid-3">
+            <div class="pr-field">
+              <label for="mt_tag"><i class="fa-solid fa-award" aria-hidden="true"></i> Tag Superior (Badge color)</label>
+              <input type="text" id="mt_tag" class="pr-inp" placeholder="Más Popular · Adrenalina & Familia" />
+            </div>
+            <div class="pr-field">
+              <label for="mt_badge_izq"><i class="fa-regular fa-clock" aria-hidden="true"></i> Chip Izq Foto</label>
+              <input type="text" id="mt_badge_izq" class="pr-inp" placeholder="Turno Sunset 3:00 PM" />
+            </div>
+            <div class="pr-field">
+              <label for="mt_badge_der"><i class="fa-solid fa-camera" aria-hidden="true"></i> Chip Der Foto</label>
+              <input type="text" id="mt_badge_der" class="pr-inp" placeholder="Fotos HD Gratis" />
+            </div>
+          </div>
+
+          <div class="pr-field">
+            <label for="mt_titulo"><i class="fa-solid fa-heading" aria-hidden="true"></i> Título Comercial del Tour (<span data-mt-lang-lbl>ES</span>) *</label>
+            <input type="text" id="mt_titulo" class="pr-inp" placeholder="Huacachina: Paseo en Dunas, Bodyboard..." required />
+          </div>
+
+          <div class="pr-field">
+            <label for="mt_resumen"><i class="fa-solid fa-align-left" aria-hidden="true"></i> Resumen Breve en Tarjeta (<span data-mt-lang-lbl>ES</span>)</label>
+            <textarea id="mt_resumen" class="pr-inp pr-textarea" rows="2" placeholder="Recorrido dinámico por dunas gigantes..."></textarea>
+          </div>
+
+          <div class="pr-dyn-box">
+            <div class="pr-label-row">
+              <strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Lista "Tu Tour Incluye" (<span data-mt-lang-lbl>ES</span>)</strong>
+              <button type="button" class="pr-btn-sm" id="mtAddIncluye"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar</button>
+            </div>
+            <div class="pr-dyn-list" id="mtIncluyeList"></div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 2: GALERÍA & HORARIOS -->
+        <div class="pr-m-pane" data-mt-pane="gal">
+          <div class="pr-dyn-box">
+            <div class="pr-label-row">
+              <strong><i class="fa-solid fa-images" aria-hidden="true"></i> Galería de Fotos del Tour (Landing /{ '{slug}' })</strong>
+              <div class="pr-gal-actions">
+                <button type="button" class="pr-btn-sm" id="mtBtnVerGal" data-witip="Abrir visor galería con zoom">
+                  <i class="fa-solid fa-expand" aria-hidden="true"></i> Ver Galería
+                </button>
+                <button type="button" class="pr-btn-sm" id="mtAddGal"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar Foto</button>
+              </div>
+            </div>
+            <div class="pr-dyn-list" id="mtGalList"></div>
+          </div>
+
+          <div class="pr-field">
+            <label for="mt_horarios"><i class="fa-regular fa-clock" aria-hidden="true"></i> Horarios Disponibles en Reserva (uno por línea)</label>
+            <textarea id="mt_horarios" class="pr-inp pr-textarea" rows="3" placeholder="3:00 PM (Atardecer & Fogata)&#10;10:30 AM (Mañana Soleada)"></textarea>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 3: PÁGINA DETALLE -->
+        <div class="pr-m-pane" data-mt-pane="detalle">
+          <div class="pr-field">
+            <label for="mt_det_titulo"><i class="fa-solid fa-heading" aria-hidden="true"></i> Título H1 en Landing Detalle (<span data-mt-lang-lbl>ES</span>)</label>
+            <input type="text" id="mt_det_titulo" class="pr-inp" placeholder="Huacachina: Paseo en Buggy 4x4, Bodyboarding..." />
+          </div>
+
+          <div class="pr-m-grid-4">
+            <div class="pr-field">
+              <label for="mt_chip_dur"><i class="fa-regular fa-clock" aria-hidden="true"></i> Chip Duración</label>
+              <input type="text" id="mt_chip_dur" class="pr-inp" placeholder="4 - 5 Horas" />
+            </div>
+            <div class="pr-field">
+              <label for="mt_chip_mod"><i class="fa-solid fa-person-snowboarding" aria-hidden="true"></i> Chip Modalidad</label>
+              <input type="text" id="mt_chip_mod" class="pr-inp" placeholder="Boca Abajo" />
+            </div>
+            <div class="pr-field">
+              <label for="mt_chip_trans"><i class="fa-solid fa-car-burst" aria-hidden="true"></i> Chip Transporte</label>
+              <input type="text" id="mt_chip_trans" class="pr-inp" placeholder="Buggy 4x4" />
+            </div>
+            <div class="pr-field">
+              <label for="mt_chip_edad"><i class="fa-solid fa-users" aria-hidden="true"></i> Chip Edad</label>
+              <input type="text" id="mt_chip_edad" class="pr-inp" placeholder="Todas las Edades" />
+            </div>
+          </div>
+
+          <div class="pr-dyn-box">
+            <div class="pr-label-row">
+              <strong class="is-amber-head"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Sobre la Experiencia — Párrafos (<span data-mt-lang-lbl>ES</span>)</strong>
+              <button type="button" class="pr-btn-sm" id="mtAddSobre"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar Párrafo</button>
+            </div>
+            <div class="pr-dyn-list" id="mtSobreList"></div>
+          </div>
+
+          <div class="pr-dyn-box">
+            <div class="pr-label-row">
+              <strong><i class="fa-solid fa-route" aria-hidden="true"></i> Itinerario Paso a Paso (<span data-mt-lang-lbl>ES</span>)</strong>
+              <button type="button" class="pr-btn-sm" id="mtAddItin"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar Paso</button>
+            </div>
+            <div class="pr-dyn-list" id="mtItinList"></div>
+          </div>
+
+          <div class="pr-dyn-box">
+            <div class="pr-label-row">
+              <strong class="is-no-head"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> No Incluye / Opcional (<span data-mt-lang-lbl>ES</span>)</strong>
+              <button type="button" class="pr-btn-sm" id="mtAddNoInc"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar</button>
+            </div>
+            <div class="pr-dyn-list" id="mtNoIncList"></div>
+          </div>
+
+          <div class="pr-dyn-box">
+            <div class="pr-label-row">
+              <strong class="is-info-head"><i class="fa-solid fa-circle-question" aria-hidden="true"></i> Preguntas Frecuentes / FAQs (<span data-mt-lang-lbl>ES</span>)</strong>
+              <button type="button" class="pr-btn-sm" id="mtAddFaq"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar FAQ</button>
+            </div>
+            <div class="pr-dyn-list" id="mtFaqList"></div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 4: SEO & PREVIEW SERP -->
+        <div class="pr-m-pane" data-mt-pane="seo">
+          <div class="pr-field">
+            <div class="pr-label-row">
+              <label for="mt_seo_tit"><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i> Meta Title SEO (<span data-mt-lang-lbl>ES</span>)</label>
+              <span class="pr-counter" id="mtCntSeoTit">0 / 65</span>
+            </div>
+            <input type="text" id="mt_seo_tit" class="pr-inp" placeholder="Tour Buggy y Bodyboard Huacachina | Sand Board Evolution" />
+          </div>
+
+          <div class="pr-field">
+            <div class="pr-label-row">
+              <label for="mt_seo_desc"><i class="fa-solid fa-align-left" aria-hidden="true"></i> Meta Description SEO (<span data-mt-lang-lbl>ES</span>)</label>
+              <span class="pr-counter" id="mtCntSeoDesc">0 / 160</span>
+            </div>
+            <textarea id="mt_seo_desc" class="pr-inp pr-textarea" rows="3" placeholder="Descripción atractiva para Google..."></textarea>
+          </div>
+
+          <div class="pr-field">
+            <label for="mt_seo_kw"><i class="fa-solid fa-key" aria-hidden="true"></i> Keywords SEO (separadas por coma)</label>
+            <input type="text" id="mt_seo_kw" class="pr-inp" placeholder="tour buggy huacachina, sandboard ica" />
+          </div>
+
+          <div class="pr-serp-box">
+            <span class="pr-serp-url" id="mtSerpUrl">https://tourswii.com/...</span>
+            <strong class="pr-serp-title" id="mtSerpTitle">Título en Google...</strong>
+            <p class="pr-serp-desc" id="mtSerpDesc">Vista previa de tu tour en los resultados de búsqueda.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Pie Modal -->
+    <footer class="pr-modal-foot">
+      <span class="pr-modal-hint" id="mtActualizadoTxt"><i class="fa-regular fa-clock" aria-hidden="true"></i> Actualizado: <strong>--</strong></span>
+      <div class="pr-modal-foot-btns">
+        <button type="button" class="ps-btn" data-modal-close>Cancelar</button>
+        <button type="submit" class="ps-btn ps-btn-primary" id="mtBtnGuardar">
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+          <span>Guardar Tour</span>
+        </button>
+      </div>
+    </footer>
+  </form>
+</div>

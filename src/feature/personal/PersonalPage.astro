@@ -9,6 +9,9 @@ import Dashboard from './modulos/dashboard/Dashboard.astro';
 import dashboardCss from './modulos/dashboard/dashboard.css?inline';
 import App from './modulos/app/App.astro';
 import appCss from './modulos/app/app.css?inline';
+import Productos from './modulos/productos/Productos.astro';
+import productosCss from './modulos/productos/productos.css?inline';
+import modalTourCss from './modulos/productos/modales/modalTour.css?inline';
 import Perfil from './modulos/perfil/Perfil.astro';
 import perfilCss from './modulos/perfil/perfil.css?inline';
 
@@ -24,6 +27,7 @@ const mod = infoModulo?.id || configurarPersonal.moduloDefecto;
 const CSS_MAP: Record<string, string> = {
   dashboard: dashboardCss,
   app: appCss,
+  productos: `${productosCss}\n${modalTourCss}`,
   perfil: perfilCss
 };
 
@@ -31,5 +35,5 @@ const titulo = `${infoModulo?.nombre || 'Panel'} · ${tourswii.nombre}`;
 ---
 
 <Sonrisa titulo={titulo} moduloActivo={mod} idioma={idioma} moduloCss={CSS_MAP[mod] || ''}>
-  {mod === 'dashboard' ? <Dashboard /> : mod === 'perfil' ? <Perfil /> : <App />}
+  {mod === 'dashboard' ? <Dashboard /> : mod === 'perfil' ? <Perfil /> : mod === 'productos' ? <Productos /> : <App />}
 </Sonrisa>

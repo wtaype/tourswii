@@ -77,7 +77,7 @@ export const configurarPersonal = {
   modulos: [
     { id: 'dashboard', nombre: 'Dashboard',  icono: 'gauge-high',          mostrar: true,  posicion: 'arriba' },
     { id: 'app',       nombre: 'Mi Negocio', icono: 'umbrella-beach',      mostrar: true,  posicion: 'arriba' },
-    { id: 'tours',     nombre: 'Tours',      icono: 'person-snowboarding', mostrar: false, posicion: 'arriba' },
+    { id: 'productos', nombre: 'Tours',      icono: 'person-snowboarding', mostrar: true,  posicion: 'arriba' },
     { id: 'clientes',  nombre: 'Clientes',   icono: 'address-book',        mostrar: false, posicion: 'arriba' },
     { id: 'blogs',     nombre: 'Blogs',      icono: 'newspaper',           mostrar: false, posicion: 'arriba' },
     { id: 'galeria',   nombre: 'Galería',    icono: 'images',              mostrar: false, posicion: 'arriba' },

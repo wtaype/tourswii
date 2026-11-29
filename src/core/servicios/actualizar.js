@@ -285,6 +285,16 @@ export function inicializarProgresoDeploy() {
   iniciarTicker();
 }
 
+function emitirFase1({ storageKey, evento, paraCache, redeploy, motivo, mensajeExito }) {
+  savels(storageKey, paraCache, null);
+  savels(`${storageKey}_ts`, Date.now(), null);
+  if (typeof window !== 'undefined' && evento) {
+    window.dispatchEvent(new CustomEvent(evento, { detail: paraCache }));
+  }
+  if (mensajeExito) Notificacion(mensajeExito, 'success');
+  if (redeploy) activarSmartDock({ motivo });
+}
+
 export async function actualizarCentral({
   modulo = 'app',
   coleccion = 'tourswii',
@@ -304,7 +314,7 @@ export async function actualizarCentral({
   if (!forzarWrite) {
     const prev = getls(storageKey);
     if (prev && Array.isArray(prev) && listaStorage !== undefined) {
-      const hit = prev.find((x) => x && (x.id === docId || x.slug === docId));
+      const hit = prev.find((x) => x && (x.docId === docId || x.id === docId || x.slug === docId));
       if (hit && JSON.stringify(hit) === JSON.stringify(limpios)) {
         Notificacion('No hay cambios nuevos para guardar.', 'info');
         return { ok: true, modificado: false, datos: limpios };
@@ -317,14 +327,7 @@ export async function actualizarCentral({
 
   // 2. Fase 1: Caché local 0ms + evento instantáneo en vivo
   const paraCache = listaStorage !== undefined ? listaStorage : limpios;
-  savels(storageKey, paraCache, null);
-  savels(`${storageKey}_ts`, Date.now(), null);
-  if (typeof window !== 'undefined' && evento) {
-    window.dispatchEvent(new CustomEvent(evento, { detail: paraCache }));
-  }
-
-  Notificacion(mensajeExito, 'success');
-  if (redeploy) activarSmartDock({ motivo: modulo });
+  emitirFase1({ storageKey, evento, paraCache, redeploy, motivo: modulo, mensajeExito });
 
   // 3. Escritura única en Firestore
   const u = getls('wismile');
@@ -338,6 +341,31 @@ export async function actualizarCentral({
   } catch (err) {
     console.error(`[actualizarCentral ${coleccion}/${docId}]`, err);
     Notificacion('Guardado local activo. Error al sincronizar Firestore.', 'warning');
+    return { ok: false, error: err };
+  }
+}
+
+export async function eliminarCentral({
+  modulo = 'productos',
+  coleccion = 'tours',
+  docId = '',
+  storageKey = 'tw_tours_cache',
+  evento = 'wi:tours-actualizado',
+  listaStorage = [],
+  redeploy = true,
+  mensajeExito = 'Elemento eliminado correctamente.'
+} = {}) {
+  if (!docId) return { ok: false, error: new Error('docId requerido para eliminar') };
+
+  emitirFase1({ storageKey, evento, paraCache: listaStorage, redeploy, motivo: modulo, mensajeExito });
+
+  try {
+    const { db, doc, deleteDoc } = await loadDb();
+    await deleteDoc(doc(db, coleccion, docId));
+    return { ok: true };
+  } catch (err) {
+    console.error(`[eliminarCentral ${coleccion}/${docId}]`, err);
+    Notificacion('Eliminado localmente. Error al borrar en Firestore.', 'warning');
     return { ok: false, error: err };
   }
 }

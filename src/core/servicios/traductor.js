@@ -17,73 +17,140 @@ const NOMBRES_IDIOMA = {
 };
 
 const STR = { type: 'STRING' };
+const ARR = (items) => ({ type: 'ARRAY', items });
 const OBJ = (properties) => ({
   type: 'OBJECT',
   properties,
   required: Object.keys(properties)
 });
 
-function buildSchemaIdiomas(destinos) {
-  const fichaSchema = OBJ({
-    seo: OBJ({ titulo: STR, descripcion: STR, keywords: STR }),
-    marca: OBJ({ slogan: STR }),
-    contacto: OBJ({ horario: STR, waMsg: STR }),
-    hero: OBJ({
-      badge: STR,
-      h1Start: STR,
-      h1Highlight: STR,
-      lead1: STR,
-      lead2: STR,
-      showcaseTitle: STR,
-      showcaseSub: STR,
-      floatTopLeft: STR,
-      floatTopRight: STR,
-      perks: OBJ({ fogata: STR, coctel: STR, fotos: STR, grupo: STR }),
-      tarjetas: OBJ({
-        diaria: OBJ({ tag: STR, titulo: STR, sub: STR, btn: STR, waMsg: STR }),
-        vip: OBJ({ tag: STR, titulo: STR, sub: STR, btn: STR, waMsg: STR })
-      })
-    })
-  });
-
+function buildMapaSchema(destinos, fichaSchema) {
   const props = {};
   for (const code of destinos) props[code] = fichaSchema;
   return OBJ(props);
 }
 
-async function traducirLote(origenEs, grupo, contexto) {
-  const mapaDestinos = grupo.map((c) => `${c}: ${NOMBRES_IDIOMA[c] || c}`).join(', ');
-  const prompt = `Traduce el siguiente JSON del Español hacia estos idiomas (${mapaDestinos}).
+const schemaAppFicha = OBJ({
+  seo: OBJ({ titulo: STR, descripcion: STR, keywords: STR }),
+  marca: OBJ({ slogan: STR }),
+  contacto: OBJ({ horario: STR, waMsg: STR }),
+  hero: OBJ({
+    badge: STR,
+    h1Start: STR,
+    h1Highlight: STR,
+    lead1: STR,
+    lead2: STR,
+    showcaseTitle: STR,
+    showcaseSub: STR,
+    floatTopLeft: STR,
+    floatTopRight: STR,
+    perks: OBJ({ fogata: STR, coctel: STR, fotos: STR, grupo: STR }),
+    tarjetas: OBJ({
+      diaria: OBJ({ tag: STR, titulo: STR, sub: STR, btn: STR, waMsg: STR }),
+      vip: OBJ({ tag: STR, titulo: STR, sub: STR, btn: STR, waMsg: STR })
+    })
+  })
+});
+
+const schemaTourFicha = OBJ({
+  tag: STR,
+  badgeIzq: STR,
+  badgeDer: STR,
+  titulo: STR,
+  resumen: STR,
+  incluye: ARR(STR),
+  detalle: OBJ({
+    tituloLargo: STR,
+    sobreExperiencia: ARR(STR),
+    chips: OBJ({ duracion: STR, modalidad: STR, transporte: STR, edad: STR }),
+    itinerario: ARR(OBJ({ hora: STR, fase: STR, titulo: STR, desc: STR })),
+    noIncluye: ARR(STR),
+    faqs: ARR(OBJ({ q: STR, a: STR })),
+    seo: OBJ({ titulo: STR, descripcion: STR, keywords: STR })
+  })
+});
+
+const schemaAjustesTourFicha = OBJ({
+  btnReservar: STR,
+  btnVerMas: STR,
+  btnDetalleWa: STR,
+  waPlantillaCard: STR,
+  waPlantillaDetalle: STR,
+  tasaAcrNota: STR,
+  garantias: ARR(STR)
+});
+
+function partirLotes(lista, maxPorLote) {
+  const out = [];
+  for (let i = 0; i < lista.length; i += maxPorLote) {
+    out.push(lista.slice(i, i + maxPorLote));
+  }
+  return out;
+}
+
+async function ejecutarTraduccionBatch({
+  origenEs,
+  fichaSchema,
+  destinos = Object.keys(NOMBRES_IDIOMA),
+  contexto = 'Operador oficial de sandboard y tubulares en las dunas de Huacachina, Ica, Perú',
+  reglas = '',
+  maxPorLote = 5
+}) {
+  const lista = destinos.filter((c) => c && c !== 'es');
+  if (!lista.length) return {};
+
+  const lotes = partirLotes(lista, maxPorLote);
+  const runLote = (grupo) => {
+    const mapa = grupo.map((c) => `${c}: ${NOMBRES_IDIOMA[c] || c}`).join(', ');
+    const prompt = `Traduce el siguiente JSON del Español hacia (${mapa}).
 Reglas estrictas:
 - Conserva intactos los nombres propios: "Sand Board Evolution", "Huacachina", "Ica", "3:00 PM".
-- Mantén seo.titulo <= 65 caracteres y seo.descripcion <= 160 caracteres con tono turístico natural.
-- Conserva seo.keywords separado por comas en cada idioma.
+${reglas}
 
 JSON Origen (es):
 ${JSON.stringify(origenEs)}`;
 
-  return consultarJsonGemini({
-    prompt,
-    systemInstruction: `Eres copywriter turístico multilingüe y especialista SEO (${contexto}). Devuelve exclusivamente JSON válido respetando exactamente el esquema solicitado.`,
-    responseSchema: buildSchemaIdiomas(grupo),
-    thinkingLevel: 'LOW'
+    return consultarJsonGemini({
+      prompt,
+      systemInstruction: `Eres copywriter turístico multilingüe y especialista SEO (${contexto}). Devuelve exclusivamente JSON válido respetando el esquema.`,
+      responseSchema: buildMapaSchema(grupo, fichaSchema),
+      thinkingLevel: 'LOW'
+    });
+  };
+
+  const partes = await Promise.all(lotes.map(runLote));
+  return Object.assign({}, ...partes);
+}
+
+export function traducirPaqueteApp(origenEs, destinos, contexto) {
+  return ejecutarTraduccionBatch({
+    origenEs,
+    fichaSchema: schemaAppFicha,
+    destinos,
+    contexto,
+    maxPorLote: 5,
+    reglas: '- Mantén seo.titulo <= 65 caracteres y seo.descripcion <= 160 caracteres.\n- Conserva seo.keywords separado por comas.'
   });
 }
 
-/**
- * Traduce el paquete completo de Español hacia todos los idiomas destino.
- * Divide > 5 idiomas en 2 lotes paralelos para evitar truncamientos y aprovechar los 15 RPM de Flash Lite.
- */
-export async function traducirPaqueteApp(
-  origenEs,
-  destinos = Object.keys(NOMBRES_IDIOMA),
-  contexto = 'Operador oficial de sandboard y tubulares en las dunas de Huacachina, Ica, Perú'
-) {
-  const lista = destinos.filter((c) => c && c !== 'es');
-  if (!lista.length) return {};
+export function traducirPaqueteTour(origenEs, destinos, contexto) {
+  return ejecutarTraduccionBatch({
+    origenEs,
+    fichaSchema: schemaTourFicha,
+    destinos,
+    contexto,
+    maxPorLote: 3,
+    reglas: '- Conserva horarios ("3:20 PM - 3:30 PM"), precios en S/ si aparecen en notas, y longitudes SEO (<= 65 y <= 160 chars).'
+  });
+}
 
-  const mitad = Math.ceil(lista.length / 2);
-  const lotes = lista.length > 5 ? [lista.slice(0, mitad), lista.slice(mitad)] : [lista];
-  const partes = await Promise.all(lotes.map((grupo) => traducirLote(origenEs, grupo, contexto)));
-  return Object.assign({}, ...partes);
+export function traducirAjustesTours(origenEs, destinos, contexto) {
+  return ejecutarTraduccionBatch({
+    origenEs,
+    fichaSchema: schemaAjustesTourFicha,
+    destinos,
+    contexto,
+    maxPorLote: 5,
+    reglas: '- Mantén EXACTOS e intactos todos los placeholders entre llaves: {tour}, {precio}, {fecha}, {pax}, {horario}, {total}.'
+  });
 }
