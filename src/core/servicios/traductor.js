@@ -51,18 +51,8 @@ function buildSchemaIdiomas(destinos) {
   return OBJ(props);
 }
 
-/**
- * Traduce el paquete completo de Español hacia todos los idiomas destino en 1 sola petición.
- */
-export async function traducirPaqueteApp(
-  origenEs,
-  destinos = Object.keys(NOMBRES_IDIOMA),
-  contexto = 'Operador oficial de sandboard y tubulares en las dunas de Huacachina, Ica, Perú'
-) {
-  const lista = destinos.filter((c) => c && c !== 'es');
-  if (!lista.length) return {};
-
-  const mapaDestinos = lista.map((c) => `${c}: ${NOMBRES_IDIOMA[c] || c}`).join(', ');
+async function traducirLote(origenEs, grupo, contexto) {
+  const mapaDestinos = grupo.map((c) => `${c}: ${NOMBRES_IDIOMA[c] || c}`).join(', ');
   const prompt = `Traduce el siguiente JSON del Español hacia estos idiomas (${mapaDestinos}).
 Reglas estrictas:
 - Conserva intactos los nombres propios: "Sand Board Evolution", "Huacachina", "Ica", "3:00 PM".
@@ -75,6 +65,25 @@ ${JSON.stringify(origenEs)}`;
   return consultarJsonGemini({
     prompt,
     systemInstruction: `Eres copywriter turístico multilingüe y especialista SEO (${contexto}). Devuelve exclusivamente JSON válido respetando exactamente el esquema solicitado.`,
-    responseSchema: buildSchemaIdiomas(lista)
+    responseSchema: buildSchemaIdiomas(grupo),
+    thinkingLevel: 'LOW'
   });
+}
+
+/**
+ * Traduce el paquete completo de Español hacia todos los idiomas destino.
+ * Divide > 5 idiomas en 2 lotes paralelos para evitar truncamientos y aprovechar los 15 RPM de Flash Lite.
+ */
+export async function traducirPaqueteApp(
+  origenEs,
+  destinos = Object.keys(NOMBRES_IDIOMA),
+  contexto = 'Operador oficial de sandboard y tubulares en las dunas de Huacachina, Ica, Perú'
+) {
+  const lista = destinos.filter((c) => c && c !== 'es');
+  if (!lista.length) return {};
+
+  const mitad = Math.ceil(lista.length / 2);
+  const lotes = lista.length > 5 ? [lista.slice(0, mitad), lista.slice(mitad)] : [lista];
+  const partes = await Promise.all(lotes.map((grupo) => traducirLote(origenEs, grupo, contexto)));
+  return Object.assign({}, ...partes);
 }

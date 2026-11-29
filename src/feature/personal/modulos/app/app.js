@@ -516,7 +516,7 @@ export function inicializarApp() {
     }
 
     const ok = await wiConfirmar(
-      'Se enviará tu contenido en Español (ES) a Gemini para traducir los 9 idiomas restantes en una sola petición.',
+      'Se enviará tu contenido en Español (ES) a Gemini en 2 lotes rápidos para traducir los 9 idiomas restantes.',
       { titulo: 'Traducir con IA', tipo: 'info', siTexto: 'Traducir ahora', noTexto: 'Cancelar' }
     );
     if (!ok) return;

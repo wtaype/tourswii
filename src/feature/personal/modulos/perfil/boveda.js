@@ -17,7 +17,7 @@ export const SERVICIOS_PRESETS = {
     descripcion: 'Traducción batch 10 idiomas en App y Blogs',
     icono: 'fa-solid fa-wand-magic-sparkles',
     tono: 'gemini',
-    placeholder: 'AIzaSy...',
+    placeholder: 'AQ.... / AIzaSy...',
     permiteTest: true
   },
   cloudflare: {
@@ -369,20 +369,8 @@ export async function probarServicio(idServicio, valor) {
   }
 
   if (idServicio === 'gemini') {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${val}`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: 'ping' }] }],
-        generationConfig: { maxOutputTokens: 2, temperature: 0 }
-      })
-    });
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(`Google API (${res.status}): ${errData?.error?.message || res.statusText}`);
-    }
-    return { ok: true, mensaje: '¡Conexión Gemini OK! API Key válida y activa.' };
+    const { pingGemini } = await import('@core/servicios/gemini.js');
+    return pingGemini(val);
   }
 
   return { ok: true, mensaje: 'Formato de credencial válido.' };

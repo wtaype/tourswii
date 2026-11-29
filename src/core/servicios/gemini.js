@@ -1,23 +1,121 @@
 // src/core/servicios/gemini.js
-// Cliente Google Gemini con Cascada Multimodelo + Structured Outputs + Secretos Cifrados
-// 100% Lazy: lee secreto desde bóveda cifrada (@feature/personal/modulos/perfil/boveda.js) o .env
+// Cliente Google Gemini Centralizado — Única lista de modelos + Header x-goog-api-key + Thinking LOW + Auto-Fallback
+// Para actualizar modelos en el futuro, edita únicamente MODELOS_GEMINI aquí.
 
 import { obtenerSecretoServicio } from '@feature/personal/modulos/perfil/boveda.js';
 
-const MODELOS_CANDIDATOS = [
-  'gemini-2.5-flash',
-  'gemini-2.5-flash-lite',
-  'gemini-flash-latest'
+// Orden Free Tier AI Studio: primero 500 RPD / 15 RPM (Flash Lite), luego 5 fallbacks (20 RPD / 5 RPM)
+export const MODELOS_GEMINI = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-4-hydrogen',
+  'gemini-3-flash'
 ];
-let _modeloActivo = MODELOS_CANDIDATOS[0];
+
+const TIMEOUT_MS = 25000;
+let _modeloActivo = MODELOS_GEMINI[0];
 
 export async function obtenerApiKeyGemini() {
   return obtenerSecretoServicio('gemini', import.meta.env.PUBLIC_GEMINI_KEY || '');
 }
 
+const esErrorThinking = (status, msg = '') => status === 400 && /thinking|budget|level/i.test(msg);
+const esErrorFatalAuth = (status, msg = '') =>
+  status === 401 || status === 403 || /api key not valid|api_key_invalid|permission/i.test(msg);
+
+async function postGemini(modelo, apiKey, body, timeoutMs) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
+  const ctrl = timeoutMs > 0 ? new AbortController() : null;
+  const tid = ctrl ? setTimeout(() => ctrl.abort(new Error('Tiempo de espera agotado con Gemini.')), timeoutMs) : null;
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify(body),
+      signal: ctrl?.signal
+    });
+
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      const msg = errJson?.error?.message || res.statusText || 'Error HTTP';
+      const err = new Error(`HTTP ${res.status}: ${msg}`);
+      err.status = res.status;
+      err.apiMsg = msg;
+      throw err;
+    }
+
+    return res.json();
+  } finally {
+    if (tid) clearTimeout(tid);
+  }
+}
+
+async function ejecutarConFallback({ apiKey, payload, timeoutMs = TIMEOUT_MS }) {
+  const modelosAProbar = [_modeloActivo, ...MODELOS_GEMINI.filter((m) => m !== _modeloActivo)];
+  let ultimoError = null;
+
+  for (const modelo of modelosAProbar) {
+    try {
+      let data;
+      try {
+        data = await postGemini(modelo, apiKey, payload, timeoutMs);
+      } catch (err) {
+        if (payload.generationConfig?.thinkingConfig && esErrorThinking(err.status, err.apiMsg)) {
+          const { thinkingConfig: _, ...genSinThinking } = payload.generationConfig;
+          data = await postGemini(modelo, apiKey, { ...payload, generationConfig: genSinThinking }, timeoutMs);
+        } else {
+          throw err;
+        }
+      }
+
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Gemini no devolvió contenido válido');
+
+      _modeloActivo = modelo;
+      return { modelo, text: text.trim() };
+    } catch (err) {
+      ultimoError = err;
+      if (esErrorFatalAuth(err.status, err.apiMsg)) {
+        throw new Error(`API Key de Gemini inválida o sin permisos (HTTP ${err.status}). Verifica tu clave en Mi Perfil → Bóveda.`);
+      }
+      console.warn(`[gemini] Falló "${modelo}": ${err?.message || err}. Probando siguiente fallback...`);
+    }
+  }
+
+  throw new Error(`Todos los modelos de Gemini fallaron. Último error: ${ultimoError?.message || ultimoError}`);
+}
+
 /**
- * Consulta general a Gemini con cascada de auto-fallback multimodelo
- * Soporta tanto objeto ({ prompt, systemInstruction }) como string directo (prompt)
+ * Prueba rápida de conexión reutilizando la lista centralizada MODELOS_GEMINI y header x-goog-api-key
+ */
+export async function pingGemini(apiKey) {
+  const key = String(apiKey || '').trim();
+  if (!key) throw new Error('Ingresa la API Key de Gemini antes de probar.');
+
+  const { modelo } = await ejecutarConFallback({
+    apiKey: key,
+    timeoutMs: 12000,
+    payload: {
+      contents: [{ parts: [{ text: 'ping' }] }],
+      generationConfig: {
+        maxOutputTokens: 4,
+        temperature: 0,
+        thinkingConfig: { thinkingLevel: 'LOW' }
+      }
+    }
+  });
+
+  return { ok: true, modelo, mensaje: `¡Conexión Gemini OK (${modelo})! API Key válida y activa.` };
+}
+
+/**
+ * Consulta general a Gemini con cascada multimodelo centralizada
  */
 export async function consultarGemini(arg) {
   const apiKey = await obtenerApiKeyGemini();
@@ -30,7 +128,9 @@ export async function consultarGemini(arg) {
     prompt = '',
     systemInstruction = '',
     responseMimeType = 'text/plain',
-    responseSchema = null
+    responseSchema = null,
+    thinkingLevel = 'LOW',
+    timeoutMs = TIMEOUT_MS
   } = options;
 
   const textoPrompt = String(prompt || '').trim();
@@ -43,78 +143,34 @@ export async function consultarGemini(arg) {
     responseMimeType
   };
   if (responseSchema) generationConfig.responseSchema = responseSchema;
+  if (thinkingLevel) generationConfig.thinkingConfig = { thinkingLevel };
 
   const payload = {
     contents: [{ parts: [{ text: textoPrompt }] }],
     generationConfig
   };
-
   if (systemInstruction && String(systemInstruction).trim()) {
-    payload.systemInstruction = {
-      parts: [{ text: String(systemInstruction).trim() }]
-    };
+    payload.systemInstruction = { parts: [{ text: String(systemInstruction).trim() }] };
   }
 
-  // Cascada inteligente: arranca con el modelo activo y prueba los demás si falla
-  const modelosAProbar = [_modeloActivo, ...MODELOS_CANDIDATOS.filter(m => m !== _modeloActivo)];
-  let ultimoError = null;
-
-  for (const modelo of modelosAProbar) {
-    try {
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        const mensaje = errorData?.error?.message || response.statusText;
-        throw new Error(`HTTP ${response.status}: ${mensaje}`);
-      }
-
-      const data = await response.json();
-      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!rawText) {
-        throw new Error('Gemini no devolvió ninguna respuesta válida');
-      }
-
-      // Recordar que este modelo funciona para las siguientes peticiones
-      _modeloActivo = modelo;
-      return rawText.trim();
-    } catch (err) {
-      console.warn(`[gemini] Falló modelo "${modelo}": ${err?.message || err}. Probando siguiente fallback...`);
-      ultimoError = err;
-    }
-  }
-
-  throw new Error(`Todos los modelos de Gemini fallaron. Último error: ${ultimoError?.message || ultimoError}`);
+  const { text } = await ejecutarConFallback({ apiKey, payload, timeoutMs });
+  return text;
 }
 
 /**
  * Consulta a Gemini forzando y parseando respuesta en formato JSON estructurado
- * Soporta tanto objeto ({ prompt, systemInstruction }) como string directo (prompt)
  */
 export async function consultarJsonGemini(arg) {
   const options = typeof arg === 'string' ? { prompt: arg } : (arg || {});
-  const { prompt = '', systemInstruction = '', responseSchema = null } = options;
-
   const rawJsonText = await consultarGemini({
-    prompt,
-    systemInstruction,
-    responseMimeType: 'application/json',
-    responseSchema
+    ...options,
+    responseMimeType: 'application/json'
   });
 
   try {
     return JSON.parse(rawJsonText);
-  } catch (err) {
-    // Limpieza por si contiene bloques markdown ```json ... ```
-    const cleaned = rawJsonText
-      .replace(/```json/gi, '')
-      .replace(/```/g, '')
-      .trim();
+  } catch {
+    const cleaned = rawJsonText.replace(/```json/gi, '').replace(/```/g, '').trim();
     return JSON.parse(cleaned);
   }
 }
