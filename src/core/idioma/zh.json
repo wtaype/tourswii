@@ -1,17 +1,33 @@
 {
   "nav": {
-    "inicio": { "label": "首页", "sub": "Huacachina" },
-    "tours": { "label": "行程" },
-    "confianza": { "label": "安全保障" },
-    "que-llevar": { "label": "行前准备" },
-    "blog": { "label": "攻略博客" },
-    "resenas": { "label": "游客评价" },
-    "ubicacion": { "label": "集合地点" },
-    "faq": { "label": "常见问题" }
+    "inicio": {
+      "label": "首页",
+      "sub": "Huacachina"
+    },
+    "tours": {
+      "label": "行程"
+    },
+    "confianza": {
+      "label": "安全保障"
+    },
+    "que-llevar": {
+      "label": "行前准备"
+    },
+    "blog": {
+      "label": "攻略博客"
+    },
+    "resenas": {
+      "label": "游客评价"
+    },
+    "ubicacion": {
+      "label": "集合地点"
+    },
+    "faq": {
+      "label": "常见问题"
+    }
   },
   "topbar": {
-    "disponible": "今日尚有余位",
-    "horario": "周一至周日：15:00（日落班次）"
+    "disponible": "今日尚有余位"
   },
   "cta": {
     "reservar": "立即预订",
@@ -25,7 +41,6 @@
     "cuenta": "我的账户 / 登录"
   },
   "acerca": {
-    "descripcion": "瓦卡奇纳沙丘官方运营团队：趴板滑沙、专业雪地靴立式滑沙、日落沙漠露营及免费高清跟拍。",
     "enlaces": {
       "nosotros": "关于我们",
       "contacto": "联系我们",

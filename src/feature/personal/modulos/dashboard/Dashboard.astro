@@ -1,11 +1,13 @@
 ---
 // src/feature/personal/modulos/dashboard/Dashboard.astro
-// 📊 Módulo Dashboard: Centro de Operaciones Huacachina consumiendo tourswii.js y configurar.js
+// 📊 Módulo Dashboard: Centro de Operaciones consumiendo datosApp + configurar.js (White-Label)
 import { getModulosPersonal } from '@semillas';
-import { tourswii, buildWaUrl, formatearTarifa } from '@semillas/tourswii.js';
+import { buildWaUrl, formatearTarifa } from '@semillas/tourswii.js';
+import { datosApp, getAppLang, HERO_UI } from '@feature/personal/modulos/app/dataApp.js';
 
-const waUrl = buildWaUrl('', tourswii.contacto.whatsapp);
-const hero = tourswii.hero;
+const { marca, tarifas, contacto, langs } = datosApp;
+const es = getAppLang(datosApp, 'es');
+const waUrl = buildWaUrl(es.contacto?.waMsg || '', contacto.whatsapp);
 const proximos = getModulosPersonal(false).filter((m) => !m.mostrar);
 ---
 
@@ -22,7 +24,7 @@ const proximos = getModulosPersonal(false).filter((m) => !m.mostrar);
       </h1>
 
       <p class="db-hero-desc">
-        Administra la identidad de <strong>{tourswii.nombre}</strong>, tarifas en vivo, canales de atención y la portada en {tourswii.langs.length} idiomas.
+        Administra la identidad de <strong>{marca.nombreComercial}</strong>, tarifas en vivo, canales de atención y la portada en {langs.length} idiomas.
       </p>
 
       <div class="db-hero-tags">
@@ -32,11 +34,11 @@ const proximos = getModulosPersonal(false).filter((m) => !m.mostrar);
         </span>
         <span class="db-hero-tag">
           <i class="fa-solid fa-location-dot is-pri" aria-hidden="true"></i>
-          <span>{tourswii.subtitulo}</span>
+          <span>{marca.sede}</span>
         </span>
         <span class="db-hero-tag">
           <i class="fa-solid fa-shield-halved is-info" aria-hidden="true"></i>
-          <span>{tourswii.langs.length} Idiomas · App Check</span>
+          <span>{langs.length} Idiomas · App Check</span>
         </span>
       </div>
     </div>
@@ -70,15 +72,15 @@ const proximos = getModulosPersonal(false).filter((m) => !m.mostrar);
   <div class="db-cards-grid">
     <article class="db-card">
       <div class="db-card-top">
-        <span class="db-card-ico is-pri"><i class={tourswii.marca.icono} aria-hidden="true"></i></span>
+        <span class="db-card-ico is-pri"><i class={marca.icono} aria-hidden="true"></i></span>
         <span class="db-card-badge">Identidad</span>
       </div>
-      <h3>{tourswii.nombre}</h3>
-      <p>Marca comercial, canales de contacto, horario y sede oficial en Huacachina.</p>
+      <h3>{marca.nombreComercial}</h3>
+      <p>Marca comercial, canales de contacto, horario y sede oficial.</p>
       <ul class="db-card-list">
-        <li><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span>{tourswii.contacto.direccion}</span></li>
-        <li><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>+{tourswii.contacto.whatsapp}</span></li>
-        <li><i class="fa-regular fa-clock" aria-hidden="true"></i><span>{tourswii.contacto.horario}</span></li>
+        <li><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span>{contacto.direccion}</span></li>
+        <li><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>+{contacto.whatsapp}</span></li>
+        <li><i class="fa-regular fa-clock" aria-hidden="true"></i><span>{es.contacto?.horario || ''}</span></li>
       </ul>
       <a href="/personal/app" class="db-card-link" data-astro-prefetch="viewport">
         <span>Abrir Mi Negocio</span>
@@ -89,17 +91,17 @@ const proximos = getModulosPersonal(false).filter((m) => !m.mostrar);
     <article class="db-card">
       <div class="db-card-top">
         <span class="db-card-ico is-wa"><i class="fa-solid fa-tag" aria-hidden="true"></i></span>
-        <span class="db-card-badge is-wa">Portada Hero</span>
+        <span class="db-card-badge is-wa">Portada &amp; Tarifas</span>
       </div>
-      <h3>Tarifas & Experiencia</h3>
-      <p>Valores vigentes mostrados en el Hero principal con conversión USD / Soles.</p>
+      <h3>Tarifas &amp; Experiencia</h3>
+      <p>Valores vigentes mostrados en portada con conversión USD / Soles.</p>
       <ul class="db-card-list">
-        <li><i class="fa-solid fa-dollar-sign" aria-hidden="true"></i><span>Desde {formatearTarifa(hero.tarifaDesde.pen, hero.tarifaDesde.usd, 'usd')} · {formatearTarifa(hero.tarifaDesde.pen, hero.tarifaDesde.usd, 'pen')}</span></li>
-        <li><i class="fa-solid fa-star" aria-hidden="true"></i><span>Rating Google: {hero.rating} / 5.0 ({hero.resenasCount} reseñas)</span></li>
-        <li><i class="fa-solid fa-camera" aria-hidden="true"></i><span>{Object.keys(hero.perks).length} perks · {Object.keys(hero.tarjetas).length} modalidades (Diaria + VIP)</span></li>
+        <li><i class="fa-solid fa-dollar-sign" aria-hidden="true"></i><span>Desde {formatearTarifa(tarifas.pen, tarifas.usd, 'usd')} · {formatearTarifa(tarifas.pen, tarifas.usd, 'pen')}</span></li>
+        <li><i class="fa-solid fa-star" aria-hidden="true"></i><span>Rating Google: {tarifas.rating} / 5.0 ({tarifas.reservasQ} reservas)</span></li>
+        <li><i class="fa-solid fa-camera" aria-hidden="true"></i><span>{HERO_UI.perks.length} beneficios · {HERO_UI.tarjetas.length} modalidades (Diaria + VIP)</span></li>
       </ul>
       <a href="/personal/app" class="db-card-link" data-astro-prefetch="viewport">
-        <span>Ver Configuración Hero</span>
+        <span>Editar Tarifas &amp; Portada</span>
         <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
       </a>
     </article>
@@ -110,9 +112,9 @@ const proximos = getModulosPersonal(false).filter((m) => !m.mostrar);
         <span class="db-card-badge is-info">Arquitectura</span>
       </div>
       <h3>Alcance Multilingüe</h3>
-      <p>Plataforma SSG veloz sin CSS externos y autenticación lazy bajo demanda.</p>
+      <p>Plataforma SSG veloz sin lecturas innecesarias y traducción IA en 1 clic.</p>
       <ul class="db-card-list">
-        <li><i class="fa-solid fa-language" aria-hidden="true"></i><span>{tourswii.langs.length} idiomas: {tourswii.langs.join(', ').toUpperCase()}</span></li>
+        <li><i class="fa-solid fa-language" aria-hidden="true"></i><span>{langs.length} idiomas: {langs.join(', ').toUpperCase()}</span></li>
         <li><i class="fa-solid fa-database" aria-hidden="true"></i><span>Colección única <code>smiles</code> · rol <code>cliente</code> / <code>gestor</code></span></li>
         <li><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Tema unificado: <strong id="dbLiveTema">Luz / Noche</strong></span></li>
       </ul>
@@ -125,24 +127,24 @@ const proximos = getModulosPersonal(false).filter((m) => !m.mostrar);
 
   <div class="db-quick-box">
     <div class="db-quick-head">
-      <h3>Accesos Directos & Próximos Módulos</h3>
-      <p>Navegación rápida del panel actual y módulos planificados por fases en <code>configurar.js</code>.</p>
+      <h3>Accesos Directos &amp; Próximos Módulos</h3>
+      <p>Navegación rápida del panel actual y módulos planificados por fases.</p>
     </div>
 
     <div class="db-quick-grid">
       <a href="/personal/app" class="db-quick-item is-active-mod" data-astro-prefetch="viewport">
-        <i class={tourswii.marca.icono} aria-hidden="true"></i>
+        <i class={marca.icono} aria-hidden="true"></i>
         <div>
-          <strong>Mi Negocio (/personal/app)</strong>
-          <small>Identidad, contacto, tarifas y Hero</small>
+          <strong>Mi Negocio</strong>
+          <small>Identidad, redes, tarifas y portada</small>
         </div>
       </a>
 
-      <a href={tourswii.contacto.mapsUrl} target="_blank" rel="noopener noreferrer" class="db-quick-item is-active-mod">
+      <a href={contacto.mapsUrl} target="_blank" rel="noopener noreferrer" class="db-quick-item is-active-mod">
         <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
         <div>
           <strong>Ubicación Google Maps</strong>
-          <small>Balneario de Huacachina, Ica</small>
+          <small>{marca.sede}</small>
         </div>
       </a>
 

@@ -1,6 +1,6 @@
 ---
 // src/core/componentes/Topbar.astro
-import { tourswii } from '@semillas/tourswii.js';
+import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
 import { getCoreLang, langPrincipal, type Idioma } from '@idioma';
 
 interface Props {
@@ -9,17 +9,19 @@ interface Props {
 
 const { idioma = langPrincipal } = Astro.props;
 const t = getCoreLang(idioma);
+const appLang = getAppLang(datosApp, idioma);
+const horario = appLang.contacto?.horario || '';
 ---
 
-<aside class="sb-topbar" aria-label={tourswii.marca.nombre}>
+<aside class="sb-topbar" aria-label={datosApp.marca.nombreHeader}>
   <div class="conwii sb-topbar-in">
     <div class="sb-tb-left">
-      <span><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {tourswii.contacto.direccion}</span>
-      <span><i class="fa-regular fa-clock" aria-hidden="true"></i> {t.topbar?.horario || tourswii.contacto.horario}</span>
+      <span><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span id="twTbDir">{datosApp.contacto.direccion}</span></span>
+      <span><i class="fa-regular fa-clock" aria-hidden="true"></i> <span id="twTbHora">{horario}</span></span>
     </div>
     <span class="sb-tb-pill">
       <span class="sb-dot" aria-hidden="true"></span>
-      {t.topbar?.disponible}
+      {t.topbar?.disponible || ''}
     </span>
   </div>
 </aside>

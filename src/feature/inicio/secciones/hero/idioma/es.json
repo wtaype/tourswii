@@ -1,46 +1,23 @@
 {
   "ariaHero": "Tour oficial en Huacachina",
   "imgAlt": "Tour Bodyboard en dunas de Huacachina",
-  "floatTopLeft": "#1 en Huacachina · Operador Oficial",
-  "floatTopRight": "Atardecer 3:00 PM",
   "opinionesLabel": "opiniones",
-  "showcaseTitle": "Tour Bodyboard en Dunas",
-  "showcaseSub": "Fotos HD y videos incluidos · Fogata & cóctel",
   "tarifaDesdeLabel": "TARIFA DESDE",
   "ctaReservar": "Reservar",
-  "waShowcase": "Hola Sand Board Evolution, quiero reservar el Tour Bodyboard 3:00 PM",
   "ratingBarBold": "en Google",
   "ratingBarTail": "Operador Oficial de Huacachina",
-  "badge": "EXPERIENCIA SUNSET EN HUACACHINA · ICA",
-  "h1Start": "Tu Mejor Aventura en Huacachina:",
-  "h1Highlight": "Dunas Gigantes & Atardecer Dorado",
-  "lead1": "Más de 15,000 viajeros exploraron Huacachina con nosotros: 6 descensos de sandboard y bodyboard en dunas de 120 metros, en tubulares 4x4 con pilotos locales de 10+ años de experiencia.",
-  "lead2": "Salida única 3:00 PM para disfrutar el atardecer dorado con buena compañía, música chill, fogata bajo las estrellas, cócteles de cortesía y fotos HD entregadas en el día 100% gratis.",
-  "perks": {
-    "fogata": "Fogata Nocturna & Música",
-    "coctel": "Cócteles de Cortesía (+18)",
-    "fotos": "Fotos & Videos HD Gratis",
-    "grupo": "Buena Compañía & Tablas Pro"
-  },
-  "tarjetas": {
-    "diaria": {
-      "tag": "TODOS LOS DÍAS · 3:00 PM",
-      "titulo": "Salidas Diarias 3:00 PM",
-      "sub": "Turno Cumbre Atardecer · Dunas + Sandboard",
-      "btn": "Reservar Cupos 3:00 PM",
-      "waMsg": "Hola, quiero reservar cupos para la salida de las 3:00 PM"
-    },
-    "vip": {
-      "tag": "TOUR PRIVADO · VIP",
-      "titulo": "Tour Privado VIP",
-      "sub": "Horario flexible a tu medida · Tubular exclusivo",
-      "btn": "Cotizar Tour Privado",
-      "waMsg": "Hola, deseo cotizar un Tour Privado VIP en Huacachina"
-    }
-  },
   "kpis": {
-    "rating": { "valor": "4.9 / 5.0", "sub": "584+ Google" },
-    "hd": { "valor": "100% HD", "sub": "Fotos Gratis" },
-    "directo": { "valor": "0% Comisiones", "sub": "Operador Directo" }
+    "rating": {
+      "valor": "4.9 / 5.0",
+      "sub": "584+ Google"
+    },
+    "hd": {
+      "valor": "100% HD",
+      "sub": "Fotos Gratis"
+    },
+    "directo": {
+      "valor": "0% Comisiones",
+      "sub": "Operador Directo"
+    }
   }
 }

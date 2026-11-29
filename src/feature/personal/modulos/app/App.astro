@@ -1,150 +1,779 @@
 ---
 // src/feature/personal/modulos/app/App.astro
-// 🏜️ Vista Inicial /personal/app (Estructura limpia lista para revisión antes del editor Firestore)
-import { obtenerSnapshotApp, IDIOMAS_DISPONIBLES, COLECCION_APP, DOC_APP_ID } from './dataApp.js';
-import { buildWaUrl, formatearTarifa } from '@semillas/tourswii.js';
-import { buildRuta } from '@idioma';
+// 🏜️ Módulo /personal/app — White-Label Limpio (5 Tabs, Tab 2 + redesBio ancho completo, 10 Idiomas)
+import {
+  obtenerSnapshotApp,
+  IDIOMAS_DISPONIBLES,
+  getAppLang,
+  calcularTrayectoria,
+  HERO_UI
+} from './dataApp.js';
+import { formatearTarifa } from '@semillas/tourswii.js';
 
 const d = obtenerSnapshotApp();
-const hero = d.hero;
-const contacto = d.contacto;
-const marca = d.marca;
-const waUrl = buildWaUrl('', contacto.whatsapp);
+const es = getAppLang(d, 'es');
+const { marca, tarifas, portada, contacto, ajustes, redesBio } = d;
+const trayectoriaTxt = calcularTrayectoria(marca.fechaLanzamiento);
+const precioMin = `${formatearTarifa(tarifas.pen, tarifas.usd, 'usd')} · ${formatearTarifa(tarifas.pen, tarifas.usd, 'pen')}`;
 ---
 
 <section class="ps-panel" id="panel-app">
-  <div class="ap-head">
-    <div>
-      <span class="ap-badge">
-        <i class="fa-solid fa-database" aria-hidden="true"></i>
-        <span>Módulo Base · {COLECCION_APP}/{DOC_APP_ID}</span>
-      </span>
-      <h1 class="ap-title">Mi Negocio — {d.nombre}</h1>
+  <!-- Cabecera Amigable -->
+  <header class="ap-head">
+    <div class="ap-head-info">
+      <div class="ap-head-top">
+        <h1 class="ap-title">Mi Negocio — <span id="apHeadNombre">{marca.nombreComercial}</span></h1>
+        <span class="ap-sync-pill is-ok" id="apSyncBadge">
+          <span class="ap-sync-dot" aria-hidden="true"></span>
+          <span>Sincronizado</span>
+        </span>
+      </div>
       <p class="ap-sub">
-        Vista inicial conectada a <code>tourswii.js</code>. Revisa el diseño del layout, sidebar y pestañas antes de habilitar la edición en Firestore.
+        Configura la imagen de tu negocio, tus redes sociales, tarifas y datos de contacto en pocos clics.
       </p>
     </div>
 
     <div class="ap-actions">
       <a href="/" target="_blank" rel="noopener noreferrer" class="ps-btn">
         <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-        <span>Ver Tienda</span>
+        <span>Ver Web</span>
       </a>
-      <a href="/personal" class="ps-btn ps-btn-primary" data-astro-prefetch="viewport">
-        <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
-        <span>Volver a Dashboard</span>
-      </a>
+      <button type="button" class="ps-btn ps-btn-primary" id="btnGuardarApp">
+        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+        <span>Guardar Cambios</span>
+      </button>
     </div>
-  </div>
+  </header>
 
-  <div class="ap-tabs" role="tablist" aria-label="Secciones de Mi Negocio">
+  <!-- 5 Pestañas Nivel 1 -->
+  <nav class="ap-tabs" role="tablist" aria-label="Secciones de Mi Negocio">
     <button type="button" class="ap-tab is-active" data-ap-tab="identidad" role="tab" aria-selected="true">
-      <i class="fa-solid fa-image" aria-hidden="true"></i>
-      <span>Identidad & Hero</span>
+      <i class="fa-solid fa-images" aria-hidden="true"></i>
+      <span>Fotos &amp; Identidad</span>
+    </button>
+    <button type="button" class="ap-tab" data-ap-tab="redes" role="tab" aria-selected="false">
+      <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+      <span>Redes Sociales</span>
+    </button>
+    <button type="button" class="ap-tab" data-ap-tab="tarifas" role="tab" aria-selected="false">
+      <i class="fa-solid fa-tag" aria-hidden="true"></i>
+      <span>Tarifas</span>
     </button>
     <button type="button" class="ap-tab" data-ap-tab="contacto" role="tab" aria-selected="false">
       <i class="fa-solid fa-headset" aria-hidden="true"></i>
-      <span>Contacto & Tarifas</span>
+      <span>Contacto</span>
     </button>
-    <button type="button" class="ap-tab" data-ap-tab="idiomas" role="tab" aria-selected="false">
-      <i class="fa-solid fa-language" aria-hidden="true"></i>
-      <span>{IDIOMAS_DISPONIBLES.length} Idiomas</span>
+    <button type="button" class="ap-tab" data-ap-tab="mas" role="tab" aria-selected="false">
+      <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+      <span>Más</span>
     </button>
-  </div>
+  </nav>
 
-  <!-- TAB 1: IDENTIDAD & HERO -->
+  <!-- PANE 1: FOTOS & IDENTIDAD -->
   <div class="ap-pane is-active" data-ap-pane="identidad">
     <div class="ap-grid-2">
-      <div class="ap-card">
-        <h3><i class="fa-solid fa-camera" aria-hidden="true"></i> Portada Hero & Recursos Visuales</h3>
-        <div class="ap-media-row">
-          <div class="ap-hero-thumb">
-            <img src={hero.imagen} alt={d.nombre} loading="lazy" />
+      <!-- Card Izquierda: Fotografías y Logos Oficiales (Simetría limpia) -->
+      <article class="ap-card">
+        <div class="ap-card-head">
+          <div>
+            <h2><i class="fa-solid fa-camera-retro" aria-hidden="true"></i> Fotografías &amp; Logotipos Oficiales</h2>
+            <p>Foto principal de portada, logos oficiales y favicon del navegador.</p>
           </div>
-          <div class="ap-meta-list">
-            <div><small>Imagen Hero</small><code>{hero.imagen}</code></div>
-            <div><small>Encuadre CSS</small><code>{hero.pos} · {hero.width}×{hero.height}</code></div>
-            <div><small>Ícono de marca</small><span><i class={marca.icono} aria-hidden="true"></i> <code>{marca.icono}</code></span></div>
-            <div><small>Favicon</small><code>{marca.favicon}</code></div>
+          <button type="button" class="ap-btn-r2" id="btnSubirHeroR2" hidden>
+            <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+            <span>Subir WebP</span>
+          </button>
+          <input type="file" id="apFileHero" accept="image/*" hidden />
+        </div>
+
+        <div class="ap-media-showcase">
+          <!-- Izquierda: Foto Principal + Ícono Awesome -->
+          <div class="ap-media-left">
+            <div class="ap-hero-card-box">
+              <div class="ap-hero-thumb">
+                <img
+                  id="apPrevHero"
+                  src={portada.imagen}
+                  alt="Vista previa portada"
+                  style={`object-position: ${HERO_UI.pos};`}
+                />
+              </div>
+              <div class="ap-field">
+                <label for="ap_hero_imagen"><i class="fa-solid fa-camera" aria-hidden="true"></i> Foto Principal</label>
+                <div class="ap-input-ico">
+                  <input type="text" id="ap_hero_imagen" class="ap-inp" value={portada.imagen} placeholder="/repowii/..." />
+                  <a id="apLinkHero" href={portada.imagen || '#'} target="_blank" rel="noopener noreferrer" class="ap-ico-link" title="Abrir foto">
+                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                  </a>
+                </div>
+              </div>
+
+              <div class="ap-field">
+                <label for="ap_marca_icono">Ícono Awesome</label>
+                <div class="ap-input-ico">
+                  <span class="ap-ico-prev" aria-hidden="true">
+                    <i id="apPrevIcono" class={marca.icono}></i>
+                  </span>
+                  <input type="text" id="ap_marca_icono" class="ap-inp" value={marca.icono} placeholder="fa-solid fa-..." />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Derecha: Logo Oficial y Logo Completo -->
+          <div class="ap-media-right">
+            <div class="ap-subbox ap-logo-card">
+              <div class="ap-logo-stage">
+                <img id="apPrevLogoImg" src={marca.logo} alt={marca.nombreComercial} />
+              </div>
+              <span class="ap-media-lbl"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Logo Oficial (logo.webp)</span>
+              <div class="ap-input-ico">
+                <input type="text" id="ap_marca_logo" class="ap-inp" value={marca.logo} placeholder="/repowii/logo.webp" />
+                <a id="apLinkLogo" href={marca.logo || '#'} target="_blank" rel="noopener noreferrer" class="ap-ico-link" title="Abrir logo">
+                  <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+              </div>
+            </div>
+
+            <div class="ap-subbox ap-logo-card">
+              <div class="ap-logo-stage is-full">
+                <img id="apPrevLogoFullImg" src={marca.logoFull} alt={marca.nombreComercial} />
+              </div>
+              <span class="ap-media-lbl"><i class="fa-solid fa-image" aria-hidden="true"></i> Logo Completo (logo_full.webp)</span>
+              <div class="ap-input-ico">
+                <input type="text" id="ap_marca_logo_full" class="ap-inp" value={marca.logoFull} placeholder="/repowii/logo_full.webp" />
+                <a id="apLinkLogoFull" href={marca.logoFull || '#'} target="_blank" rel="noopener noreferrer" class="ap-ico-link" title="Abrir logo completo">
+                  <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="ap-card">
-        <h3><i class="fa-solid fa-id-card" aria-hidden="true"></i> Datos de Entidad Oficial</h3>
-        <dl class="ap-dl">
-          <div><dt>Nombre Comercial</dt><dd>{d.nombre}</dd></div>
-          <div><dt>Subtítulo / Sede</dt><dd>{d.subtitulo}</dd></div>
-          <div><dt>Eslogan</dt><dd>{d.slogan}</dd></div>
-          <div><dt>Versión / ID</dt><dd>v{d.version} · <code>{d.appId}</code></dd></div>
-          <div><dt>Dominio Web</dt><dd><a href={d.linkweb} target="_blank" rel="noopener noreferrer">{d.linkweb}</a></dd></div>
-        </dl>
-      </div>
+        <!-- Favicon ancho completo abajo -->
+        <div class="ap-subbox ap-fav-bar">
+          <div class="ap-fav-left">
+            <span class="ap-mini-box is-fav">
+              <img id="apPrevFavicon" src={marca.favicon} alt="Favicon" />
+            </span>
+            <div class="ap-field is-grow">
+              <label for="ap_marca_favicon">Favicon Oficial (Navegador &amp; Google)</label>
+              <div class="ap-input-ico">
+                <input type="text" id="ap_marca_favicon" class="ap-inp" value={marca.favicon} placeholder="/favicon.ico" />
+                <a id="apLinkFavicon" href={marca.favicon || '#'} target="_blank" rel="noopener noreferrer" class="ap-ico-link" title="Abrir favicon">
+                  <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card Derecha: Identidad del Negocio + Fecha de Lanzamiento -->
+      <article class="ap-card">
+        <div class="ap-card-head">
+          <div>
+            <h2><i class="fa-solid fa-store" aria-hidden="true"></i> Identidad Comercial &amp; Trayectoria</h2>
+            <p>Nombre oficial de tu empresa, sede, dominio web y años de experiencia.</p>
+          </div>
+        </div>
+
+        <div class="ap-form-stack">
+          <div class="ap-field">
+            <label for="ap_nombre">Nombre Comercial del Negocio *</label>
+            <input type="text" id="ap_nombre" class="ap-inp" value={marca.nombreComercial} required />
+          </div>
+
+          <div class="ap-field">
+            <label for="ap_subtitulo">Sede o Ubicación Corta</label>
+            <input type="text" id="ap_subtitulo" class="ap-inp" value={marca.sede} />
+          </div>
+
+          <div class="ap-row-2">
+            <div class="ap-field">
+              <label for="ap_marca_nombre">Nombre en Barra Superior</label>
+              <input type="text" id="ap_marca_nombre" class="ap-inp" value={marca.nombreHeader} />
+            </div>
+            <div class="ap-field">
+              <label for="ap_marca_subtitulo">Texto Debajo del Logo</label>
+              <input type="text" id="ap_marca_subtitulo" class="ap-inp" value={marca.etiquetaHeader} />
+            </div>
+          </div>
+
+          <div class="ap-row-2">
+            <div class="ap-field">
+              <label for="ap_fecha_lanzamiento">Fecha de Lanzamiento / Fundación</label>
+              <input type="date" id="ap_fecha_lanzamiento" class="ap-inp" value={marca.fechaLanzamiento} />
+            </div>
+            <div class="ap-field">
+              <label>Trayectoria Calculada</label>
+              <div class="ap-live-chip" id="apTrayectoriaLive">
+                <i class="fa-solid fa-award" aria-hidden="true"></i>
+                <span>{trayectoriaTxt ? `${trayectoriaTxt} de experiencia` : 'Sin fecha'}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ap-field">
+            <label for="ap_linkweb">Página Web Oficial</label>
+            <input type="url" id="ap_linkweb" class="ap-inp" value={marca.linkweb} placeholder="https://..." />
+          </div>
+        </div>
+      </article>
     </div>
   </div>
 
-  <!-- TAB 2: CONTACTO & TARIFAS -->
+  <!-- PANE 2: REDES SOCIALES (2 columnas arriba + redesBio ancho completo abajo) -->
+  <div class="ap-pane" data-ap-pane="redes">
+    <div class="ap-redes-stack">
+      <div class="ap-redes-layout">
+        <article class="ap-card">
+          <div class="ap-card-head">
+            <div>
+              <h2><i class="fa-solid fa-link" aria-hidden="true"></i> Tus Redes y Enlaces Oficiales</h2>
+              <p>Arrastra o usa las flechas para ordenar. Solo los enlaces activos aparecen en tu web.</p>
+            </div>
+            <span class="ap-pill-count" id="apRedesCount">0 activos</span>
+          </div>
+          <div class="ap-redes-lista" id="apRedesLista"></div>
+        </article>
+
+        <article class="ap-card">
+          <div class="ap-card-head">
+            <div>
+              <h2><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar Canal en 1 Clic</h2>
+              <p>Elige una plataforma y pega tu enlace o usuario (@nombre).</p>
+            </div>
+          </div>
+          <div class="ap-redes-catalogo" id="apRedesCatalogo"></div>
+        </article>
+      </div>
+
+      <!-- Fila inferior ancho completo (---): Tarjeta Redes Bio solo en Inglés -->
+      <article class="ap-card ap-bio-full">
+        <div class="ap-card-head">
+          <div>
+            <h2><i class="fa-solid fa-id-card" aria-hidden="true"></i> Tarjeta Link-in-Bio (Redes Bio · Solo Inglés)</h2>
+            <p>Presentación rápida de tus canales oficiales para turistas y compartidos en redes sociales.</p>
+          </div>
+          <span class="ap-pill-count">English Only</span>
+        </div>
+
+        <div class="ap-bio-split">
+          <div class="ap-form-stack">
+            <div class="ap-row-2">
+              <div class="ap-field">
+                <label for="ap_bio_img">Avatar / Logo URL</label>
+                <input type="text" id="ap_bio_img" class="ap-inp" value={redesBio.img} placeholder="/repowii/logo.webp" />
+              </div>
+              <div class="ap-field">
+                <label for="ap_bio_usuario">Usuario (@handle)</label>
+                <input type="text" id="ap_bio_usuario" class="ap-inp" value={redesBio.usuario} placeholder="@tuempresa" />
+              </div>
+            </div>
+
+            <div class="ap-field">
+              <label for="ap_bio_texto">Descripción Bio (Inglés)</label>
+              <textarea id="ap_bio_texto" class="ap-inp ap-ta" rows="2" placeholder="Official tours operator...">{redesBio.bio}</textarea>
+            </div>
+
+            <div class="ap-row-3">
+              <div class="ap-field">
+                <label for="ap_bio_m1">Métrica 1</label>
+                <input type="text" id="ap_bio_m1" class="ap-inp" value={redesBio.metricas?.[0] || ''} placeholder="4.9★ Google" />
+              </div>
+              <div class="ap-field">
+                <label for="ap_bio_m2">Métrica 2</label>
+                <input type="text" id="ap_bio_m2" class="ap-inp" value={redesBio.metricas?.[1] || ''} placeholder="Direct Operator" />
+              </div>
+              <div class="ap-field">
+                <label for="ap_bio_m3">Métrica 3</label>
+                <input type="text" id="ap_bio_m3" class="ap-inp" value={redesBio.metricas?.[2] || ''} placeholder="Huacachina, Peru" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Vista Previa estilo Tarjeta Bio Oficial -->
+          <aside class="ap-bio-prev" aria-label="Vista previa Tarjeta Bio">
+            <div class="ap-bio-top">
+              <span class="ap-bio-chip"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copy link</span>
+              <span class="ap-bio-chip is-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> OFFICIAL</span>
+            </div>
+            <div class="ap-bio-center">
+              <span class="ap-bio-ava"><img id="apBioPrevImg" src={redesBio.img || marca.logo} alt="" /></span>
+              <strong id="apBioPrevUser">{redesBio.usuario}</strong>
+              <p id="apBioPrevTxt">{redesBio.bio}</p>
+              <div class="ap-bio-metrics" id="apBioPrevMetrics"></div>
+            </div>
+            <div class="ap-bio-links" id="apBioPrevLinks"></div>
+          </aside>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- PANE 3: TARIFAS -->
+  <div class="ap-pane" data-ap-pane="tarifas">
+    <div class="ap-grid-2">
+      <article class="ap-card">
+        <div class="ap-card-head">
+          <div>
+            <h2><i class="fa-solid fa-coins" aria-hidden="true"></i> Tarifas de Portada</h2>
+            <p>Precio base mostrado en la portada para todos los idiomas.</p>
+          </div>
+        </div>
+
+        <div class="ap-form-stack">
+          <div class="ap-row-2">
+            <div class="ap-field">
+              <label for="ap_tarifa_usd">Tarifa Base USD ($)</label>
+              <input type="number" step="0.5" min="1" id="ap_tarifa_usd" class="ap-inp" value={tarifas.usd} />
+            </div>
+            <div class="ap-field">
+              <label for="ap_tarifa_pen">Tarifa Base Soles (S/)</label>
+              <input type="number" step="1" min="1" id="ap_tarifa_pen" class="ap-inp" value={tarifas.pen} />
+            </div>
+          </div>
+
+          <div class="ap-field">
+            <label for="ap_moneda_principal">Moneda Principal al Abrir la Web</label>
+            <select id="ap_moneda_principal" class="ap-inp">
+              <option value="usd" selected={tarifas.monedaPrincipal === 'usd'}>Dólares ($ USD)</option>
+              <option value="pen" selected={tarifas.monedaPrincipal === 'pen'}>Soles Peruanos (S/)</option>
+            </select>
+          </div>
+        </div>
+      </article>
+
+      <article class="ap-card">
+        <div class="ap-card-head">
+          <div>
+            <h2><i class="fa-solid fa-star" aria-hidden="true"></i> Calificación &amp; Reservas</h2>
+            <p>Estrellas y total de reservas u opiniones verificadas.</p>
+          </div>
+        </div>
+
+        <div class="ap-form-stack">
+          <div class="ap-row-2">
+            <div class="ap-field">
+              <label for="ap_rating">Estrellas Google (1 - 5)</label>
+              <input type="number" step="0.1" min="1" max="5" id="ap_rating" class="ap-inp" value={tarifas.rating} />
+            </div>
+            <div class="ap-field">
+              <label for="ap_reservas_q">Reservas / Opiniones (reservasQ)</label>
+              <input type="number" step="1" min="0" id="ap_reservas_q" class="ap-inp" value={tarifas.reservasQ} />
+            </div>
+          </div>
+
+          <div class="ap-tarifa-resumen" id="apTarifaResumen">
+            <i class="fa-solid fa-star" aria-hidden="true"></i>
+            <span>Vista en portada: <strong>{precioMin}</strong> · <strong>{tarifas.rating}★ ({tarifas.reservasQ} reseñas)</strong></span>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- PANE 4: CONTACTO -->
   <div class="ap-pane" data-ap-pane="contacto">
     <div class="ap-grid-2">
-      <div class="ap-card">
-        <h3><i class="fa-solid fa-phone-volume" aria-hidden="true"></i> Canales de Atención & Ubicación</h3>
-        <dl class="ap-dl">
-          <div><dt>WhatsApp</dt><dd><a href={waUrl} target="_blank" rel="noopener noreferrer">+{contacto.whatsapp}</a></dd></div>
-          <div><dt>Correo</dt><dd>{contacto.correo}</dd></div>
-          <div><dt>Dirección</dt><dd>{contacto.direccion}</dd></div>
-          <div><dt>Horario</dt><dd>{contacto.horario}</dd></div>
-          <div><dt>Google Maps</dt><dd><a href={contacto.mapsUrl} target="_blank" rel="noopener noreferrer">Abrir en Maps ↗</a></dd></div>
-        </dl>
-      </div>
-
-      <div class="ap-card">
-        <h3><i class="fa-solid fa-tags" aria-hidden="true"></i> Tarifas Base, Perks & Modalidades</h3>
-        <div class="ap-price-row">
-          <div class="ap-price-pill">
-            <small>Dólares (USD)</small>
-            <strong>{formatearTarifa(hero.tarifaDesde.pen, hero.tarifaDesde.usd, 'usd')}</strong>
-          </div>
-          <div class="ap-price-pill">
-            <small>Soles (PEN)</small>
-            <strong>{formatearTarifa(hero.tarifaDesde.pen, hero.tarifaDesde.usd, 'pen')}</strong>
-          </div>
-          <div class="ap-price-pill">
-            <small>Rating Google</small>
-            <strong>{hero.rating} ({hero.resenasCount})</strong>
+      <article class="ap-card">
+        <div class="ap-card-head">
+          <div>
+            <h2><i class="fa-solid fa-comments" aria-hidden="true"></i> Atención al Cliente</h2>
+            <p>WhatsApp principal para reservas y correo de soporte.</p>
           </div>
         </div>
 
-        <div class="ap-chips">
-          {Object.values(hero.perks).map((p: any) => (
-            <span class="ap-chip"><i class={p.icono} aria-hidden="true"></i> {p.id}</span>
-          ))}
-          {Object.values(hero.tarjetas).map((t: any) => (
-            <span class="ap-chip is-pri"><i class={t.icono} aria-hidden="true"></i> Tarjeta {t.id}</span>
+        <div class="ap-form-stack">
+          <div class="ap-field">
+            <label for="ap_wa">WhatsApp de Reservas (con código país)</label>
+            <input type="text" id="ap_wa" class="ap-inp" value={contacto.whatsapp} placeholder="51..." />
+          </div>
+          <div class="ap-field">
+            <label for="ap_correo">Correo Oficial</label>
+            <input type="email" id="ap_correo" class="ap-inp" value={contacto.correo} />
+          </div>
+        </div>
+      </article>
+
+      <article class="ap-card">
+        <div class="ap-card-head">
+          <div>
+            <h2><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Dirección &amp; Google Maps</h2>
+            <p>Punto de encuentro visible para tus viajeros.</p>
+          </div>
+        </div>
+
+        <div class="ap-form-stack">
+          <div class="ap-field">
+            <label for="ap_direccion">Dirección / Punto de Encuentro</label>
+            <input type="text" id="ap_direccion" class="ap-inp" value={contacto.direccion} />
+          </div>
+
+          <div class="ap-field">
+            <label for="ap_maps_url">Enlace de Google Maps</label>
+            <div class="ap-input-ico">
+              <input type="url" id="ap_maps_url" class="ap-inp" value={contacto.mapsUrl} />
+              <a id="apLinkMaps" href={contacto.mapsUrl || '#'} target="_blank" rel="noopener noreferrer" class="ap-ico-link" title="Abrir mapa">
+                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+
+          <div class="ap-field">
+            <label for="ap_maps_embed">Mapa Incrustado (URL Embed)</label>
+            <input type="url" id="ap_maps_embed" class="ap-inp" value={contacto.mapsEmbed} />
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- PANE 5: MÁS -->
+  <div class="ap-pane" data-ap-pane="mas">
+    <div class="ap-grid-2">
+      <article class="ap-card">
+        <div class="ap-card-head">
+          <div>
+            <h2><i class="fa-solid fa-sliders" aria-hidden="true"></i> Ajustes de Apariencia</h2>
+            <p>Activa o desactiva opciones visuales rápidas de tu sitio web.</p>
+          </div>
+        </div>
+
+        <div class="ap-switch-list">
+          <label class="ap-switch-row" for="ap_aj_icono_header">
+            <div class="ap-switch-info">
+              <strong>Mostrar ícono en header</strong>
+              <small>Usa el ícono Awesome en lugar del logo en la barra superior cuando tu logo tenga fondo.</small>
+            </div>
+            <span class="ap-apple-switch">
+              <input type="checkbox" id="ap_aj_icono_header" checked={ajustes.usarIconoHeader} />
+              <span class="ap-apple-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+        </div>
+      </article>
+
+      <article class="ap-card">
+        <div class="ap-card-head">
+          <div>
+            <h2><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Opciones Futuras</h2>
+            <p>Espacio reservado para próximas funciones de tu negocio.</p>
+          </div>
+        </div>
+
+        <div class="ap-mas-placeholder">
+          <div class="ap-mas-item">
+            <i class="fa-solid fa-clock" aria-hidden="true"></i>
+            <div>
+              <strong>Horarios Especiales &amp; Temporadas</strong>
+              <small>Próximamente disponible para configurar salidas adicionales.</small>
+            </div>
+          </div>
+          <div class="ap-mas-item">
+            <i class="fa-solid fa-gift" aria-hidden="true"></i>
+            <div>
+              <strong>Avisos Promocionales</strong>
+              <small>Próximamente mensajes destacados para fechas festivas.</small>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- NIVEL 2 · TEXTOS WEB & POSICIONAMIENTO SEO (COMPACTO EN 1 LÍNEA) -->
+  <section class="ap-i18n-section" aria-label="Textos Web e Idiomas">
+    <div class="ap-i18n-head">
+      <div>
+        <h2 class="ap-sec-title">
+          <i class="fa-solid fa-earth-americas" aria-hidden="true"></i>
+          <span>Textos Web &amp; Posicionamiento SEO</span>
+          <span class="ap-lang-badge" id="apActiveLangBadge">ES</span>
+        </h2>
+        <p class="ap-sub">
+          Edita cada idioma o escribe en Español y traduce los 9 restantes con IA.
+        </p>
+      </div>
+
+      <div class="ap-i18n-controls">
+        <button type="button" class="ap-btn-gemini" id="btnTraducirGemini">
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+          <span>Traducir con IA</span>
+        </button>
+
+        <div class="ap-lang-bar" id="apLangBar" role="tablist" aria-label="Idioma activo">
+          {IDIOMAS_DISPONIBLES.map((l) => (
+            <button
+              type="button"
+              class={`ap-lang-pill ${l.code === 'es' ? 'is-active' : ''}`}
+              data-ap-lang={l.code}
+              role="tab"
+              aria-selected={l.code === 'es'}
+              title={l.nombre}
+            >
+              <span class="ap-lang-flag" set:html={l.banderaSvg} />
+              <span class="ap-lang-code">{l.code.toUpperCase()}</span>
+            </button>
           ))}
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- TAB 3: 10 IDIOMAS -->
-  <div class="ap-pane" data-ap-pane="idiomas">
-    <div class="ap-card">
-      <h3><i class="fa-solid fa-earth-americas" aria-hidden="true"></i> Idiomas Activos ({IDIOMAS_DISPONIBLES.length})</h3>
-      <p class="ap-hint">En la siguiente subfase de <code>/personal/app</code> conectaremos aquí el editor único reactivo + guardado en <code>tourswii/principal</code> sin duplicar HTML.</p>
-      <div class="ap-lang-grid">
-        {IDIOMAS_DISPONIBLES.map((l) => {
-          const hrefLang = buildRuta('/', l.code);
-          return (
-            <a href={hrefLang} target="_blank" rel="noopener noreferrer" class="ap-lang-pill">
-              <span class="ap-flag" set:html={l.banderaSvg} />
-              <div>
-                <strong>{l.nombre}</strong>
-                <small>{l.code.toUpperCase()} · {hrefLang}</small>
+    <!-- BLOQUE A: SEO & Vista Previa Google -->
+    <article class="ap-card ap-block">
+      <div class="ap-card-head">
+        <div>
+          <h2><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> SEO &amp; Palabras Clave (<span data-ap-lang-lbl>ES</span>)</h2>
+          <p>Así verán los viajeros tu negocio al buscarte en Google.</p>
+        </div>
+        <span class="ap-serp-flag"><i class="fa-brands fa-google" aria-hidden="true"></i> Vista Previa Google</span>
+      </div>
+
+      <div class="ap-split-preview">
+        <div class="ap-form-stack">
+          <div class="ap-field">
+            <div class="ap-lbl-row">
+              <label for="ap_seo_titulo">Título para Google *</label>
+              <span class="ap-counter" id="apCountSeoTitle">0 / 65</span>
+            </div>
+            <input type="text" id="ap_seo_titulo" class="ap-inp" value={es.seo?.titulo || ''} />
+          </div>
+
+          <div class="ap-field">
+            <div class="ap-lbl-row">
+              <label for="ap_seo_desc">Descripción en Google *</label>
+              <span class="ap-counter" id="apCountSeoDesc">0 / 160</span>
+            </div>
+            <textarea id="ap_seo_desc" class="ap-inp ap-ta" rows="2">{es.seo?.descripcion || ''}</textarea>
+          </div>
+
+          <div class="ap-field">
+            <label for="ap_seo_keywords">Palabras Clave (separadas por coma)</label>
+            <input type="text" id="ap_seo_keywords" class="ap-inp" value={es.seo?.keywords || ''} />
+          </div>
+        </div>
+
+        <!-- Preview Google SERP con miniatura -->
+        <aside class="ap-serp-card" aria-label="Vista previa en Google">
+          <div class="ap-serp-top">
+            <span class="ap-serp-badge-head">RESULTADO EN GOOGLE (DESKTOP &amp; MÓVIL)</span>
+            <span class="ap-serp-status" id="apSerpStatus">SEO ACTIVO</span>
+          </div>
+          <div class="ap-serp-site">
+            <img id="apSerpFav" src={marca.favicon} alt="" />
+            <div>
+              <strong id="apSerpBrand">{marca.nombreComercial}</strong>
+              <small id="apSerpUrl">{marca.linkweb}</small>
+            </div>
+          </div>
+          <div class="ap-serp-body">
+            <div>
+              <h3 class="ap-serp-title" id="apSerpTitle">{es.seo?.titulo || ''}</h3>
+              <p class="ap-serp-desc" id="apSerpDesc">{es.seo?.descripcion || ''}</p>
+            </div>
+            <img id="apSerpThumb" class="ap-serp-thumb" src={portada.imagen} alt="" />
+          </div>
+        </aside>
+      </div>
+    </article>
+
+    <!-- BLOQUE B: Textos de Portada y Modalidades + Vista Previa Mini -->
+    <article class="ap-card ap-block">
+      <div class="ap-card-head">
+        <div>
+          <h2><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Textos de Portada &amp; Reservas (<span data-ap-lang-lbl>ES</span>)</h2>
+          <p>Frases principales que ven los visitantes apenas entran a tu página.</p>
+        </div>
+        <span class="ap-serp-flag">Vista Previa Portada</span>
+      </div>
+
+      <div class="ap-split-preview is-hero">
+        <div class="ap-form-stack">
+          <div class="ap-row-3">
+            <div class="ap-field">
+              <label for="ap_lang_slogan">Frase del Negocio (Slogan)</label>
+              <input type="text" id="ap_lang_slogan" class="ap-inp" value={es.marca?.slogan || ''} />
+            </div>
+            <div class="ap-field">
+              <label for="ap_lang_horario">Horario de Atención</label>
+              <input type="text" id="ap_lang_horario" class="ap-inp" value={es.contacto?.horario || ''} />
+            </div>
+            <div class="ap-field">
+              <label for="ap_lang_wamsg">Mensaje Base de WhatsApp</label>
+              <input type="text" id="ap_lang_wamsg" class="ap-inp" value={es.contacto?.waMsg || ''} />
+            </div>
+          </div>
+
+          <div class="ap-row-3">
+            <div class="ap-field">
+              <label for="ap_hero_badge">Etiqueta Superior</label>
+              <input type="text" id="ap_hero_badge" class="ap-inp" value={es.hero?.badge || ''} />
+            </div>
+            <div class="ap-field">
+              <label for="ap_hero_h1start">Título Principal (Inicio)</label>
+              <input type="text" id="ap_hero_h1start" class="ap-inp" value={es.hero?.h1Start || ''} />
+            </div>
+            <div class="ap-field">
+              <label for="ap_hero_h1hl">Título Principal (Resaltado)</label>
+              <input type="text" id="ap_hero_h1hl" class="ap-inp" value={es.hero?.h1Highlight || ''} />
+            </div>
+          </div>
+
+          <div class="ap-row-2">
+            <div class="ap-field">
+              <label for="ap_hero_lead1">Descripción · Párrafo 1</label>
+              <textarea id="ap_hero_lead1" class="ap-inp ap-ta" rows="2">{es.hero?.lead1 || ''}</textarea>
+            </div>
+            <div class="ap-field">
+              <label for="ap_hero_lead2">Descripción · Párrafo 2</label>
+              <textarea id="ap_hero_lead2" class="ap-inp ap-ta" rows="2">{es.hero?.lead2 || ''}</textarea>
+            </div>
+          </div>
+
+          <div class="ap-row-4">
+            <div class="ap-field">
+              <label for="ap_hero_show_title">Título de Tarjeta Foto</label>
+              <input type="text" id="ap_hero_show_title" class="ap-inp" value={es.hero?.showcaseTitle || ''} />
+            </div>
+            <div class="ap-field">
+              <label for="ap_hero_show_sub">Subtítulo de Tarjeta Foto</label>
+              <input type="text" id="ap_hero_show_sub" class="ap-inp" value={es.hero?.showcaseSub || ''} />
+            </div>
+            <div class="ap-field">
+              <label for="ap_hero_float_tl">Etiqueta Izquierda Foto</label>
+              <input type="text" id="ap_hero_float_tl" class="ap-inp" value={es.hero?.floatTopLeft || ''} />
+            </div>
+            <div class="ap-field">
+              <label for="ap_hero_float_tr">Etiqueta Derecha Foto</label>
+              <input type="text" id="ap_hero_float_tr" class="ap-inp" value={es.hero?.floatTopRight || ''} />
+            </div>
+          </div>
+
+          <div class="ap-subhead">4 Beneficios Rápidos</div>
+          <div class="ap-row-4">
+            <div class="ap-field">
+              <label for="ap_perk_fogata">Beneficio 1</label>
+              <input type="text" id="ap_perk_fogata" class="ap-inp" value={es.hero?.perks?.fogata || ''} />
+            </div>
+            <div class="ap-field">
+              <label for="ap_perk_coctel">Beneficio 2</label>
+              <input type="text" id="ap_perk_coctel" class="ap-inp" value={es.hero?.perks?.coctel || ''} />
+            </div>
+            <div class="ap-field">
+              <label for="ap_perk_fotos">Beneficio 3</label>
+              <input type="text" id="ap_perk_fotos" class="ap-inp" value={es.hero?.perks?.fotos || ''} />
+            </div>
+            <div class="ap-field">
+              <label for="ap_perk_grupo">Beneficio 4</label>
+              <input type="text" id="ap_perk_grupo" class="ap-inp" value={es.hero?.perks?.grupo || ''} />
+            </div>
+          </div>
+
+          <div class="ap-subhead">2 Modalidades de Reserva</div>
+          <div class="ap-row-2">
+            <div class="ap-subbox">
+              <strong class="ap-box-lbl"><i class="fa-solid fa-sun" aria-hidden="true"></i> Salida Diaria</strong>
+              <div class="ap-row-2">
+                <div class="ap-field">
+                  <label for="ap_diaria_tag">Etiqueta</label>
+                  <input type="text" id="ap_diaria_tag" class="ap-inp" value={es.hero?.tarjetas?.diaria?.tag || ''} />
+                </div>
+                <div class="ap-field">
+                  <label for="ap_diaria_titulo">Título</label>
+                  <input type="text" id="ap_diaria_titulo" class="ap-inp" value={es.hero?.tarjetas?.diaria?.titulo || ''} />
+                </div>
               </div>
-            </a>
-          );
-        })}
+              <div class="ap-row-2">
+                <div class="ap-field">
+                  <label for="ap_diaria_sub">Subtítulo</label>
+                  <input type="text" id="ap_diaria_sub" class="ap-inp" value={es.hero?.tarjetas?.diaria?.sub || ''} />
+                </div>
+                <div class="ap-field">
+                  <label for="ap_diaria_btn">Botón</label>
+                  <input type="text" id="ap_diaria_btn" class="ap-inp" value={es.hero?.tarjetas?.diaria?.btn || ''} />
+                </div>
+              </div>
+              <div class="ap-field">
+                <label for="ap_diaria_wa">Mensaje WhatsApp Diaria</label>
+                <input type="text" id="ap_diaria_wa" class="ap-inp" value={es.hero?.tarjetas?.diaria?.waMsg || ''} />
+              </div>
+            </div>
+
+            <div class="ap-subbox">
+              <strong class="ap-box-lbl is-vip"><i class="fa-solid fa-crown" aria-hidden="true"></i> Servicio VIP</strong>
+              <div class="ap-row-2">
+                <div class="ap-field">
+                  <label for="ap_vip_tag">Etiqueta</label>
+                  <input type="text" id="ap_vip_tag" class="ap-inp" value={es.hero?.tarjetas?.vip?.tag || ''} />
+                </div>
+                <div class="ap-field">
+                  <label for="ap_vip_titulo">Título</label>
+                  <input type="text" id="ap_vip_titulo" class="ap-inp" value={es.hero?.tarjetas?.vip?.titulo || ''} />
+                </div>
+              </div>
+              <div class="ap-row-2">
+                <div class="ap-field">
+                  <label for="ap_vip_sub">Subtítulo</label>
+                  <input type="text" id="ap_vip_sub" class="ap-inp" value={es.hero?.tarjetas?.vip?.sub || ''} />
+                </div>
+                <div class="ap-field">
+                  <label for="ap_vip_btn">Botón</label>
+                  <input type="text" id="ap_vip_btn" class="ap-inp" value={es.hero?.tarjetas?.vip?.btn || ''} />
+                </div>
+              </div>
+              <div class="ap-field">
+                <label for="ap_vip_wa">Mensaje WhatsApp VIP</label>
+                <input type="text" id="ap_vip_wa" class="ap-inp" value={es.hero?.tarjetas?.vip?.waMsg || ''} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini Preview Portada en Vivo -->
+        <aside class="ap-hero-preview" id="apHeroMiniPrev" aria-label="Vista previa de portada">
+          <div class="ap-mini-imgbox">
+            <img id="apMiniImg" src={portada.imagen} alt="" style={`object-position: ${HERO_UI.pos};`} />
+            <span class="ap-mini-float is-tl" id="apMiniFloatTl">{es.hero?.floatTopLeft || ''}</span>
+            <span class="ap-mini-float is-tr" id="apMiniFloatTr">{es.hero?.floatTopRight || ''}</span>
+            <span class="ap-mini-rating" id="apMiniRating"><i class="fa-solid fa-star" aria-hidden="true"></i> {tarifas.rating} ({tarifas.reservasQ})</span>
+          </div>
+
+          <div class="ap-mini-foot">
+            <div>
+              <strong id="apMiniShowTitle">{es.hero?.showcaseTitle || ''}</strong>
+              <small id="apMiniShowSub">{es.hero?.showcaseSub || ''}</small>
+            </div>
+            <span class="ap-mini-price" id="apMiniPrice">${tarifas.usd}</span>
+          </div>
+
+          <div class="ap-mini-copy">
+            <span class="ap-mini-pill" id="apMiniBadge">{es.hero?.badge || ''}</span>
+            <h3>
+              <span id="apMiniH1Start">{es.hero?.h1Start || ''}</span>{' '}
+              <mark id="apMiniH1Hl">{es.hero?.h1Highlight || ''}</mark>
+            </h3>
+            <p id="apMiniLead">{es.hero?.lead1 || ''}</p>
+            <div class="ap-mini-perks" id="apMiniPerks">
+              <span>{es.hero?.perks?.fogata || ''}</span>
+              <span>{es.hero?.perks?.coctel || ''}</span>
+              <span>{es.hero?.perks?.fotos || ''}</span>
+              <span>{es.hero?.perks?.grupo || ''}</span>
+            </div>
+            <div class="ap-mini-cards">
+              <div class="ap-mini-card">
+                <small id="apMiniDiariaTag">{es.hero?.tarjetas?.diaria?.tag || ''}</small>
+                <strong id="apMiniDiariaTit">{es.hero?.tarjetas?.diaria?.titulo || ''}</strong>
+              </div>
+              <div class="ap-mini-card is-vip">
+                <small id="apMiniVipTag">{es.hero?.tarjetas?.vip?.tag || ''}</small>
+                <strong id="apMiniVipTit">{es.hero?.tarjetas?.vip?.titulo || ''}</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
       </div>
-    </div>
-  </div>
+    </article>
+  </section>
 </section>

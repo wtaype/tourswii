@@ -78,7 +78,7 @@ export const IDIOMAS = {
     label: 'KO',
     nombre: '한국어',
     ogLocale: 'ko_KR',
-    banderaSvg: '<svg width="18" height="13" viewBox="0 0 640 480" aria-hidden="true"><path fill="#fff" d="M0 0h640v480H0z"/><path fill="#cd2e3a" d="M320 120a120 120 0 0 1 0 240 60 60 0 0 1 0-120 60 60 0 0 0 0-120z"/><path fill="#0047a0" d="M320 360a120 120 0 0 1 0-240 60 60 0 0 1 0 120 60 60 0 0 0 0 120z"/></svg>'
+    banderaSvg: '<svg width="18" height="13" viewBox="0 0 640 480" aria-hidden="true"><path fill="#fff" d="M0 0h640v480H0z"/><path fill="#cd2e3a" d="M200 240a120 120 0 0 1 240 0 60 60 0 0 1-120 0 60 60 0 0 0-120 0z"/><path fill="#0047a0" d="M440 240a120 120 0 0 1-240 0 60 60 0 0 1 120 0 60 60 0 0 0 120 0z"/><g fill="#111"><g transform="translate(116 92) rotate(-34)"><rect x="-48" y="-34" width="96" height="18"/><rect x="-48" y="-8" width="96" height="18"/><rect x="-48" y="18" width="96" height="18"/></g><g transform="translate(524 92) rotate(34)"><rect x="-48" y="-34" width="42" height="18"/><rect x="6" y="-34" width="42" height="18"/><rect x="-48" y="-8" width="96" height="18"/><rect x="-48" y="18" width="42" height="18"/><rect x="6" y="18" width="42" height="18"/></g><g transform="translate(116 388) rotate(34)"><rect x="-48" y="-34" width="96" height="18"/><rect x="-48" y="-8" width="42" height="18"/><rect x="6" y="-8" width="42" height="18"/><rect x="-48" y="18" width="96" height="18"/></g><g transform="translate(524 388) rotate(-34)"><rect x="-48" y="-34" width="42" height="18"/><rect x="6" y="-34" width="42" height="18"/><rect x="-48" y="-8" width="42" height="18"/><rect x="6" y="-8" width="42" height="18"/><rect x="-48" y="18" width="42" height="18"/><rect x="6" y="18" width="42" height="18"/></g></g></svg>'
   }
 } as const;
 

@@ -30,6 +30,22 @@ function hex(buffer) {
   return Array.from(buffer).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+function resolverCredsR2(custom = null) {
+  const c = custom && typeof custom === 'object' ? custom : {};
+  return {
+    accountId: String(c.accountId || ACCOUNT_ID || '').trim(),
+    accessKeyId: String(c.accessKeyId || ACCESS_KEY_ID || '').trim(),
+    secretAccessKey: String(c.secretAccessKey || SECRET_ACCESS_KEY || '').trim(),
+    bucket: String(c.bucket || BUCKET_NAME || '').trim(),
+    publicUrl: String(c.publicUrl || PUBLIC_R2_URL || '').trim().replace(/\/$/, '')
+  };
+}
+
+export function tieneR2Env() {
+  const c = resolverCredsR2();
+  return Boolean(c.accountId && c.accessKeyId && c.secretAccessKey && c.bucket);
+}
+
 /**
  * Motor Criptográfico Unificado AWS SigV4 para Cloudflare R2
  * Construye la petición canónica, calcula el StringToSign y retorna URL y headers firmados
@@ -39,6 +55,7 @@ function hex(buffer) {
  * @param {string} [params.queryString=''] - Cadena de parámetros de consulta ya ordenada
  * @param {string} [params.payloadHash=EMPTY_PAYLOAD_HASH] - SHA256 hex del payload
  * @param {string} [params.contentType] - Tipo de contenido opcional
+ * @param {object} [params.credenciales] - Credenciales R2 opcionales (Bóveda Firestore)
  * @returns {Promise<{ url: string, headers: Record<string, string> }>}
  */
 async function firmarPeticionSigV4({
@@ -46,13 +63,15 @@ async function firmarPeticionSigV4({
   canonicalUri = `/${BUCKET_NAME}`,
   queryString = '',
   payloadHash = EMPTY_PAYLOAD_HASH,
-  contentType = ''
+  contentType = '',
+  credenciales = null
 }) {
-  if (!ACCESS_KEY_ID || !SECRET_ACCESS_KEY || !ACCOUNT_ID) {
-    throw new Error('Faltan credenciales de Cloudflare R2 en las variables de entorno (.env)');
+  const creds = resolverCredsR2(credenciales);
+  if (!creds.accessKeyId || !creds.secretAccessKey || !creds.accountId) {
+    throw new Error('Faltan credenciales de Cloudflare R2 (Bóveda o .env)');
   }
 
-  const host = `${ACCOUNT_ID}.r2.cloudflarestorage.com`;
+  const host = `${creds.accountId}.r2.cloudflarestorage.com`;
   const now = new Date();
   const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
   const dateStamp = amzDate.slice(0, 8);
@@ -91,14 +110,14 @@ async function firmarPeticionSigV4({
     canonicalRequestHash
   ].join('\n');
 
-  const kDate = await hmacSha256(`AWS4${SECRET_ACCESS_KEY}`, dateStamp);
+  const kDate = await hmacSha256(`AWS4${creds.secretAccessKey}`, dateStamp);
   const kRegion = await hmacSha256(kDate, 'auto');
   const kService = await hmacSha256(kRegion, 's3');
   const kSigning = await hmacSha256(kService, 'aws4_request');
   const signatureBytes = await hmacSha256(kSigning, stringToSign);
   const signature = hex(signatureBytes);
 
-  const authHeader = `${algorithm} Credential=${ACCESS_KEY_ID}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+  const authHeader = `${algorithm} Credential=${creds.accessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
 
   const requestHeaders = {
     'x-amz-content-sha256': payloadHash,
@@ -223,11 +242,15 @@ export async function subirImagenR2(file, slug = '', opciones = {}) {
   const fileBuffer = await archivoFinal.arrayBuffer();
   const payloadHash = await sha256Hex(fileBuffer);
 
+  const creds = resolverCredsR2(opciones.credenciales);
+  if (!creds.bucket) throw new Error('Falta nombre del bucket R2');
+
   const { url, headers } = await firmarPeticionSigV4({
     method: 'PUT',
-    canonicalUri: `/${BUCKET_NAME}/${fileName}`,
+    canonicalUri: `/${creds.bucket}/${fileName}`,
     payloadHash,
-    contentType
+    contentType,
+    credenciales: opciones.credenciales
   });
 
   const res = await fetch(url, {
@@ -242,7 +265,8 @@ export async function subirImagenR2(file, slug = '', opciones = {}) {
     throw new Error(`Cloudflare R2 respondió con error (${res.status}): ${errBody || res.statusText}`);
   }
 
-  const publicUrl = `${PUBLIC_R2_URL.replace(/\/$/, '')}/${fileName}`;
+  const basePublica = creds.publicUrl || `https://${creds.bucket}.r2.dev`;
+  const publicUrl = `${basePublica}/${fileName}`;
   return {
     ok: true,
     url: publicUrl,

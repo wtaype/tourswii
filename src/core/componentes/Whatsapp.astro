@@ -1,7 +1,8 @@
 ---
 // src/core/componentes/Whatsapp.astro
 // 🟢 Flotante oficial desktop (abajo-derecha): Volver arriba + WhatsApp directo
-import { tourswii, buildWaUrl } from '@semillas/tourswii.js';
+import { buildWaUrl } from '@semillas/tourswii.js';
+import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
 import { getCoreLang, langPrincipal, type Idioma } from '@idioma';
 
 interface Props {
@@ -10,7 +11,8 @@ interface Props {
 
 const { idioma = langPrincipal } = Astro.props;
 const t = getCoreLang(idioma);
-const waUrl = buildWaUrl('', tourswii.contacto.whatsapp);
+const appLang = getAppLang(datosApp, idioma);
+const waUrl = buildWaUrl(appLang.contacto?.waMsg || '', datosApp.contacto.whatsapp);
 ---
 
 <div class="sb-floats">
@@ -19,6 +21,7 @@ const waUrl = buildWaUrl('', tourswii.contacto.whatsapp);
   </a>
   <a
     href={waUrl}
+    id="twFloatWa"
     target="_blank"
     rel="noopener noreferrer"
     class="sb-wa-float"

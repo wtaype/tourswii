@@ -2,7 +2,8 @@
 // src/core/componentes/Header.astro
 // 🧭 Header Sticky 64px: Marca, 7 Anclas, Moneda USD/S/, Dropdown 10 Idiomas, Tema, Acceso y WhatsApp
 import { configurar } from '@semillas/configurar.js';
-import { tourswii, buildWaUrl } from '@semillas/tourswii.js';
+import { buildWaUrl } from '@semillas/tourswii.js';
+import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
 import {
   IDIOMAS,
   LISTA_IDIOMAS,
@@ -20,10 +21,14 @@ interface Props {
 
 const { idioma = langPrincipal, rutaActual = '/' } = Astro.props;
 const t = getCoreLang(idioma);
+const appLang = getAppLang(datosApp, idioma);
+const { marca, tarifas, monedas, contacto, ajustes } = datosApp;
 const currentLang = IDIOMAS[idioma] || IDIOMAS[langPrincipal];
 const homeBase = buildRuta('/', idioma);
 const esHome = rutaActual === homeBase || rutaActual === `${homeBase}/`;
-const waUrl = buildWaUrl('', tourswii.contacto.whatsapp);
+const waUrl = buildWaUrl(appLang.contacto?.waMsg || '', contacto.whatsapp);
+const usarIcono = Boolean(ajustes?.usarIconoHeader ?? true);
+const tieneLogoCustom = !usarIcono && Boolean(marca.logo && marca.logo !== '/favicon.ico' && (marca.logo.startsWith('http') || marca.logo.startsWith('/')));
 
 const USER_TXT: Record<string, { cuenta: string; negocio: string; salir: string }> = {
   es: { cuenta: 'Gestionar tu cuenta', negocio: 'Gestionar Negocio', salir: 'Cerrar sesión' },
@@ -43,12 +48,16 @@ const userTxt = USER_TXT[idioma] || USER_TXT[langPrincipal];
 <header class="sb-header" id="sbHeader">
   <div class="conwii sb-header-in">
     <a href={esHome ? '#hero' : homeBase} class="sb-brand" data-astro-prefetch={esHome ? undefined : 'viewport'}>
-      <span class="sb-logo-box" aria-hidden="true">
-        <i class={tourswii.marca.icono}></i>
+      <span class="sb-logo-box" id="twHeadLogoBox" aria-hidden="true">
+        {tieneLogoCustom ? (
+          <img id="twHeadLogoImg" src={marca.logo} alt={marca.nombreHeader} width="28" height="28" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;" />
+        ) : (
+          <i id="twHeadLogoIco" class={marca.icono}></i>
+        )}
       </span>
       <div>
-        <strong>{tourswii.marca.nombre}</strong>
-        <small>{tourswii.marca.subtitulo}</small>
+        <strong id="twHeadBrand">{marca.nombreHeader}</strong>
+        <small id="twHeadSub">{marca.etiquetaHeader}</small>
       </div>
     </a>
 
@@ -65,10 +74,10 @@ const userTxt = USER_TXT[idioma] || USER_TXT[langPrincipal];
 
     <div class="sb-ctrls">
       <div class="sb-curr" role="group" aria-label="USD / PEN">
-        {tourswii.monedas.lista.map((m) => (
+        {monedas.lista.map((m: any) => (
           <button
             type="button"
-            class={`sb-curr-btn ${m.id === tourswii.monedas.defecto ? 'is-active' : ''}`}
+            class={`sb-curr-btn ${m.id === tarifas.monedaPrincipal ? 'is-active' : ''}`}
             data-curr={m.id}
           >
             {m.label}
@@ -167,7 +176,7 @@ const userTxt = USER_TXT[idioma] || USER_TXT[langPrincipal];
         </div>
       </div>
 
-      <a href={waUrl} target="_blank" rel="noopener noreferrer" class="sb-head-wa">
+      <a href={waUrl} id="twHeadWa" target="_blank" rel="noopener noreferrer" class="sb-head-wa">
         <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
         <span>{t.cta?.reservar}</span>
       </a>

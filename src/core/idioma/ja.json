@@ -1,17 +1,33 @@
 {
   "nav": {
-    "inicio": { "label": "ホーム", "sub": "Huacachina" },
-    "tours": { "label": "ツアー" },
-    "confianza": { "label": "安全保証" },
-    "que-llevar": { "label": "持ち物" },
-    "blog": { "label": "ブログ" },
-    "resenas": { "label": "口コミ" },
-    "ubicacion": { "label": "アクセス" },
-    "faq": { "label": "FAQ" }
+    "inicio": {
+      "label": "ホーム",
+      "sub": "Huacachina"
+    },
+    "tours": {
+      "label": "ツアー"
+    },
+    "confianza": {
+      "label": "安全保証"
+    },
+    "que-llevar": {
+      "label": "持ち物"
+    },
+    "blog": {
+      "label": "ブログ"
+    },
+    "resenas": {
+      "label": "口コミ"
+    },
+    "ubicacion": {
+      "label": "アクセス"
+    },
+    "faq": {
+      "label": "FAQ"
+    }
   },
   "topbar": {
-    "disponible": "本日の空き枠あり",
-    "horario": "毎日 15:00 出発（サンセットツアー）"
+    "disponible": "本日の空き枠あり"
   },
   "cta": {
     "reservar": "予約する",
@@ -25,7 +41,6 @@
     "cuenta": "マイページ / ログイン"
   },
   "acerca": {
-    "descripcion": "ワカチナ砂丘の公式ツアー催行会社：ボディボード、プロ仕様ブーツ付きサンドボード、夕日グランピング、HD写真無料。",
     "enlaces": {
       "nosotros": "私たちについて",
       "contacto": "お問い合わせ",

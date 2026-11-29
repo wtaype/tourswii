@@ -713,6 +713,209 @@ html.is-collapsed .ps-main {
   transform: translateX(-50%) translateY(0);
 }
 
+/* ─── 5. SMART DOCK REDEPLOY CLOUDFLARE ─── */
+.tw-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  width: min(355px, calc(100vw - 24px));
+  z-index: 95;
+}
+
+.tw-dock-pill {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: var(--r_pill);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  color: var(--tx1);
+  font-size: var(--fz_s2);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tw-dock-pill i {
+  color: var(--color-primary);
+}
+
+.tw-dock.is-mini {
+  width: auto;
+}
+
+.tw-dock.is-mini .tw-dock-pill {
+  display: inline-flex;
+}
+
+.tw-dock.is-mini .tw-dock-card {
+  display: none;
+}
+
+.tw-dock-card {
+  border-radius: var(--r_xl);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  display: grid;
+}
+
+.tw-dock-vivo {
+  padding: 12px 14px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(5, 150, 105, 0.06) 100%);
+  border-bottom: 1px solid rgba(16, 185, 129, 0.22);
+  display: grid;
+  gap: 6px;
+}
+
+.tw-dock-vivo-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tw-dock-vivo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fz_s1);
+  font-weight: 800;
+  color: #10b981;
+}
+
+.tw-dock-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+.tw-dock-vivo-desc {
+  font-size: var(--fz_s2);
+  color: var(--tx2);
+}
+
+.tw-dock-vivo-link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--r_m);
+  background: #10b981;
+  color: #ffffff;
+  font-size: var(--fz_s2);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.tw-dock-ctrls {
+  display: flex;
+  gap: 4px;
+}
+
+.tw-dock-ctrls button {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: var(--bg2);
+  color: var(--tx2);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.tw-dock-seo {
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.tw-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fz_s3);
+  color: var(--tx1);
+}
+
+.tw-dock-head i {
+  color: var(--color-primary);
+}
+
+.tw-dock-pct {
+  padding: 2px 8px;
+  border-radius: var(--r_pill);
+  font-size: var(--fz_s1);
+  font-weight: 800;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.tw-dock-pct.is-ok {
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+}
+
+.tw-dock-track {
+  width: 100%;
+  height: 7px;
+  border-radius: var(--r_pill);
+  background: var(--bg3);
+  overflow: hidden;
+}
+
+.tw-dock-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--gradient-btn);
+  transition: width 0.4s linear;
+}
+
+.tw-dock-desc {
+  font-size: var(--fz_s2);
+  color: var(--tx3);
+  line-height: 1.4;
+}
+
+.tw-dock-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.tw-dock-pub {
+  flex: 1;
+  height: 33px;
+  font-size: var(--fz_s2);
+}
+
+.tw-dock-pause {
+  height: 33px;
+  font-size: var(--fz_s2);
+}
+
+.tw-dock-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--fz_s1);
+  color: var(--tx3);
+}
+
+.tw-dock-cancel {
+  border: none;
+  background: transparent;
+  color: #ef4444;
+  font-size: var(--fz_s1);
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* ─── 6. RESPONSIVE (SIEMPRE AL FINAL) ─── */
 @media (max-width: 960px) {
   .ps-mobile-toggle {

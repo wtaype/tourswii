@@ -3,7 +3,7 @@
 // Controla: Tema (witema), Moneda (wimoneda), Dropdown 10 idiomas, Scroll sticky/TopFloat y wiSmart
 
 import { configurar } from '@semillas';
-import { tourswii, formatearTarifa } from '@semillas/tourswii.js';
+import { tourswii, formatearTarifa, buildWaUrl, STORAGE_KEY, EVENTO_APP_ACTUALIZADO } from '@semillas/tourswii.js';
 import { obtenerTema, aplicarTema, alternarTema, escucharTemaSistema } from '@widev/tema.js';
 import { getls } from '@widev/storage.js';
 import { wiSmart } from '@widev/wismart.js';
@@ -11,11 +11,62 @@ import { getIdioma } from '@idioma';
 
 const TEMA_DEFECTO = configurar.temaDefecto || 'luz';
 const MONEDA_KEY = configurar.storageKeys.moneda || 'wimoneda';
-const MONEDA_DEFECTO = tourswii.monedas.defecto || 'usd';
+const MONEDA_DEFECTO = tourswii.tarifas?.monedaPrincipal || 'usd';
 const ROL_PATH = { personal: '/personal', gestor: '/personal', admin: '/personal' };
 const featureScripts = import.meta.glob('../../feature/*/*.js');
 
 let toastTimer = null;
+
+function syncShellEnVivo(rawApp = null) {
+  const src = rawApp || getls(STORAGE_KEY);
+  if (!src || typeof src !== 'object') return;
+  const lang = document.documentElement?.lang || 'es';
+  const m = src.marca || {};
+  const c = src.contacto || {};
+  const l = src.idiomas?.[lang] || src.idiomas?.es || {};
+
+  if (m.nombreHeader && document.getElementById('twHeadBrand')) {
+    document.getElementById('twHeadBrand').textContent = m.nombreHeader;
+  }
+  if (m.etiquetaHeader && document.getElementById('twHeadSub')) {
+    document.getElementById('twHeadSub').textContent = m.etiquetaHeader;
+  }
+  const logoBox = document.getElementById('twHeadLogoBox');
+  if (logoBox && (m.icono || m.logo)) {
+    const usarIcono = Boolean(src.ajustes?.usarIconoHeader ?? true);
+    if (!usarIcono && m.logo && m.logo !== '/favicon.ico') {
+      const img = document.createElement('img');
+      img.id = 'twHeadLogoImg';
+      img.src = m.logo;
+      img.alt = m.nombreHeader || '';
+      img.width = 28;
+      img.height = 28;
+      img.style.cssText = 'width:100%;height:100%;object-fit:contain;border-radius:inherit;';
+      logoBox.replaceChildren(img);
+    } else if (m.icono) {
+      const ico = document.createElement('i');
+      ico.id = 'twHeadLogoIco';
+      ico.className = m.icono;
+      logoBox.replaceChildren(ico);
+    }
+  }
+  if (c.direccion && document.getElementById('twTbDir')) {
+    document.getElementById('twTbDir').textContent = c.direccion;
+  }
+  if (l.contacto?.horario && document.getElementById('twTbHora')) {
+    document.getElementById('twTbHora').textContent = l.contacto.horario;
+  }
+  if (c.whatsapp) {
+    const waHref = buildWaUrl(l.contacto?.waMsg || '', c.whatsapp);
+    ['twHeadWa', 'twFloatWa'].forEach((id) => {
+      document.getElementById(id)?.setAttribute('href', waHref);
+    });
+    document.querySelector('.sb-mobile-dock a.is-wa')?.setAttribute('href', waHref);
+  }
+  if (src.tarifas?.monedaPrincipal && !localStorage.getItem(MONEDA_KEY)) {
+    syncMonedaUI(src.tarifas.monedaPrincipal);
+  }
+}
 
 function getMoneda() {
   try {
@@ -155,6 +206,7 @@ function initPrincipal() {
   syncMonedaUI();
   syncSesionUI();
   syncScrollUI();
+  syncShellEnVivo();
   despacharModulo();
 }
 
@@ -165,6 +217,7 @@ if (typeof window !== 'undefined' && !window.__twPrincipalReady) {
 
   window.addEventListener('scroll', syncScrollUI, { passive: true });
   window.addEventListener('wi-auth-cambio', () => syncSesionUI());
+  window.addEventListener(EVENTO_APP_ACTUALIZADO, (e) => syncShellEnVivo(e?.detail || null));
 
   document.addEventListener('click', (e) => {
     const langDrop = document.getElementById('sbLangDrop');

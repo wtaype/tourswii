@@ -1,17 +1,33 @@
 {
   "nav": {
-    "inicio": { "label": "Home", "sub": "Huacachina" },
-    "tours": { "label": "Tours" },
-    "confianza": { "label": "Safety" },
-    "que-llevar": { "label": "What to Bring" },
-    "blog": { "label": "Blog" },
-    "resenas": { "label": "Reviews" },
-    "ubicacion": { "label": "Location" },
-    "faq": { "label": "FAQ" }
+    "inicio": {
+      "label": "Home",
+      "sub": "Huacachina"
+    },
+    "tours": {
+      "label": "Tours"
+    },
+    "confianza": {
+      "label": "Safety"
+    },
+    "que-llevar": {
+      "label": "What to Bring"
+    },
+    "blog": {
+      "label": "Blog"
+    },
+    "resenas": {
+      "label": "Reviews"
+    },
+    "ubicacion": {
+      "label": "Location"
+    },
+    "faq": {
+      "label": "FAQ"
+    }
   },
   "topbar": {
-    "disponible": "Spots available today",
-    "horario": "Monday to Sunday: 3:00 p.m. (Sunset Shift)"
+    "disponible": "Spots available today"
   },
   "cta": {
     "reservar": "Book Now",
@@ -25,7 +41,6 @@
     "cuenta": "My Account / Login"
   },
   "acerca": {
-    "descripcion": "Official operator in the Huacachina dunes: bodyboard, pro sandboard with boots, sunset glamping, and free HD photos.",
     "enlaces": {
       "nosotros": "About Us",
       "contacto": "Contact",

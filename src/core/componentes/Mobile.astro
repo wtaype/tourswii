@@ -2,7 +2,8 @@
 // src/core/componentes/Mobile.astro
 // 📱 Dock móvil ergonómico inferior (<= 960px, 5 botones fijos con safe-area)
 import { configurar } from '@semillas/configurar.js';
-import { tourswii, buildWaUrl } from '@semillas/tourswii.js';
+import { buildWaUrl } from '@semillas/tourswii.js';
+import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
 import { buildRuta, getCoreLang, langPrincipal, type Idioma } from '@idioma';
 
 interface Props {
@@ -12,9 +13,10 @@ interface Props {
 
 const { idioma = langPrincipal, rutaActual = '/' } = Astro.props;
 const t = getCoreLang(idioma);
+const appLang = getAppLang(datosApp, idioma);
 const homeBase = buildRuta('/', idioma);
 const esHome = rutaActual === homeBase || rutaActual === `${homeBase}/`;
-const waUrl = buildWaUrl('', tourswii.contacto.whatsapp);
+const waUrl = buildWaUrl(appLang.contacto?.waMsg || '', datosApp.contacto.whatsapp);
 
 const getLabel = (id: string) => {
   if (id === 'reservar') return t.cta?.reservar;

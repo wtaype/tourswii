@@ -134,6 +134,9 @@ function initPersonalPage() {
   closeUserDropdown();
   despacharModuloActivo();
   verificarGuardRuntime();
+  if (sessionStorage.getItem('tw_smart_dock')) {
+    import('@core/servicios/actualizar.js').then((m) => m.inicializarProgresoDeploy?.()).catch(() => {});
+  }
 }
 
 if (typeof window !== 'undefined' && !window.__twPersonalReady) {

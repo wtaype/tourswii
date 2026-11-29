@@ -1,46 +1,23 @@
 {
   "ariaHero": "Passeio oficial em Huacachina",
   "imgAlt": "Tour de Bodyboard nas dunas de Huacachina",
-  "floatTopLeft": "#1 em Huacachina · Operador Oficial",
-  "floatTopRight": "Pôr do Sol 15h",
   "opinionesLabel": "avaliações",
-  "showcaseTitle": "Tour Bodyboard nas Dunas",
-  "showcaseSub": "Fotos HD e vídeos inclusos · Fogueira & drinque",
   "tarifaDesdeLabel": "A PARTIR DE",
   "ctaReservar": "Reservar",
-  "waShowcase": "Olá Sand Board Evolution, quero reservar o Tour Bodyboard das 15h00",
   "ratingBarBold": "no Google",
   "ratingBarTail": "Operadora Oficial de Huacachina",
-  "badge": "EXPERIÊNCIA SUNSET EM HUACACHINA · ICA",
-  "h1Start": "Sua Melhor Aventura em Huacachina:",
-  "h1Highlight": "Dunas Gigantes & Pôr do Sol Dourado",
-  "lead1": "Mais de 15.000 viajantes exploraram Huacachina conosco: 6 descidas de sandboard e bodyboard em dunas de 120 metros, em buggies 4x4 com pilotos locais com mais de 10 anos de experiência.",
-  "lead2": "Saída única às 15h00 para curtir o pôr do sol dourado com boa companhia, música chill, fogueira sob as estrelas, drinques de cortesia e fotos HD entregues no mesmo dia 100% grátis.",
-  "perks": {
-    "fogata": "Fogueira Noturna & Música",
-    "coctel": "Drinques de Cortesia (+18)",
-    "fotos": "Fotos & Vídeos HD Grátis",
-    "grupo": "Boa Companhia & Pranchas Pro"
-  },
-  "tarjetas": {
-    "diaria": {
-      "tag": "TODOS OS DIAS · 15:00",
-      "titulo": "Saídas Diárias 15:00",
-      "sub": "Turno Pôr do Sol · Dunas + Sandboard",
-      "btn": "Reservar Vagas 15:00",
-      "waMsg": "Olá, quero reservar vagas para a saída das 15h00"
-    },
-    "vip": {
-      "tag": "TOUR PRIVADO · VIP",
-      "titulo": "Tour Privado VIP",
-      "sub": "Horário flexível sob medida · Buggy exclusivo",
-      "btn": "Orçar Tour Privado",
-      "waMsg": "Olá, gostaria de orçar um Tour Privado VIP em Huacachina"
-    }
-  },
   "kpis": {
-    "rating": { "valor": "4.9 / 5.0", "sub": "584+ Google" },
-    "hd": { "valor": "100% HD", "sub": "Fotos Grátis" },
-    "directo": { "valor": "0% Taxas", "sub": "Operador Direto" }
+    "rating": {
+      "valor": "4.9 / 5.0",
+      "sub": "584+ Google"
+    },
+    "hd": {
+      "valor": "100% HD",
+      "sub": "Fotos Grátis"
+    },
+    "directo": {
+      "valor": "0% Taxas",
+      "sub": "Operador Direto"
+    }
   }
 }

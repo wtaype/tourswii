@@ -1,8 +1,9 @@
 ---
 // src/feature/inicio/secciones/hero/Hero.astro
-// 🚀 Sección 01 Hero — Simetría 1:1 con 136.astro usando tourswii.hero (map{}) + idioma/*.json
+// 🚀 Sección 01 Hero — White-Label Limpio (Firebase/localStorage -> semillas/ -> "") + Hooks Fase 1 (0ms)
 import './hero.css';
-import { tourswii, formatearTarifa, buildWaUrl } from '@semillas/tourswii.js';
+import { buildWaUrl, formatearTarifa } from '@semillas/tourswii.js';
+import { datosApp, getAppLang, HERO_UI } from '@feature/personal/modulos/app/dataApp.js';
 import { getFeatureLang, langPrincipal, type Idioma } from '@idioma';
 
 interface Props {
@@ -14,104 +15,112 @@ const locales = import.meta.glob<Record<string, any>>('./idioma/*.json', {
   eager: true,
   import: 'default'
 });
-const t = getFeatureLang(locales, idioma);
+const jsonT = getFeatureLang(locales, idioma);
+const appT = getAppLang(datosApp, idioma);
+const t = {
+  ...jsonT,
+  ...appT.hero,
+  perks: { ...jsonT.perks, ...appT.hero?.perks },
+  tarjetas: {
+    diaria: { ...jsonT.tarjetas?.diaria, ...appT.hero?.tarjetas?.diaria },
+    vip: { ...jsonT.tarjetas?.vip, ...appT.hero?.tarjetas?.vip }
+  }
+};
 
-const heroCfg = tourswii.hero;
-const perks = Object.values(heroCfg.perks);
-const tarjetas = Object.values(heroCfg.tarjetas);
-const kpis = Object.values(heroCfg.kpis);
-const waShowcase = buildWaUrl(t.waShowcase || t.showcaseTitle || '');
-const precioInicial = formatearTarifa(
-  heroCfg.tarifaDesde.pen,
-  heroCfg.tarifaDesde.usd,
-  tourswii.monedas.defecto
-);
+const { marca, tarifas, portada, contacto } = datosApp;
+const perks: any[] = HERO_UI.perks;
+const tarjetas: any[] = HERO_UI.tarjetas;
+const kpis: any[] = HERO_UI.kpis;
+const waShowcase = buildWaUrl(appT.contacto?.waMsg || t.showcaseTitle || '', contacto.whatsapp);
+const precioInicial = formatearTarifa(tarifas.pen, tarifas.usd, tarifas.monedaPrincipal);
 ---
 
-<section class="sb-hero" id="hero" aria-label={t.ariaHero || tourswii.nombre}>
+<section class="sb-hero" id="hero" aria-label={t.ariaHero || marca.nombreComercial}>
   <div class="conwii sb-hero-grid">
     <!-- Columna Izquierda: Showcase Visual + Barra Rating -->
     <div class="sb-hero-visual">
       <div class="sb-showcase">
         <div class="sb-showcase-img">
           <img
-            src={heroCfg.imagen}
-            alt={t.imgAlt || tourswii.nombre}
-            width={heroCfg.width}
-            height={heroCfg.height}
+            id="heroShowcaseImg"
+            src={portada.imagen}
+            alt={t.imgAlt || marca.nombreComercial}
+            width={HERO_UI.width}
+            height={HERO_UI.height}
             fetchpriority="high"
             decoding="async"
-            style={`object-position: ${heroCfg.pos};`}
+            style={`object-position: ${HERO_UI.pos};`}
           />
           <span class="sb-float-tl">
             <i class="fa-solid fa-award" aria-hidden="true"></i>
-            <b>{t.floatTopLeft}</b>
+            <b id="heroFloatTl">{t.floatTopLeft || ''}</b>
           </span>
           <span class="sb-float-tr">
             <i class="fa-regular fa-clock" aria-hidden="true"></i>
-            <b>{t.floatTopRight}</b>
+            <b id="heroFloatTr">{t.floatTopRight || ''}</b>
           </span>
-          <div class="sb-showcase-rating">
+          <div class="sb-showcase-rating" id="heroShowcaseRating">
             <i class="fa-solid fa-star" aria-hidden="true"></i>
-            {heroCfg.rating} ({heroCfg.resenasCount} {t.opinionesLabel})
+            <span id="heroRatingTxt">{tarifas.rating} ({tarifas.reservasQ} {t.opinionesLabel || ''})</span>
           </div>
         </div>
 
         <div class="sb-showcase-foot">
           <div class="sb-sf-left">
             <span class="sb-sf-ico" aria-hidden="true">
-              <i class={tourswii.marca.icono}></i>
+              <i id="heroBrandIco" class={marca.icono}></i>
             </span>
             <div>
-              <strong>{t.showcaseTitle}</strong>
-              <small>{t.showcaseSub}</small>
+              <strong id="heroShowcaseTitle">{t.showcaseTitle || ''}</strong>
+              <small id="heroShowcaseSub">{t.showcaseSub || ''}</small>
             </div>
           </div>
 
           <div class="sb-sf-right">
             <div>
-              <small>{t.tarifaDesdeLabel}</small>
+              <small>{t.tarifaDesdeLabel || ''}</small>
               <strong
                 class="sb-hero-price"
                 id="sbShowcasePrice"
-                data-price-pen={heroCfg.tarifaDesde.pen}
-                data-price-usd={heroCfg.tarifaDesde.usd}
+                data-price-pen={tarifas.pen}
+                data-price-usd={tarifas.usd}
               >
                 {precioInicial}
               </strong>
             </div>
-            <a href={waShowcase} target="_blank" rel="noopener noreferrer" class="sb-btn-mini">
+            <a id="heroShowcaseWa" href={waShowcase} target="_blank" rel="noopener noreferrer" class="sb-btn-mini">
               <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
-              <span>{t.ctaReservar}</span>
+              <span>{t.ctaReservar || ''}</span>
             </a>
           </div>
         </div>
       </div>
 
       <div class="sb-rating-bar">
-        ★★★★★ <strong>{heroCfg.rating}★ {t.ratingBarBold} ({heroCfg.resenasCount} {t.opinionesLabel})</strong> · {t.ratingBarTail}
+        ★★★★★ <strong id="heroRatingBarBold" data-opiniones={t.opinionesLabel || ''} data-bold={t.ratingBarBold || ''}>{tarifas.rating}★ {t.ratingBarBold || ''} ({tarifas.reservasQ} {t.opinionesLabel || ''})</strong> · {t.ratingBarTail || ''}
       </div>
     </div>
 
     <!-- Columna Derecha: Propuesta de Valor + Perks + Dual Cards + KPIs -->
     <div class="sb-hero-copy">
-      <span class="sb-pill">
+      <span class="sb-pill" id="heroBadgeTag">
         <i class="fa-solid fa-fire" aria-hidden="true"></i>
-        {t.badge}
+        <span>{t.badge || ''}</span>
       </span>
 
       <h1>
-        {t.h1Start} <span class="hl">{t.h1Highlight}</span>
+        <span id="heroHeadlineStart">{t.h1Start || ''}</span>{' '}
+        <span class="hl" id="heroHeadlineHl">{t.h1Highlight || ''}</span>
       </h1>
 
-      <p class="sb-lead">{t.lead1}</p>
-      <p class="sb-lead">{t.lead2}</p>
+      <p class="sb-lead" id="heroLead1">{t.lead1 || ''}</p>
+      <p class="sb-lead" id="heroLead2">{t.lead2 || ''}</p>
 
       <ul class="sb-hero-perks">
         {perks.map((p) => (
-          <li>
+          <li data-perk-id={p.id}>
             <i class={p.icono} aria-hidden="true"></i>
-            <span>{t.perks?.[p.id] || p.id}</span>
+            <span>{t.perks?.[p.id] || ''}</span>
           </li>
         ))}
       </ul>
@@ -119,24 +128,24 @@ const precioInicial = formatearTarifa(
       <div class="sb-dual-cards">
         {tarjetas.map((card) => {
           const td = t.tarjetas?.[card.id] || {};
-          const waHref = buildWaUrl(td.waMsg || td.titulo || '');
+          const waHref = buildWaUrl(td.waMsg || td.titulo || '', contacto.whatsapp);
           return (
-            <div class={`sb-act-card is-${card.tono}`}>
+            <div class={`sb-act-card is-${card.tono}`} data-card-id={card.id}>
               <span class="sb-act-tag">
-                <i class={card.badgeIco} aria-hidden="true"></i> {td.tag}
+                <i class={card.badgeIco} aria-hidden="true"></i> <b>{td.tag || ''}</b>
               </span>
               <div class="sb-act-row">
                 <span class="sb-act-ico" aria-hidden="true">
                   <i class={card.icono}></i>
                 </span>
                 <div>
-                  <strong>{td.titulo}</strong>
-                  <small>{td.sub}</small>
+                  <strong>{td.titulo || ''}</strong>
+                  <small>{td.sub || ''}</small>
                 </div>
               </div>
               <a href={waHref} target="_blank" rel="noopener noreferrer" class={card.btnCls}>
                 <i class={card.btnIco} aria-hidden="true"></i>
-                <span>{td.btn}</span>
+                <span>{td.btn || ''}</span>
               </a>
             </div>
           );
@@ -151,7 +160,7 @@ const precioInicial = formatearTarifa(
               <i class={kpi.icono} aria-hidden="true"></i>
               <div>
                 <strong>{kd.valor || kpi.valor}</strong>
-                <small>{kd.sub}</small>
+                <small>{kd.sub || ''}</small>
               </div>
             </div>
           );

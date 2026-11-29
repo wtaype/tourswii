@@ -3,7 +3,7 @@
 // 🌐 Layout Maestro Base (0 CSS externos, 2 JS externos, 10 hreflang SEO, Schema.org, Anti-FOUC)
 import { ClientRouter } from 'astro:transitions';
 import { configurar } from '@semillas';
-import { tourswii } from '@semillas/tourswii.js';
+import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
 import Topbar from '@componentes/Topbar.astro';
 import Header from '@componentes/Header.astro';
 import Mobile from '@componentes/Mobile.astro';
@@ -30,17 +30,26 @@ interface Props {
 }
 
 const idiomaActivo: Idioma = Astro.props.idioma || getIdioma(Astro.url.pathname);
+const appLang = getAppLang(datosApp, idiomaActivo);
+const { marca, tarifas, portada, contacto, redes } = datosApp;
+const nombreSitio = marca.nombreComercial || '';
+const sloganSitio = appLang.marca?.slogan || '';
 const {
-  titulo = `${configurar.app} — ${configurar.slogan}`,
-  descripcion = `${tourswii.nombre} (${tourswii.subtitulo}) — ${configurar.slogan}`,
+  titulo = appLang.seo?.titulo || (nombreSitio && sloganSitio ? `${nombreSitio} — ${sloganSitio}` : nombreSitio),
+  descripcion = appLang.seo?.descripcion || '',
   ruta = Astro.url.pathname || '/',
   feature = 'inicio'
 } = Astro.props;
 
-const siteUrl = tourswii.linkweb;
+const siteUrl = marca.linkweb || configurar.linkweb;
 const canonicalUrl = new URL(ruta, siteUrl).href;
 const ogLocale = IDIOMAS[idiomaActivo]?.ogLocale || 'es_PE';
-const heroImgAbs = new URL(tourswii.hero.imagen, siteUrl).href;
+const imgRuta = portada.imagen || '/favicon.ico';
+const heroImgAbs = new URL(imgRuta, siteUrl).href;
+const keywordsMeta = appLang.seo?.keywords || '';
+const sameAs = (redes || [])
+  .filter((r: any) => r.visible !== false && typeof r.url === 'string' && r.url.startsWith('http'))
+  .map((r: any) => r.url);
 const hreflangs = LISTA_IDIOMAS.map((l) => ({
   code: l.code,
   href: new URL(resolverRutaIdioma(ruta, l.code), siteUrl).href
@@ -53,27 +62,28 @@ const schemaLd = JSON.stringify({
       '@type': 'WebSite',
       '@id': `${siteUrl}#website`,
       url: siteUrl,
-      name: tourswii.nombre,
+      name: nombreSitio,
       description: descripcion,
       inLanguage: idiomaActivo
     },
     {
       '@type': 'TravelAgency',
       '@id': `${siteUrl}#organization`,
-      name: tourswii.nombre,
+      name: nombreSitio,
       url: siteUrl,
       image: heroImgAbs,
-      telephone: `+${tourswii.contacto.whatsapp}`,
+      telephone: contacto.whatsapp ? `+${contacto.whatsapp}` : '',
+      sameAs,
       address: {
         '@type': 'PostalAddress',
-        streetAddress: tourswii.contacto.direccion,
+        streetAddress: contacto.direccion,
         addressLocality: 'Ica',
         addressCountry: 'PE'
       },
       aggregateRating: {
         '@type': 'AggregateRating',
-        ratingValue: tourswii.hero.rating,
-        reviewCount: tourswii.hero.resenasCount
+        ratingValue: tarifas.rating,
+        reviewCount: tarifas.reservasQ
       }
     }
   ]
@@ -81,7 +91,7 @@ const schemaLd = JSON.stringify({
 
 const globalCss = `${witemaCss}\n${fontsCss}\n${faCss}\n${appCss}`;
 const { temaDefecto, storageKeys } = configurar;
-const monedaDefecto = tourswii.monedas.defecto;
+const monedaDefecto = tarifas.monedaPrincipal || 'usd';
 const bootScript = `(()=>{try{var d=document.documentElement,s=matchMedia('(prefers-color-scheme:dark)').matches?'noche':'${temaDefecto}',t=localStorage.getItem('${storageKeys.tema}')||s,c=localStorage.getItem('${storageKeys.moneda}')||'${monedaDefecto}';d.dataset.theme=t;d.classList.toggle('noche',t==='noche');d.dataset.currency=c;}catch{}})();`;
 ---
 
@@ -92,7 +102,8 @@ const bootScript = `(()=>{try{var d=document.documentElement,s=matchMedia('(pref
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{titulo}</title>
     <meta name="description" content={descripcion} />
-    <link rel="icon" type="image/x-icon" href={tourswii.marca.favicon} />
+    {keywordsMeta && <meta name="keywords" content={keywordsMeta} />}
+    <link rel="icon" type="image/x-icon" href={marca.favicon || '/favicon.ico'} />
     <link rel="canonical" href={canonicalUrl} />
     {hreflangs.map((h) => <link rel="alternate" hreflang={h.code} href={h.href} />)}
     <link rel="alternate" hreflang="x-default" href={hreflangs[0]?.href || canonicalUrl} />

@@ -1,46 +1,23 @@
 {
   "ariaHero": "Excursion officielle à Huacachina",
   "imgAlt": "Tour de bodyboard dans les dunes de Huacachina",
-  "floatTopLeft": "#1 à Huacachina · Opérateur Officiel",
-  "floatTopRight": "Coucher de soleil 15h",
   "opinionesLabel": "avis",
-  "showcaseTitle": "Tour Bodyboard dans les Dunes",
-  "showcaseSub": "Photos HD et vidéos incluses · Feu de camp & cocktail",
   "tarifaDesdeLabel": "À PARTIR DE",
   "ctaReservar": "Réserver",
-  "waShowcase": "Bonjour Sand Board Evolution, je souhaite réserver le Tour Bodyboard de 15h00",
   "ratingBarBold": "sur Google",
   "ratingBarTail": "Opérateur Officiel de Huacachina",
-  "badge": "EXPÉRIENCE SUNSET À HUACACHINA · ICA",
-  "h1Start": "Votre Meilleure Aventure à Huacachina :",
-  "h1Highlight": "Dunes Géantes & Coucher de Soleil Doré",
-  "lead1": "Plus de 15 000 voyageurs ont exploré Huacachina avec nous : 6 descentes en sandboard et bodyboard sur des dunes de 120 mètres, en buggy 4x4 avec des pilotes locaux comptant plus de 10 ans d'expérience.",
-  "lead2": "Départ unique à 15h00 pour profiter du coucher de soleil doré en bonne compagnie, musique chill, feu de camp sous les étoiles, cocktails offerts et photos HD le jour même 100 % gratuites.",
-  "perks": {
-    "fogata": "Feu de Camp & Musique",
-    "coctel": "Cocktails Offerts (+18)",
-    "fotos": "Photos & Vidéos HD Gratuites",
-    "grupo": "Bonne Ambiance & Planches Pro"
-  },
-  "tarjetas": {
-    "diaria": {
-      "tag": "TOUS LES JOURS · 15h00",
-      "titulo": "Départs Quotidiens 15h00",
-      "sub": "Créneau Coucher du Soleil · Dunes + Sandboard",
-      "btn": "Réserver 15h00",
-      "waMsg": "Bonjour, je veux réserver des places pour le départ de 15h00"
-    },
-    "vip": {
-      "tag": "CIRCUIT PRIVÉ · VIP",
-      "titulo": "Circuit Privé VIP",
-      "sub": "Horaire flexible sur mesure · Buggy exclusif",
-      "btn": "Devis Circuit Privé",
-      "waMsg": "Bonjour, je souhaite un devis pour un Circuit Privé VIP à Huacachina"
-    }
-  },
   "kpis": {
-    "rating": { "valor": "4.9 / 5.0", "sub": "584+ Google" },
-    "hd": { "valor": "100% HD", "sub": "Photos Gratuites" },
-    "directo": { "valor": "0 % Frais", "sub": "Opérateur Direct" }
+    "rating": {
+      "valor": "4.9 / 5.0",
+      "sub": "584+ Google"
+    },
+    "hd": {
+      "valor": "100% HD",
+      "sub": "Photos Gratuites"
+    },
+    "directo": {
+      "valor": "0 % Frais",
+      "sub": "Opérateur Direct"
+    }
   }
 }

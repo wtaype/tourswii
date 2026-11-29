@@ -1,17 +1,33 @@
 {
   "nav": {
-    "inicio": { "label": "Home", "sub": "Huacachina" },
-    "tours": { "label": "Tours" },
-    "confianza": { "label": "Veiligheid" },
-    "que-llevar": { "label": "Meenemen" },
-    "blog": { "label": "Blog" },
-    "resenas": { "label": "Reviews" },
-    "ubicacion": { "label": "Locatie" },
-    "faq": { "label": "FAQ" }
+    "inicio": {
+      "label": "Home",
+      "sub": "Huacachina"
+    },
+    "tours": {
+      "label": "Tours"
+    },
+    "confianza": {
+      "label": "Veiligheid"
+    },
+    "que-llevar": {
+      "label": "Meenemen"
+    },
+    "blog": {
+      "label": "Blog"
+    },
+    "resenas": {
+      "label": "Reviews"
+    },
+    "ubicacion": {
+      "label": "Locatie"
+    },
+    "faq": {
+      "label": "FAQ"
+    }
   },
   "topbar": {
-    "disponible": "Vandaag plekken vrij",
-    "horario": "Maandag t/m zondag: 15:00 uur (Sunset)"
+    "disponible": "Vandaag plekken vrij"
   },
   "cta": {
     "reservar": "Boeken",
@@ -25,7 +41,6 @@
     "cuenta": "Mijn account / Login"
   },
   "acerca": {
-    "descripcion": "Officiële aanbieder in de duinen van Huacachina: bodyboard, pro sandboard met schoenen, sunset glamping en gratis HD-foto's.",
     "enlaces": {
       "nosotros": "Over ons",
       "contacto": "Contact",

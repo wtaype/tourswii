@@ -26,23 +26,27 @@ export async function consultarGemini(arg) {
   }
 
   const options = typeof arg === 'string' ? { prompt: arg } : (arg || {});
-  const { prompt = '', systemInstruction = '', responseMimeType = 'text/plain' } = options;
+  const {
+    prompt = '',
+    systemInstruction = '',
+    responseMimeType = 'text/plain',
+    responseSchema = null
+  } = options;
 
   const textoPrompt = String(prompt || '').trim();
   if (!textoPrompt) {
     throw new Error('El prompt enviado a Gemini no puede estar vacío');
   }
 
+  const generationConfig = {
+    temperature: 0.2,
+    responseMimeType
+  };
+  if (responseSchema) generationConfig.responseSchema = responseSchema;
+
   const payload = {
-    contents: [
-      {
-        parts: [{ text: textoPrompt }]
-      }
-    ],
-    generationConfig: {
-      temperature: 0.2,
-      responseMimeType: responseMimeType
-    }
+    contents: [{ parts: [{ text: textoPrompt }] }],
+    generationConfig
   };
 
   if (systemInstruction && String(systemInstruction).trim()) {
@@ -94,12 +98,13 @@ export async function consultarGemini(arg) {
  */
 export async function consultarJsonGemini(arg) {
   const options = typeof arg === 'string' ? { prompt: arg } : (arg || {});
-  const { prompt = '', systemInstruction = '' } = options;
+  const { prompt = '', systemInstruction = '', responseSchema = null } = options;
 
   const rawJsonText = await consultarGemini({
     prompt,
     systemInstruction,
-    responseMimeType: 'application/json'
+    responseMimeType: 'application/json',
+    responseSchema
   });
 
   try {
@@ -121,6 +126,6 @@ export async function consultarJsonGemini(arg) {
 export async function traducirJson(datos = {}, idiomaDestino = 'en', contexto = '') {
   return consultarJsonGemini({
     prompt: `Traduce los siguientes valores al idioma "${idiomaDestino}". Mantén estrictamente los nombres de las claves JSON originales (no traduzcas las claves, solo traduce sus valores de texto) y conserva intacto el formato Markdown si contiene encabezados (##, ###), citas o listas:\n\n${JSON.stringify(datos, null, 2)}`,
-    systemInstruction: `Eres un traductor técnico y especialista SEO de Seowii Studio. ${contexto} Responde EXCLUSIVAMENTE con el objeto JSON traducido conservando exactamente las mismas claves JSON originales.`
+    systemInstruction: `Eres un traductor turístico y especialista SEO. ${contexto} Responde EXCLUSIVAMENTE con el objeto JSON traducido conservando exactamente las mismas claves JSON originales.`
   });
 }
