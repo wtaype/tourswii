@@ -38,6 +38,7 @@ export const IDIOMAS_DISPONIBLES = LISTA_IDIOMAS;
 
 const STORAGE_TS_TOURS = `${STORAGE_KEY_TOURS}_ts`;
 const STORAGE_TS_AJUSTES = `${STORAGE_KEY_TOURS_AJUSTES}_ts`;
+const STORAGE_DEL_SEEDS = `${STORAGE_KEY_TOURS}_del_seeds`;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
 export const SLUG_MIN_LEN = 7;
@@ -241,10 +242,11 @@ export function getTourLang(tour, lang = 'es', conFallback = true) {
   return norm.idiomas?.es || actual || {};
 }
 
+/** @param {{ tour?: any; ajustes?: any; appContacto?: any; lang?: string; moneda?: string; pax?: number; fecha?: string; horario?: string; detalle?: boolean }} [opts] */
 export function construirUrlWhatsAppTour({
-  tour,
-  ajustes,
-  appContacto,
+  tour = undefined,
+  ajustes = undefined,
+  appContacto = undefined,
   lang = 'es',
   moneda = 'usd',
   pax = 1,
@@ -313,6 +315,23 @@ export function obtenerToursLocal() {
     if (Array.isArray(cached) && cached.length) return ordenarTours(cached.map(normalizarTour));
   } catch {}
   return datosTours;
+}
+
+export function combinarSemillasEnAdmin(lista = []) {
+  const base = Array.isArray(lista) ? [...lista] : [];
+  if (typeof localStorage === 'undefined') return ordenarTours(base);
+  let ocultas = new Set();
+  try {
+    const raw = getls(STORAGE_DEL_SEEDS);
+    if (Array.isArray(raw)) ocultas = new Set(raw);
+  } catch {}
+  const presentes = new Set(base.map((t) => t.docId || t.id));
+  for (const s of TOURS_SEMILLA) {
+    if (!presentes.has(s.docId) && !presentes.has(s.id) && !ocultas.has(s.docId)) {
+      base.push(normalizarTour(s));
+    }
+  }
+  return ordenarTours(base);
 }
 
 export function obtenerAjustesToursLocal() {
@@ -416,6 +435,13 @@ export async function guardarTourCentral(tourRaw = {}, opciones = {}) {
 export async function eliminarTourCentral(docId) {
   const actuales = obtenerToursLocal();
   const filtrados = actuales.filter((t) => t.docId !== docId && t.id !== docId);
+  if (typeof localStorage !== 'undefined' && TOURS_SEMILLA.some((s) => s.docId === docId || s.id === docId)) {
+    try {
+      const prev = getls(STORAGE_DEL_SEEDS);
+      const next = Array.from(new Set([...(Array.isArray(prev) ? prev : []), docId]));
+      savels(STORAGE_DEL_SEEDS, next, null);
+    } catch {}
+  }
   const res = await eliminarCentral({
     modulo: 'productos',
     coleccion: COLECCION_TOURS,
@@ -426,7 +452,7 @@ export async function eliminarTourCentral(docId) {
     redeploy: true,
     mensajeExito: 'Tour eliminado de tu catálogo.'
   });
-  return { ...res, tours: filtrados };
+  return { ...res, tours: combinarSemillasEnAdmin(filtrados) };
 }
 
 export async function guardarAjustesToursCentral(ajustesRaw = {}) {

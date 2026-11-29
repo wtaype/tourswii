@@ -8,6 +8,7 @@ import { wicopy } from '@widev/copy.js';
 import { wiTip } from '@widev/witip.js';
 import {
   obtenerToursLocal,
+  combinarSemillasEnAdmin,
   obtenerAjustesToursLocal,
   sincronizarToursFirestore,
   guardarTourCentral,
@@ -44,7 +45,7 @@ export function inicializarProductos() {
   const ctrl = new AbortController();
   window.__twPrCtrl = ctrl;
 
-  let tours = obtenerToursLocal();
+  let tours = combinarSemillasEnAdmin(obtenerToursLocal());
   let ajustes = obtenerAjustesToursLocal();
   const appData = obtenerSnapshotApp();
 
@@ -247,7 +248,7 @@ export function inicializarProductos() {
   // ── Modal Amplio ──
   inicializarModalTour({
     onSaved: (res) => {
-      if (Array.isArray(res?.tours)) tours = res.tours;
+      if (Array.isArray(res?.tours)) tours = combinarSemillasEnAdmin(res.tours);
       renderGrid();
       renderPreviewWa();
     }
@@ -312,7 +313,7 @@ export function inicializarProductos() {
         const res = await guardarTourCentral({ ...tour, pin: !tour.pin }, {
           mensajeExito: !tour.pin ? 'Tour fijado arriba en portada.' : 'Pin retirado.'
         });
-        if (res?.ok) { tours = res.tours; renderGrid(); }
+        if (res?.ok) { tours = combinarSemillasEnAdmin(res.tours); renderGrid(); }
         return;
       }
       if (act === 'del') {
@@ -325,7 +326,7 @@ export function inicializarProductos() {
         });
         if (!ok) return;
         const res = await eliminarTourCentral(tour.docId);
-        if (res?.ok) { tours = res.tours; renderGrid(); }
+        if (res?.ok) { tours = combinarSemillasEnAdmin(res.tours); renderGrid(); }
         return;
       }
     }
@@ -342,7 +343,7 @@ export function inicializarProductos() {
       const res = await guardarTourCentral({ ...tour, activo: tgt.checked }, {
         mensajeExito: tgt.checked ? 'Tour visible en la web pública.' : 'Tour ocultado del catálogo público.'
       });
-      if (res?.ok) { tours = res.tours; renderGrid(); }
+      if (res?.ok) { tours = combinarSemillasEnAdmin(res.tours); renderGrid(); }
     }
   });
 
@@ -371,7 +372,7 @@ export function inicializarProductos() {
     wiSpin(btn, true, 'Sincronizando...');
     try {
       const res = await sincronizarToursFirestore(true);
-      tours = res.tours;
+      tours = combinarSemillasEnAdmin(res.tours);
       ajustes = res.ajustes;
       renderGrid();
       llenarAjustesBaseEnDOM();
@@ -449,7 +450,7 @@ export function inicializarProductos() {
   sincronizarToursFirestore(false)
     .then((res) => {
       if (ajDirty) return;
-      tours = res.tours;
+      tours = combinarSemillasEnAdmin(res.tours);
       ajustes = res.ajustes;
       renderGrid();
       llenarAjustesBaseEnDOM();

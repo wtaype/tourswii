@@ -24,6 +24,9 @@ import appCss from '@wicss/app.css?inline';
 interface Props {
   titulo?: string;
   descripcion?: string;
+  keywords?: string;
+  imagen?: string;
+  schemaExtra?: Record<string, any> | null;
   idioma?: Idioma;
   ruta?: string;
   feature?: string;
@@ -37,6 +40,9 @@ const sloganSitio = appLang.marca?.slogan || '';
 const {
   titulo = appLang.seo?.titulo || (nombreSitio && sloganSitio ? `${nombreSitio} — ${sloganSitio}` : nombreSitio),
   descripcion = appLang.seo?.descripcion || '',
+  keywords = '',
+  imagen = '',
+  schemaExtra = null,
   ruta = Astro.url.pathname || '/',
   feature = 'inicio'
 } = Astro.props;
@@ -44,9 +50,9 @@ const {
 const siteUrl = marca.linkweb || configurar.linkweb;
 const canonicalUrl = new URL(ruta, siteUrl).href;
 const ogLocale = IDIOMAS[idiomaActivo]?.ogLocale || 'es_PE';
-const imgRuta = portada.imagen || '/favicon.ico';
+const imgRuta = imagen || portada.imagen || '/favicon.ico';
 const heroImgAbs = new URL(imgRuta, siteUrl).href;
-const keywordsMeta = appLang.seo?.keywords || '';
+const keywordsMeta = keywords || appLang.seo?.keywords || '';
 const sameAs = (redes || [])
   .filter((r: any) => r.visible !== false && typeof r.url === 'string' && r.url.startsWith('http'))
   .map((r: any) => r.url);
@@ -55,38 +61,41 @@ const hreflangs = LISTA_IDIOMAS.map((l) => ({
   href: new URL(resolverRutaIdioma(ruta, l.code), siteUrl).href
 }));
 
+const graphLd: Record<string, any>[] = [
+  {
+    '@type': 'WebSite',
+    '@id': `${siteUrl}#website`,
+    url: siteUrl,
+    name: nombreSitio,
+    description: descripcion,
+    inLanguage: idiomaActivo
+  },
+  {
+    '@type': 'TravelAgency',
+    '@id': `${siteUrl}#organization`,
+    name: nombreSitio,
+    url: siteUrl,
+    image: heroImgAbs,
+    telephone: contacto.whatsapp ? `+${contacto.whatsapp}` : '',
+    sameAs,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: contacto.direccion,
+      addressLocality: 'Ica',
+      addressCountry: 'PE'
+    },
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: tarifas.rating,
+      reviewCount: tarifas.reservasQ
+    }
+  }
+];
+if (schemaExtra) graphLd.push(schemaExtra);
+
 const schemaLd = JSON.stringify({
   '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebSite',
-      '@id': `${siteUrl}#website`,
-      url: siteUrl,
-      name: nombreSitio,
-      description: descripcion,
-      inLanguage: idiomaActivo
-    },
-    {
-      '@type': 'TravelAgency',
-      '@id': `${siteUrl}#organization`,
-      name: nombreSitio,
-      url: siteUrl,
-      image: heroImgAbs,
-      telephone: contacto.whatsapp ? `+${contacto.whatsapp}` : '',
-      sameAs,
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: contacto.direccion,
-        addressLocality: 'Ica',
-        addressCountry: 'PE'
-      },
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: tarifas.rating,
-        reviewCount: tarifas.reservasQ
-      }
-    }
-  ]
+  '@graph': graphLd
 });
 
 const globalCss = `${witemaCss}\n${fontsCss}\n${faCss}\n${appCss}`;

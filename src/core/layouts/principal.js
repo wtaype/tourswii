@@ -193,7 +193,14 @@ function despacharModulo() {
     return;
   }
 
-  wiSmart({ js: [() => featureScripts[ruta]()] });
+  if (mod === 'tours') {
+    featureScripts[ruta]()
+      .then((m) => m.initTours?.())
+      .catch(console.error);
+    return;
+  }
+
+  wiSmart({ js: [() => featureScripts[ruta]().then((m) => m.initInicio?.())] });
 }
 
 function syncScrollUI() {

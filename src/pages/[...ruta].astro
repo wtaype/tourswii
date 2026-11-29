@@ -1,12 +1,14 @@
 ---
 // src/pages/[...ruta].astro
-// ⭐ Enrutador único multilingüe — Genera las 10 versiones de idioma + páginas legales
+// ⭐ Enrutador único multilingüe — Genera las 10 versiones de idioma, páginas legales y landings de Tours (/{slug})
 import Principal from '@layouts/Principal.astro';
 import InicioPage from '@feature/inicio/inicioPage.astro';
 import AcercasPage from '@acercas/AcercasPage.astro';
 import AuthPage from '@feature/auth/AuthPage.astro';
+import TourPage from '@feature/tours/tourPage.astro';
 import { configurar } from '@semillas/configurar.js';
 import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+import { datosTours, getTourLang } from '@feature/personal/modulos/productos/dataProductos.js';
 import { LISTA_IDIOMAS, buildRuta, getCoreLang, type Idioma } from '@idioma';
 
 export function getStaticPaths() {
@@ -16,31 +18,94 @@ export function getStaticPaths() {
     ...configurar.enlacesAcerca.map(({ id, href }) => ({ id, href }))
   ];
 
-  return modulos.flatMap(({ id, href }) =>
+  const rutasBase = modulos.flatMap(({ id, href }) =>
     LISTA_IDIOMAS.map(({ code }) => ({
       params: { ruta: buildRuta(href, code).replace(/^\//, '') || undefined },
-      props: { idioma: code as Idioma, modulo: id }
+      props: { idioma: code as Idioma, modulo: id, tour: null }
     }))
   );
+
+  const toursActivos = (datosTours || []).filter((t: any) => t?.activo !== false && t?.slug);
+  const rutasTours = toursActivos.flatMap((tour: any) =>
+    LISTA_IDIOMAS.map(({ code }) => ({
+      params: { ruta: buildRuta(`/${tour.slug}`, code).replace(/^\//, '') || undefined },
+      props: { idioma: code as Idioma, modulo: 'tour', tour }
+    }))
+  );
+
+  return [...rutasBase, ...rutasTours];
 }
 
-const { idioma, modulo } = Astro.props;
+const { idioma, modulo, tour } = Astro.props;
 const t = getCoreLang(idioma);
-const label = modulo === 'login' ? (t.util?.cuenta || 'Login') : (t.nav?.[modulo]?.label || t.acerca?.enlaces?.[modulo] || modulo);
 const esInicio = modulo === 'inicio';
-const nombreNegocio = datosApp.marca.nombreComercial || '';
-const titulo = esInicio ? undefined : (nombreNegocio ? `${nombreNegocio} — ${label}` : label);
-const rutaActual = Astro.url.pathname || buildRuta('/', idioma);
 const esLogin = modulo === 'login';
-const scriptModulo = esInicio ? 'inicio' : esLogin ? 'auth' : 'acercas';
+const esTour = modulo === 'tour' && Boolean(tour);
+const scriptModulo = esInicio ? 'inicio' : esLogin ? 'auth' : esTour ? 'tours' : 'acercas';
+
+const nombreNegocio = datosApp.marca.nombreComercial || '';
+const siteUrl = datosApp.marca.linkweb || configurar.linkweb;
+const rutaActual = Astro.url.pathname || buildRuta('/', idioma);
+
+let titulo: string | undefined;
+let descripcion: string | undefined;
+let keywords: string | undefined;
+let imagen: string | undefined;
+let schemaExtra: Record<string, any> | null = null;
+
+if (esTour && tour) {
+  const tl = getTourLang(tour, idioma, true);
+  const det = tl.detalle || {};
+  titulo = det.seo?.titulo || tl.titulo || tour.slug;
+  descripcion = det.seo?.descripcion || tl.resumen || '';
+  keywords = det.seo?.keywords || '';
+  imagen = tour.imagen || '';
+  schemaExtra = {
+    '@type': 'TouristTrip',
+    '@id': `${new URL(rutaActual, siteUrl).href}#trip`,
+    name: det.tituloLargo || tl.titulo || tour.slug,
+    description: descripcion,
+    image: new URL(imagen || datosApp.portada?.imagen || '/favicon.ico', siteUrl).href,
+    touristType: 'Adventure travelers',
+    provider: { '@id': `${siteUrl}#organization` },
+    offers: {
+      '@type': 'Offer',
+      price: Number(tour.precios?.usd || 0),
+      priceCurrency: 'USD',
+      availability: 'https://schema.org/InStock',
+      url: new URL(rutaActual, siteUrl).href
+    },
+    ...(Number(tour.rating) > 0 && Number(tour.reservasQ) > 0 ? {
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: Number(tour.rating),
+        reviewCount: Number(tour.reservasQ)
+      }
+    } : {})
+  };
+} else if (!esInicio) {
+  const label = esLogin ? (t.util?.cuenta || 'Login') : (t.nav?.[modulo]?.label || t.acerca?.enlaces?.[modulo] || modulo);
+  titulo = nombreNegocio ? `${nombreNegocio} — ${label}` : label;
+}
 ---
 
-<Principal idioma={idioma} titulo={titulo} ruta={rutaActual} feature={scriptModulo}>
+<Principal
+  idioma={idioma}
+  titulo={titulo}
+  descripcion={descripcion}
+  keywords={keywords}
+  imagen={imagen}
+  schemaExtra={schemaExtra}
+  ruta={rutaActual}
+  feature={scriptModulo}
+>
   <div id="twModuloRoot" data-modulo={scriptModulo} style="display:contents">
     {esInicio ? (
       <InicioPage idioma={idioma} />
     ) : esLogin ? (
       <AuthPage idioma={idioma} />
+    ) : esTour && tour ? (
+      <TourPage idioma={idioma} tour={tour} />
     ) : (
       <AcercasPage idioma={idioma} seccion={modulo as any} />
     )}

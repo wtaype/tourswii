@@ -1,0 +1,189 @@
+---
+// src/feature/inicio/secciones/tours/Tours.astro
+// 🏜️ Sección 02 Catálogo de Tours — Diseño Tarjetas Img1 + Confianza Directa test.md + Tema Luz/Noche
+import './tours.css';
+import { formatearTarifa } from '@semillas/tourswii.js';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+import {
+  datosTours,
+  datosAjustesTours,
+  ordenarTours,
+  getTourLang,
+  construirUrlWhatsAppTour
+} from '@feature/personal/modulos/productos/dataProductos.js';
+import { getFeatureLang, langPrincipal, buildRuta, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+const locales = import.meta.glob<Record<string, any>>('./idioma/*.json', {
+  eager: true,
+  import: 'default'
+});
+const t = getFeatureLang(locales, idioma);
+
+const aj: any = datosAjustesTours;
+const ajLang: any = aj.idiomas?.[idioma] || aj.idiomas?.es || {};
+const appContacto = datosApp.contacto;
+const monedaDef = datosApp.tarifas?.monedaPrincipal || 'usd';
+const toursActivos = ordenarTours((datosTours || []).filter((tour: any) => tour?.activo !== false));
+const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias : [];
+---
+
+<section class="sb-tours" id="tours" aria-label={t.ariaSection || 'Tours'}>
+  <div class="conwii">
+    <header class="sb-tours-head">
+      <span class="sb-pill">
+        <i class="fa-solid fa-compass" aria-hidden="true"></i>
+        <span>{t.badge}</span>
+      </span>
+
+      <h2>
+        {t.titleStart} <span class="hl">{t.titleHighlight}</span>
+      </h2>
+
+      <p class="sb-tours-sub">{t.sub}</p>
+
+      {garantias.length > 0 && (
+        <ul class="sb-tours-trust" id="twToursGarantias">
+          {garantias.map((g: string) => (
+            <li>
+              <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+              <span>{g}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </header>
+
+    <div
+      class="sb-tours-grid"
+      id="twToursGrid"
+      data-lbl-reviews={t.ratingLabel || 'reseñas'}
+      data-lbl-incluye={t.incluyeLabel || 'TU TOUR INCLUYE:'}
+      data-lbl-tarifa={t.tarifaLabel || 'TARIFA DESDE'}
+      data-lbl-ver={ajLang.btnVerMas || t.verMas || 'Ver más'}
+      data-lbl-res={ajLang.btnReservar || t.reservar || 'Reservar'}
+      data-lbl-more={t.masBeneficios || '+{n} más en Ver más'}
+    >
+      {toursActivos.map((tour: any) => {
+        const tl = getTourLang(tour, idioma, true);
+        const urlDetalle = buildRuta(`/${tour.slug}`, idioma);
+        const waHref = construirUrlWhatsAppTour({
+          tour,
+          ajustes: aj,
+          appContacto,
+          lang: idioma,
+          moneda: monedaDef,
+          detalle: false
+        });
+        const precioTxt = formatearTarifa(tour.precios?.pen || 0, tour.precios?.usd || 0, monedaDef, 1);
+        const listaIncluye: string[] = Array.isArray(tl.incluye) ? tl.incluye : [];
+        const visibles = listaIncluye.slice(0, 5);
+        const restantes = Math.max(0, listaIncluye.length - visibles.length);
+        const chipIzq = tl.badgeIzq || tour.duracion || '';
+        const chipDer = tl.badgeDer || '';
+        const imgSrc = tour.imagen || '/repowii/01_portada_bodyboarding.webp';
+
+        return (
+          <article class="sb-tour-card" data-doc-id={tour.docId} data-slug={tour.slug}>
+            <a href={urlDetalle} class="sb-tc-media" aria-label={tl.titulo || tour.slug}>
+              <img src={imgSrc} alt={tl.titulo || tour.slug} width="480" height="300" loading="lazy" decoding="async" />
+              {tl.tag && <span class="sb-tc-tag">{tl.tag}</span>}
+              {Number(tour.rating) > 0 && (
+                <span class="sb-tc-rating">
+                  <i class="fa-solid fa-star" aria-hidden="true"></i>
+                  <span>{Number(tour.rating).toFixed(1)}</span>
+                </span>
+              )}
+              {chipIzq && (
+                <span class="sb-tc-chip is-left">
+                  <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                  <span>{chipIzq}</span>
+                </span>
+              )}
+              {chipDer && (
+                <span class="sb-tc-chip is-right">
+                  <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                  <span>{chipDer}</span>
+                </span>
+              )}
+            </a>
+
+            <div class="sb-tc-body">
+              <div class="sb-tc-meta">
+                {tour.duracion && (
+                  <span class="sb-tc-meta-pill">
+                    <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                    <span>{tour.duracion}</span>
+                  </span>
+                )}
+                {Number(tour.reservasQ) > 0 && (
+                  <span class="sb-tc-meta-rev">
+                    <i class="fa-solid fa-star" aria-hidden="true"></i>
+                    <b>{Number(tour.rating || 5).toFixed(1)}</b> ({tour.reservasQ} {t.ratingLabel})
+                  </span>
+                )}
+              </div>
+
+              <h3 class="sb-tc-title">
+                <a href={urlDetalle}>{tl.titulo}</a>
+              </h3>
+
+              {tl.resumen && <p class="sb-tc-resumen">{tl.resumen}</p>}
+
+              {visibles.length > 0 && (
+                <div class="sb-tc-inc-wrap">
+                  <span class="sb-tc-inc-lbl">{t.incluyeLabel}</span>
+                  <ul class="sb-tc-inc">
+                    {visibles.map((item: string) => (
+                      <li>
+                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {restantes > 0 && (
+                    <a href={urlDetalle} class="sb-tc-more-inc">
+                      {(t.masBeneficios || '+{n} beneficios más').replace('{n}', String(restantes))}
+                    </a>
+                  )}
+                </div>
+              )}
+
+              <footer class="sb-tc-foot">
+                <div class="sb-tc-price-box">
+                  <small>{t.tarifaLabel}</small>
+                  <strong
+                    class="sb-tc-price"
+                    data-price-pen={tour.precios?.pen || 0}
+                    data-price-usd={tour.precios?.usd || 0}
+                  >
+                    {precioTxt}
+                  </strong>
+                </div>
+
+                <div class="sb-tc-actions">
+                  {aj.mostrarVerMas !== false && (
+                    <a href={urlDetalle} class="sb-btn-vermas" data-tc-ver>
+                      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                      <span>{ajLang.btnVerMas || t.verMas}</span>
+                    </a>
+                  )}
+                  {aj.mostrarReservaRapida !== false && (
+                    <a href={waHref} target="_blank" rel="noopener noreferrer" class="sb-btn-wa" data-tc-wa>
+                      <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+                      <span>{ajLang.btnReservar || t.reservar}</span>
+                    </a>
+                  )}
+                </div>
+              </footer>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,440 @@
+---
+// src/feature/tours/tourPage.astro
+// 🏜️ Ficha Detalle de Tour por Slug (/{slug} y /{lang}/{slug}) — 10 Idiomas, wiGaleria & Calculadora WA
+import './tourPage.css';
+import { formatearTarifa } from '@semillas/tourswii.js';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+import {
+  datosTours,
+  datosAjustesTours,
+  ordenarTours,
+  TOURS_UI,
+  getTourLang,
+  construirUrlWhatsAppTour
+} from '@feature/personal/modulos/productos/dataProductos.js';
+import { getFeatureLang, langPrincipal, buildRuta, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+  tour: Record<string, any>;
+}
+
+const { idioma = langPrincipal, tour } = Astro.props;
+const locales = import.meta.glob<Record<string, any>>('./idioma/*.json', {
+  eager: true,
+  import: 'default'
+});
+const ui = getFeatureLang(locales, idioma);
+
+const aj: any = datosAjustesTours;
+const ajLang: any = aj.idiomas?.[idioma] || aj.idiomas?.es || {};
+const appContacto = datosApp.contacto || {};
+const monedas = datosApp.monedas?.lista || [
+  { id: 'usd', label: 'USD', simbolo: '$' },
+  { id: 'pen', label: 'S/', simbolo: 'S/' }
+];
+const monedaDef = datosApp.tarifas?.monedaPrincipal || 'usd';
+
+const tl = getTourLang(tour, idioma, true);
+const det = tl.detalle || {};
+const titulo = det.tituloLargo || tl.titulo || tour.slug;
+const imgCover = tour.imagen || '/repowii/01_portada_bodyboarding.webp';
+const galeriaRaw: any[] = Array.isArray(tour.galeria) && tour.galeria.length
+  ? tour.galeria
+  : [{ src: imgCover, alt: tl.titulo || titulo }];
+
+const horarios: string[] = Array.isArray(tour.horarios) && tour.horarios.length
+  ? tour.horarios
+  : (Array.isArray(aj.horariosDefecto) && aj.horariosDefecto.length ? aj.horariosDefecto : [tour.horaSalida || '3:00 PM']);
+
+const pen = Number(tour.precios?.pen || 0);
+const usd = Number(tour.precios?.usd || 0);
+const precioInicial = formatearTarifa(pen, usd, monedaDef, 1);
+const waInicial = construirUrlWhatsAppTour({
+  tour,
+  ajustes: aj,
+  appContacto,
+  lang: idioma,
+  moneda: monedaDef,
+  pax: 1,
+  fecha: '',
+  horario: horarios[0] || tour.horaSalida || '3:00 PM',
+  detalle: true
+});
+
+const otrosTours = ordenarTours((datosTours || []).filter((x: any) => x?.activo !== false && x.docId !== tour.docId && x.slug !== tour.slug)).slice(0, 2);
+const homeUrl = buildRuta('/', idioma);
+const toursSectionUrl = `${homeUrl}#tours`;
+const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias : [];
+const chipEntries = [
+  { key: 'duracion', icono: TOURS_UI.chipsIconos.duracion, lbl: ui.chips?.duracion || 'Duración', val: det.chips?.duracion || tour.duracion || '' },
+  { key: 'modalidad', icono: TOURS_UI.chipsIconos.modalidad, lbl: ui.chips?.modalidad || 'Modalidad', val: det.chips?.modalidad || '' },
+  { key: 'transporte', icono: TOURS_UI.chipsIconos.transporte, lbl: ui.chips?.transporte || 'Transporte', val: det.chips?.transporte || '' },
+  { key: 'edad', icono: TOURS_UI.chipsIconos.edad, lbl: ui.chips?.edad || 'Edad', val: det.chips?.edad || '' }
+].filter((c) => c.val);
+---
+
+<section
+  class="tw-tp-page"
+  id="tourDetallePage"
+  data-doc-id={tour.docId}
+  data-slug={tour.slug}
+  data-pen={pen}
+  data-usd={usd}
+>
+  <div class="conwii">
+    <!-- Breadcrumb + Cabecera limpia -->
+    <header class="tw-tp-head">
+      <nav aria-label="Breadcrumb">
+        <ol class="tw-tp-crumb">
+          <li><a href={homeUrl}>{ui.home}</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href={toursSectionUrl}>{ui.toursNav}</a></li>
+          <li aria-hidden="true">/</li>
+          <li class="is-curr">{tl.titulo || titulo}</li>
+        </ol>
+      </nav>
+
+      <div class="tw-tp-badges">
+        {tl.tag && <span class="tw-tp-tag">{tl.tag}</span>}
+        {Number(tour.rating) > 0 && (
+          <span class="tw-tp-rate">
+            <i class="fa-solid fa-star" aria-hidden="true"></i>
+            <b>{Number(tour.rating).toFixed(1)}</b>
+            {Number(tour.reservasQ) > 0 && <span>({tour.reservasQ})</span>}
+          </span>
+        )}
+        <span class="tw-tp-direct">
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+          <span>{ui.directBadge}</span>
+        </span>
+      </div>
+
+      <h1 class="tw-tp-h1">{titulo}</h1>
+    </header>
+
+    <!-- Layout Principal: Contenido (1fr) + Sidebar Sticky (370px) -->
+    <div class="tw-tp-layout">
+      <div class="tw-tp-main">
+        <!-- 1. Galería Interactiva con @widev/galeria.js -->
+        <div class="tw-tp-box tw-tp-gallery">
+          <div class="tw-tp-gal-main" id="tpGalMain" role="button" tabindex="0" aria-label={ui.galleryBtn}>
+            <img id="tpGalHeroImg" src={galeriaRaw[0]?.src || imgCover} alt={galeriaRaw[0]?.alt || titulo} width="860" height="500" fetchpriority="high" decoding="async" />
+            <div class="tw-tp-gal-overlay">
+              <div>
+                <strong id="tpGalCap">{galeriaRaw[0]?.alt || tl.titulo || titulo}</strong>
+                <span><i class="fa-solid fa-expand" aria-hidden="true"></i> {ui.galleryHint}</span>
+              </div>
+              <button type="button" class="tw-tp-gal-btn" id="tpGalOpenBtn">
+                <i class="fa-solid fa-images" aria-hidden="true"></i>
+                <span>{ui.galleryBtn} ({galeriaRaw.length})</span>
+              </button>
+            </div>
+          </div>
+
+          {galeriaRaw.length > 1 && (
+            <div class="tw-tp-gal-thumbs" id="tpGalThumbs">
+              {galeriaRaw.map((g: any, idx: number) => (
+                <button
+                  type="button"
+                  class={`tw-tp-thumb ${idx === 0 ? 'is-active' : ''}`}
+                  data-gal-idx={idx}
+                  aria-label={g.alt || `Foto ${idx + 1}`}
+                >
+                  <img class="tw-tp-gal-img" src={g.src} alt={g.alt || tl.titulo || titulo} width="120" height="80" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
+          {galeriaRaw.length <= 1 && (
+            <div class="sr-only" aria-hidden="true">
+              <img class="tw-tp-gal-img" src={imgCover} alt={tl.titulo || titulo} />
+            </div>
+          )}
+        </div>
+
+        <!-- 2. Resumen & Chips Clave -->
+        <div class="tw-tp-box tw-tp-strip">
+          {tl.resumen && <p class="tw-tp-lead">{tl.resumen}</p>}
+          {chipEntries.length > 0 && (
+            <div class="tw-tp-chips">
+              {chipEntries.map((c) => (
+                <div class="tw-tp-chip">
+                  <span class="tw-tp-chip-ico" aria-hidden="true"><i class={c.icono}></i></span>
+                  <div>
+                    <small>{c.lbl}</small>
+                    <strong>{c.val}</strong>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <!-- 3. Sobre la Experiencia -->
+        {Array.isArray(det.sobreExperiencia) && det.sobreExperiencia.length > 0 && (
+          <article class="tw-tp-box tw-tp-anim">
+            <h2 class="tw-tp-h2">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+              <span>{ui.aboutTitle}</span>
+            </h2>
+            <div class="tw-tp-prose">
+              {det.sobreExperiencia.map((p: string) => <p>{p}</p>)}
+            </div>
+          </article>
+        )}
+
+        <!-- 4. Itinerario Paso a Paso -->
+        {Array.isArray(det.itinerario) && det.itinerario.length > 0 && (
+          <article class="tw-tp-box tw-tp-anim">
+            <h2 class="tw-tp-h2">
+              <i class="fa-solid fa-route" aria-hidden="true"></i>
+              <span>{ui.itinTitle}</span>
+            </h2>
+            <ol class="tw-tp-timeline">
+              {det.itinerario.map((step: any, i: number) => {
+                const ico = TOURS_UI.pasoIconos[i % TOURS_UI.pasoIconos.length] || 'fa-circle-dot';
+                return (
+                  <li class="tw-tp-step">
+                    <span class="tw-tp-step-node" aria-hidden="true">
+                      <i class={`fa-solid ${ico}`}></i>
+                    </span>
+                    <div class="tw-tp-step-card">
+                      <div class="tw-tp-step-top">
+                        {step.hora && <span class="tw-tp-step-time">{step.hora}</span>}
+                        {step.fase && <span class="tw-tp-step-phase">{step.fase}</span>}
+                      </div>
+                      <h3>{step.titulo}</h3>
+                      {step.desc && <p>{step.desc}</p>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </article>
+        )}
+
+        <!-- 5. Qué Incluye / No Incluye + Nota Tasa ACR -->
+        {(tl.incluye?.length > 0 || det.noIncluye?.length > 0) && (
+          <article class="tw-tp-box tw-tp-anim">
+            <h2 class="tw-tp-h2">
+              <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+              <span>{ui.incOutTitle}</span>
+            </h2>
+            <div class="tw-tp-inout">
+              {Array.isArray(tl.incluye) && tl.incluye.length > 0 && (
+                <div class="tw-tp-io-col is-inc">
+                  <h3><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {ui.incTitle}</h3>
+                  <ul>
+                    {tl.incluye.map((x: string) => (
+                      <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>{x}</span></li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {Array.isArray(det.noIncluye) && det.noIncluye.length > 0 && (
+                <div class="tw-tp-io-col is-no">
+                  <h3><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {ui.noIncTitle}</h3>
+                  <ul>
+                    {det.noIncluye.map((x: string) => (
+                      <li><i class="fa-solid fa-xmark" aria-hidden="true"></i><span>{x}</span></li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            {ajLang.tasaAcrNota && (
+              <div class="tw-tp-acr">
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                <p>{ajLang.tasaAcrNota}</p>
+              </div>
+            )}
+          </article>
+        )}
+
+        <!-- 6. Ubicación & Punto de Encuentro (desde datosApp.contacto) -->
+        {appContacto.direccion && (
+          <article class="tw-tp-box tw-tp-anim">
+            <h2 class="tw-tp-h2">
+              <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+              <span>{ui.mapTitle}</span>
+            </h2>
+            <div class="tw-tp-map-grid">
+              {appContacto.mapsEmbed && (
+                <div class="tw-tp-map-frame">
+                  <iframe
+                    src={appContacto.mapsEmbed}
+                    title={appContacto.direccion}
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                  ></iframe>
+                </div>
+              )}
+              <div class="tw-tp-map-info">
+                <ul class="tw-tp-map-list">
+                  <li>
+                    <i class="fa-solid fa-map-pin" aria-hidden="true"></i>
+                    <div><small>{ui.addressLbl}</small><strong>{appContacto.direccion}</strong></div>
+                  </li>
+                  <li>
+                    <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                    <div><small>{ui.scheduleLbl}</small><strong>{tour.horaSalida || '3:00 PM'} ({tour.duracion})</strong></div>
+                  </li>
+                  <li>
+                    <i class="fa-solid fa-language" aria-hidden="true"></i>
+                    <div><small>{ui.langGuideLbl}</small><strong>Español · English</strong></div>
+                  </li>
+                </ul>
+                {appContacto.mapsUrl && (
+                  <a href={appContacto.mapsUrl} target="_blank" rel="noopener noreferrer" class="sb-btn-vermas tw-tp-maps-btn">
+                    <i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i>
+                    <span>{ui.openMaps}</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        )}
+
+        <!-- 7. Preguntas Frecuentes (Acordeón) -->
+        {Array.isArray(det.faqs) && det.faqs.length > 0 && (
+          <article class="tw-tp-box tw-tp-anim">
+            <h2 class="tw-tp-h2">
+              <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+              <span>{ui.faqsTitle}</span>
+            </h2>
+            <div class="tw-tp-faqs" id="tpFaqList">
+              {det.faqs.map((f: any, i: number) => (
+                <div class={`tw-tp-faq ${i === 0 ? 'is-open' : ''}`}>
+                  <button type="button" class="tw-tp-faq-btn" aria-expanded={i === 0 ? 'true' : 'false'}>
+                    <span>{f.q}</span>
+                    <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                  </button>
+                  <div class="tw-tp-faq-body">
+                    <p>{f.a}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </article>
+        )}
+      </div>
+
+      <!-- SIDEBAR STICKY: Calculadora Pax/Fecha/Horario + Moneda Global + WhatsApp -->
+      <aside class="tw-tp-sidebar" aria-label={ui.bookWaBtn}>
+        <div class="tw-tp-book-card">
+          <div class="tw-tp-book-head">
+            <span class="tw-tp-book-lbl">{ui.bookFrom}</span>
+            <div class="tw-tp-book-price-row">
+              <div>
+                <strong
+                  class="tw-tp-unit-price"
+                  id="tpUnitPrice"
+                  data-price-pen={pen}
+                  data-price-usd={usd}
+                >
+                  {precioInicial}
+                </strong>
+                <small class="tw-tp-unit-sub">{ui.perPerson}</small>
+              </div>
+              <div class="sb-curr tw-tp-curr" role="group" aria-label="USD / PEN">
+                {monedas.map((m: any) => {
+                  const on = m.id === monedaDef;
+                  return (
+                    <button type="button" class={`sb-curr-btn ${on ? 'is-active' : ''}`} data-curr={m.id} aria-pressed={on ? 'true' : 'false'}>
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div class="tw-tp-form">
+            <label class="tw-tp-field" for="tpFecha">
+              <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> {ui.dateLbl}</span>
+              <input type="date" id="tpFecha" class="tw-tp-inp" />
+            </label>
+
+            <div class="tw-tp-field">
+              <span><i class="fa-solid fa-users" aria-hidden="true"></i> {ui.paxLbl}</span>
+              <div class="tw-tp-stepper">
+                <button type="button" id="tpPaxMinus" aria-label="-1">
+                  <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                </button>
+                <strong id="tpPaxVal">1</strong>
+                <button type="button" id="tpPaxPlus" aria-label="+1">
+                  <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <label class="tw-tp-field" for="tpHorario">
+              <span><i class="fa-regular fa-clock" aria-hidden="true"></i> {ui.timeLbl}</span>
+              <select id="tpHorario" class="tw-tp-inp">
+                {horarios.map((h: string) => <option value={h}>{h}</option>)}
+              </select>
+            </label>
+
+            <div class="tw-tp-total-row">
+              <span>{ui.totalLbl}</span>
+              <strong
+                id="tpTotal"
+                data-price-pen={pen}
+                data-price-usd={usd}
+                data-price-pax="1"
+              >
+                {precioInicial}
+              </strong>
+            </div>
+
+            <a href={waInicial} target="_blank" rel="noopener noreferrer" class="sb-btn-wa tw-tp-wa-btn" id="tpWaBtn">
+              <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+              <span>{ajLang.btnDetalleWa || ui.bookWaBtn}</span>
+            </a>
+          </div>
+
+          {garantias.length > 0 && (
+            <ul class="tw-tp-guarantees">
+              {garantias.map((g: string) => (
+                <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>{g}</span></li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </aside>
+    </div>
+
+    <!-- Banner Cross-Tour -->
+    {otrosTours.length > 0 && (
+      <section class="tw-tp-cross tw-tp-anim" aria-label={ui.otherTitle}>
+        <header class="tw-tp-cross-head">
+          <span class="sb-pill">{ui.otherTag}</span>
+          <h2>{ui.otherTitle}</h2>
+        </header>
+        <div class="tw-tp-cross-grid">
+          {otrosTours.map((ot: any) => {
+            const otL = getTourLang(ot, idioma, true);
+            const otHref = buildRuta(`/${ot.slug}`, idioma);
+            const otPrecio = formatearTarifa(ot.precios?.pen || 0, ot.precios?.usd || 0, monedaDef, 1);
+            return (
+              <a href={otHref} class="tw-tp-cross-card">
+                <img src={ot.imagen || '/repowii/01_portada_sandboard.webp'} alt={otL.titulo || ot.slug} width="220" height="140" loading="lazy" />
+                <div class="tw-tp-cross-info">
+                  {otL.tag && <small>{otL.tag}</small>}
+                  <h3>{otL.titulo}</h3>
+                  <div class="tw-tp-cross-foot">
+                    <strong data-price-pen={ot.precios?.pen || 0} data-price-usd={ot.precios?.usd || 0}>{otPrecio}</strong>
+                    <span>{ui.exploreTour} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                  </div>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    )}
+  </div>
+</section>
