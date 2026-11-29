@@ -3,7 +3,21 @@
 // Solo estructura, rutas y claves de almacenamiento. Los textos viven en core/idioma/*.json.
 
 import { id, app, slogan, by, version, linkweb } from '@wii';
-import { tourswii } from '@semillas/tourswii.js';
+
+export const STORAGE_KEY = 'tw_app_cache';
+export const EVENTO_APP_ACTUALIZADO = 'wi:app-actualizado';
+export const WHATSAPP_DEFECTO = '51985496463';
+
+export function formatearTarifa(pen = 0, usd = 0, moneda = 'usd', pax = 1) {
+  const n = Math.max(1, Number(pax) || 1);
+  return moneda === 'pen' ? `S/ ${Number(pen) * n}.00` : `$ ${Number(usd) * n}.00 USD`;
+}
+
+export function buildWaUrl(texto = '', numero = WHATSAPP_DEFECTO) {
+  const num = String(numero || WHATSAPP_DEFECTO).replace(/\D/g, '');
+  const base = `https://wa.me/${num}`;
+  return texto ? `${base}?text=${encodeURIComponent(texto)}` : base;
+}
 
 export const configurar = {
   id,
@@ -16,7 +30,7 @@ export const configurar = {
   temaDefecto: 'luz',
   storageKeys: {
     tema: 'witema',
-    moneda: tourswii.monedas.storageKey
+    moneda: 'wimoneda'
   },
 
   rutas: {

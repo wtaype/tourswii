@@ -107,8 +107,10 @@ export function limpiarPrefijoIdioma(pathname = '/'): string {
 
 export function buildRuta(ruta = '/', lang: string = langPrincipal): string {
   const clean = limpiarPrefijoIdioma(ruta);
-  if (!lang || lang === langPrincipal || !(lang in IDIOMAS)) return clean;
-  return clean === '/' ? `/${lang}` : `/${lang}${clean}`;
+  const base = !lang || lang === langPrincipal || !(lang in IDIOMAS)
+    ? clean
+    : (clean === '/' ? `/${lang}` : `/${lang}${clean}`);
+  return base === '/' ? '/' : `${base}/`;
 }
 
 export function resolverRutaIdioma(pathname = '/', targetLang: string = langPrincipal): string {

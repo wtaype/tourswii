@@ -5,13 +5,19 @@
 // Cascada en web y panel: 1. Firebase/localStorage -> 2. Esta semilla -> 3. ""
 
 import { id, app, slogan, by, version, linkweb } from '@wii';
+import {
+  STORAGE_KEY,
+  EVENTO_APP_ACTUALIZADO,
+  WHATSAPP_DEFECTO,
+  formatearTarifa,
+  buildWaUrl
+} from '@semillas';
 
 export const COLECCION_APP = 'tourswii';
 export const DOC_APP_ID = 'principal';
-export const STORAGE_KEY = 'tw_app_cache';
-export const EVENTO_APP_ACTUALIZADO = 'wi:app-actualizado';
+export { STORAGE_KEY, EVENTO_APP_ACTUALIZADO, formatearTarifa, buildWaUrl };
 
-const WHATSAPP = '51985496463';
+const WHATSAPP = WHATSAPP_DEFECTO;
 const CORREO = 'contacto@seowii.com';
 const DIRECCION = 'Av. Ángela Perotti s/n, Balneario de Huacachina 11000, Ica, Perú';
 const MAPS_URL = 'https://maps.google.com/?q=Huacachina+Oasis+Ica+Peru';
@@ -52,19 +58,6 @@ export const HERO_UI = {
     { id: 'directo', valor: '0%', icono: 'fa-solid fa-handshake' }
   ]
 };
-
-export function formatearTarifa(pen = 0, usd = 0, moneda = 'usd', pax = 1) {
-  const n = Math.max(1, Number(pax) || 1);
-  return moneda === 'pen'
-    ? `S/ ${Number(pen) * n}.00`
-    : `$ ${Number(usd) * n}.00 USD`;
-}
-
-export function buildWaUrl(texto = '', numero = WHATSAPP) {
-  const num = String(numero || WHATSAPP).replace(/\D/g, '');
-  const base = `https://wa.me/${num}`;
-  return texto ? `${base}?text=${encodeURIComponent(texto)}` : base;
-}
 
 export const tourswii = {
   id: DOC_APP_ID,

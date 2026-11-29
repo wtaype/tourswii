@@ -2,8 +2,7 @@
 // ⚡ Orquestador único cliente (0 CSS externos, 2 JS iniciales, sin barril @widev)
 // Controla: Tema (witema), Moneda (wimoneda), Dropdown 10 idiomas, Scroll sticky/TopFloat y wiSmart
 
-import { configurar } from '@semillas';
-import { tourswii, formatearTarifa, buildWaUrl, STORAGE_KEY, EVENTO_APP_ACTUALIZADO } from '@semillas/tourswii.js';
+import { configurar, formatearTarifa, buildWaUrl, STORAGE_KEY, EVENTO_APP_ACTUALIZADO } from '@semillas';
 import { obtenerTema, aplicarTema, alternarTema, escucharTemaSistema } from '@widev/tema.js';
 import { getls } from '@widev/storage.js';
 import { wiSmart } from '@widev/wismart.js';
@@ -11,9 +10,14 @@ import { getIdioma } from '@idioma';
 
 const TEMA_DEFECTO = configurar.temaDefecto || 'luz';
 const MONEDA_KEY = configurar.storageKeys.moneda || 'wimoneda';
-const MONEDA_DEFECTO = tourswii.tarifas?.monedaPrincipal || 'usd';
+const MONEDA_DEFECTO = 'usd';
 const ROL_PATH = { personal: '/personal', gestor: '/personal', admin: '/personal' };
-const featureScripts = import.meta.glob('../../feature/*/*.js');
+const MODULOS_PUBLICOS = {
+  inicio: () => import('../../feature/inicio/inicio.js'),
+  tours: () => import('../../feature/tours/tours.js'),
+  auth: () => import('../../feature/auth/auth.js'),
+  acercas: () => import('../../feature/acercas/acercas.js')
+};
 
 let toastTimer = null;
 
@@ -180,27 +184,23 @@ function syncSesionUI() {
 
 function despacharModulo() {
   const root = document.getElementById('twModuloRoot');
-  const mod = root?.dataset.modulo;
-  const ruta = mod ? `../../feature/${mod}/${mod}.js` : '';
-  if (!ruta || !featureScripts[ruta]) return;
+  const mod = root?.dataset.modulo || '';
+  const loader = MODULOS_PUBLICOS[mod];
+  if (!loader) return;
 
-  if (mod === 'auth') {
-    featureScripts[ruta]()
-      .then((m) => {
-        if (!document.querySelector('#liForm > *')) m.initAuth?.();
-      })
+  if (mod === 'auth' && document.querySelector('#liForm > *')) return;
+
+  const run = () =>
+    loader()
+      .then((m) => (m.init || m.initTours || m.initInicio || m.initAuth || m.initAcercas)?.())
       .catch(console.error);
+
+  if (mod === 'auth' || mod === 'tours' || getls('wiSmart')) {
+    run();
     return;
   }
 
-  if (mod === 'tours') {
-    featureScripts[ruta]()
-      .then((m) => m.initTours?.())
-      .catch(console.error);
-    return;
-  }
-
-  wiSmart({ js: [() => featureScripts[ruta]().then((m) => m.initInicio?.())] });
+  wiSmart({ js: [run] });
 }
 
 function syncScrollUI() {

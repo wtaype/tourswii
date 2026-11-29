@@ -8,8 +8,6 @@ import { configurar, configurarPersonal } from '@semillas';
 import { tourswii } from '@semillas/tourswii.js';
 
 import witemaCss from '@wicss/witema.css?inline';
-import fontsCss from '@wicss/fonts.css?inline';
-import faCss from '@wicss/fontawesome.css?inline';
 import personalCss from '../personal.css?inline';
 
 interface Props {
@@ -26,7 +24,7 @@ const {
   moduloCss = ''
 } = Astro.props;
 
-const baseCss = `${witemaCss}\n${fontsCss}\n${faCss}\n${personalCss}`;
+const baseCss = `${witemaCss}\n${personalCss}`;
 const { temaDefecto, storageKeys } = configurar;
 const { sidebarKey, rolesValidos } = configurarPersonal;
 const rutaInicio = configurar.rutas?.inicio || '/';
@@ -62,6 +60,8 @@ const bootScript = `(()=>{try{
     <meta name="theme-color" content={temaDefecto === 'noche' ? '#071220' : '#fbf2d5'} />
     <title>{titulo}</title>
     <link rel="icon" type="image/x-icon" href={tourswii.marca.favicon || '/favicon.ico'} />
+    <link rel="stylesheet" href={`/google/fonts.css?v=${configurar.version}`} />
+    <link rel="stylesheet" href={`/fontawesome/fa.min.css?v=${configurar.version}`} />
 
     <ClientRouter fallback="swap" />
     <script is:inline set:html={bootScript} />

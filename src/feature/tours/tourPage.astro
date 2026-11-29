@@ -1,8 +1,7 @@
 ---
 // src/feature/tours/tourPage.astro
 // 🏜️ Ficha Detalle de Tour por Slug (/{slug} y /{lang}/{slug}) — 10 Idiomas, wiGaleria & Calculadora WA
-import './tourPage.css';
-import { formatearTarifa } from '@semillas/tourswii.js';
+import { formatearTarifa } from '@semillas';
 import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
 import {
   datosTours,
@@ -81,6 +80,10 @@ const chipEntries = [
   data-slug={tour.slug}
   data-pen={pen}
   data-usd={usd}
+  data-titulo={titulo}
+  data-horario-def={horarios[0] || tour.horaSalida || '3:00 PM'}
+  data-wa-tpl={ajLang.waPlantillaDetalle || 'Hola, quiero reservar "{tour}" ({precio}).'}
+  data-wa-tel={aj.whatsappOverride || appContacto.whatsapp || ''}
 >
   <div class="conwii">
     <!-- Breadcrumb + Cabecera limpia -->

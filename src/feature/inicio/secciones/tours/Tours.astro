@@ -1,8 +1,7 @@
 ---
 // src/feature/inicio/secciones/tours/Tours.astro
 // 🏜️ Sección 02 Catálogo de Tours — Diseño Tarjetas Img1 + Confianza Directa test.md + Tema Luz/Noche
-import './tours.css';
-import { formatearTarifa } from '@semillas/tourswii.js';
+import { formatearTarifa } from '@semillas';
 import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
 import {
   datosTours,
@@ -173,7 +172,19 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
                     </a>
                   )}
                   {aj.mostrarReservaRapida !== false && (
-                    <a href={waHref} target="_blank" rel="noopener noreferrer" class="sb-btn-wa" data-tc-wa>
+                    <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="sb-btn-wa"
+                      data-tc-wa
+                      data-pen={tour.precios?.pen || 0}
+                      data-usd={tour.precios?.usd || 0}
+                      data-titulo={tl.titulo || tour.slug}
+                      data-horario={tour.horaSalida || '3:00 PM'}
+                      data-wa-tpl={ajLang.waPlantillaCard || 'Hola, quiero reservar "{tour}" ({precio}).'}
+                      data-wa-tel={aj.whatsappOverride || appContacto?.whatsapp || ''}
+                    >
                       <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
                       <span>{ajLang.btnReservar || t.reservar}</span>
                     </a>

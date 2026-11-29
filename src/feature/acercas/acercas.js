@@ -44,5 +44,5 @@ export function initAcercas() {
   }
 }
 
+export const init = initAcercas;
 initAcercas();
-document.addEventListener('astro:page-load', initAcercas);

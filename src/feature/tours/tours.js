@@ -1,25 +1,34 @@
 // src/feature/tours/tours.js
-// 🏜️ Controlador Cliente Detalle de Tour — Galería (@widev/galeria.js), Calculadora WhatsApp, FAQs & wimoneda
+// 🏜️ Controlador Cliente Detalle de Tour — Galería (@widev/galeria.js), Calculadora WA & wimoneda (0 KB dataProductos)
 
 import { wiGaleria, abrirGaleria } from '@widev/galeria.js';
 import { wiVista } from '@widev/animacion.js';
-import { formatearTarifa } from '@semillas/tourswii.js';
-import { obtenerAppLocal } from '@feature/personal/modulos/app/dataApp.js';
-import {
-  obtenerToursLocal,
-  obtenerAjustesToursLocal,
-  construirUrlWhatsAppTour
-} from '@feature/personal/modulos/productos/dataProductos.js';
+import { getls } from '@widev/storage.js';
+import { configurar, STORAGE_KEY, WHATSAPP_DEFECTO, formatearTarifa, buildWaUrl } from '@semillas';
 
 const $ = (id) => document.getElementById(id);
 
 function getMoneda() {
   try {
-    const c = localStorage.getItem('wimoneda');
-    return c === 'pen' || c === 'usd' ? c : (obtenerAppLocal().tarifas?.monedaPrincipal || 'usd');
+    const c = localStorage.getItem(configurar.storageKeys.moneda);
+    return c === 'pen' || c === 'usd' ? c : (getls(STORAGE_KEY)?.tarifas?.monedaPrincipal || 'usd');
   } catch {
     return 'usd';
   }
+}
+
+function construirUrlWa({ pen, usd, titulo, tpl, tel, moneda, pax, fecha, horario }) {
+  const p = Math.max(1, Number(pax) || 1);
+  const precioUnit = formatearTarifa(pen, usd, moneda, 1);
+  const totalFmt = formatearTarifa(pen, usd, moneda, p);
+  const msg = String(tpl || 'Hola, quiero reservar "{tour}" ({precio}).')
+    .replace(/\{tour\}/g, titulo || 'Tour Huacachina')
+    .replace(/\{precio\}/g, precioUnit)
+    .replace(/\{fecha\}/g, fecha || 'Por definir')
+    .replace(/\{pax\}/g, String(p))
+    .replace(/\{horario\}/g, horario || '3:00 PM')
+    .replace(/\{total\}/g, totalFmt);
+  return buildWaUrl(msg, tel || WHATSAPP_DEFECTO);
 }
 
 export function initTours() {
@@ -30,19 +39,20 @@ export function initTours() {
   const docId = root.dataset.docId || '';
   const slug = root.dataset.slug || '';
   const lang = document.documentElement?.lang || 'es';
-  const tours = obtenerToursLocal();
-  const tour = tours.find((t) => t.docId === docId || t.slug === slug) || {
-    docId,
-    slug,
-    precios: {
-      pen: Number(root.dataset.pen || 0),
-      usd: Number(root.dataset.usd || 0)
-    }
-  };
-  const ajustes = obtenerAjustesToursLocal();
-  const appContacto = obtenerAppLocal().contacto;
 
-  // 1. Galería + Lightbox único desde @widev/galeria.js
+  const cacheTours = getls('tw_tours_cache');
+  const cachedTour = Array.isArray(cacheTours) ? cacheTours.find((t) => t.docId === docId || t.slug === slug) : null;
+  const cacheAj = getls('tw_tours_ajustes_cache');
+  const cacheApp = getls(STORAGE_KEY);
+
+  const pen = Number(cachedTour?.precios?.pen ?? root.dataset.pen ?? 0);
+  const usd = Number(cachedTour?.precios?.usd ?? root.dataset.usd ?? 0);
+  const tLang = cachedTour?.idiomas?.[lang] || cachedTour?.idiomas?.es || {};
+  const titulo = tLang?.detalle?.tituloLargo || tLang?.titulo || root.dataset.titulo || slug;
+  const horarioDef = cachedTour?.horaSalida || root.dataset.horarioDef || '3:00 PM';
+  const waTpl = cacheAj?.idiomas?.[lang]?.waPlantillaDetalle || cacheAj?.idiomas?.es?.waPlantillaDetalle || root.dataset.waTpl || '';
+  const waTel = cacheAj?.whatsappOverride || cacheApp?.contacto?.whatsapp || root.dataset.waTel || '';
+
   if (!window.__twTourPageGaleria) {
     window.__twTourPageGaleria = wiGaleria('.tw-tp-gal-img', { altFallback: slug });
   }
@@ -73,19 +83,12 @@ export function initTours() {
     }
   };
 
-  $('tpGalOpenBtn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    abrirLightboxActual();
-  });
+  $('tpGalOpenBtn')?.addEventListener('click', (e) => { e.stopPropagation(); abrirLightboxActual(); });
   $('tpGalMain')?.addEventListener('click', abrirLightboxActual);
   $('tpGalMain')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      abrirLightboxActual();
-    }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirLightboxActual(); }
   });
 
-  // 2. Calculadora de Reserva + WhatsApp
   const fechaInp = $('tpFecha');
   const horarioSel = $('tpHorario');
   const paxValEl = $('tpPaxVal');
@@ -99,62 +102,35 @@ export function initTours() {
 
   let pax = 1;
   const actualizarCalculo = (moneda = getMoneda()) => {
-    const pen = Number(tour.precios?.pen || root.dataset.pen || 0);
-    const usd = Number(tour.precios?.usd || root.dataset.usd || 0);
     if (paxValEl) paxValEl.textContent = String(pax);
     if (totalEl) {
       totalEl.setAttribute('data-price-pax', String(pax));
       totalEl.textContent = formatearTarifa(pen, usd, moneda, pax);
     }
     const fechaTxt = fechaInp instanceof HTMLInputElement && fechaInp.value ? fechaInp.value.replace(/-/g, '/') : '';
-    const horaTxt = horarioSel instanceof HTMLSelectElement ? horarioSel.value : '';
-    if (waBtn) {
-      waBtn.setAttribute('href', construirUrlWhatsAppTour({
-        tour,
-        ajustes,
-        appContacto,
-        lang,
-        moneda,
-        pax,
-        fecha: fechaTxt,
-        horario: horaTxt,
-        detalle: true
-      }));
-    }
+    const horaTxt = horarioSel instanceof HTMLSelectElement ? horarioSel.value : horarioDef;
+    waBtn?.setAttribute('href', construirUrlWa({ pen, usd, titulo, tpl: waTpl, tel: waTel, moneda, pax, fecha: fechaTxt, horario: horaTxt }));
   };
 
-  $('tpPaxMinus')?.addEventListener('click', () => {
-    if (pax > 1) { pax--; actualizarCalculo(); }
-  });
-  $('tpPaxPlus')?.addEventListener('click', () => {
-    if (pax < 20) { pax++; actualizarCalculo(); }
-  });
+  $('tpPaxMinus')?.addEventListener('click', () => { if (pax > 1) { pax--; actualizarCalculo(); } });
+  $('tpPaxPlus')?.addEventListener('click', () => { if (pax < 20) { pax++; actualizarCalculo(); } });
   fechaInp?.addEventListener('change', () => actualizarCalculo());
   horarioSel?.addEventListener('change', () => actualizarCalculo());
-
   actualizarCalculo();
 
   window.__twTourMonedaHandler && window.removeEventListener('wimoneda-changed', window.__twTourMonedaHandler);
   window.__twTourMonedaHandler = (e) => actualizarCalculo(e?.detail || getMoneda());
   window.addEventListener('wimoneda-changed', window.__twTourMonedaHandler);
 
-  // 3. Acordeón FAQs
   root.querySelectorAll('.tw-tp-faq-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const item = btn.closest('.tw-tp-faq');
-      if (!item) return;
-      const open = item.classList.toggle('is-open');
-      btn.setAttribute('aria-expanded', String(open));
+      if (item) btn.setAttribute('aria-expanded', String(item.classList.toggle('is-open')));
     });
   });
 
-  // 4. Animaciones suaves progresivas
   wiVista('#tourDetallePage .tw-tp-anim', null, { anim: 'wi_fadeUp', stagger: 90 });
 }
 
-if (typeof document !== 'undefined' && !window.__twToursPageEvt) {
-  window.__twToursPageEvt = true;
-  document.addEventListener('astro:page-load', initTours);
-}
-
+export const init = initTours;
 initTours();

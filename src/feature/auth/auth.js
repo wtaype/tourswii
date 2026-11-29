@@ -202,4 +202,5 @@ export const initAuth = () => {
   swap('login');
 };
 
+export const init = initAuth;
 initAuth();

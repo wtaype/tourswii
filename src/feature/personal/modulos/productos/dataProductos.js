@@ -41,7 +41,7 @@ const STORAGE_TS_AJUSTES = `${STORAGE_KEY_TOURS_AJUSTES}_ts`;
 const STORAGE_DEL_SEEDS = `${STORAGE_KEY_TOURS}_del_seeds`;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
-export const SLUG_MIN_LEN = 7;
+export const SLUG_MIN_LEN = 5;
 
 const txt = (a, b) => a ?? b ?? '';
 const arrTxt = (a, b) => (Array.isArray(a) ? a : Array.isArray(b) ? b : []).map((x) => String(x || '').trim()).filter(Boolean);
