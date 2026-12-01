@@ -36,6 +36,7 @@ ui-debug.log*
 *.local
 credentials.json
 service-account*.json
+schema.sql
 
 # 💻 Editor & IDE Settings
 .vscode/

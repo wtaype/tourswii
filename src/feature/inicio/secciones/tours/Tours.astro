@@ -8,7 +8,8 @@ import {
   datosAjustesTours,
   ordenarTours,
   getTourLang,
-  construirUrlWhatsAppTour
+  construirUrlWhatsAppTour,
+  resolverPlataformaMeta
 } from '@feature/personal/modulos/productos/dataProductos.js';
 import { getFeatureLang, langPrincipal, buildRuta, type Idioma } from '@idioma';
 
@@ -85,18 +86,18 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
         const chipIzq = tl.badgeIzq || tour.duracion || '';
         const chipDer = tl.badgeDer || '';
         const imgSrc = tour.imagen || '/repowii/01_portada_bodyboarding.webp';
+        const platsActivas = (Array.isArray(tour.plataformas) ? tour.plataformas : [])
+          .filter((p: any) => p && p.activo !== false && p.url);
 
         return (
           <article class="sb-tour-card" data-doc-id={tour.docId} data-slug={tour.slug}>
             <a href={urlDetalle} class="sb-tc-media" aria-label={tl.titulo || tour.slug}>
               <img src="/img.svg" data-src={imgSrc} alt={tl.titulo || tour.slug} width="480" height="300" loading="lazy" decoding="async" />
               {tl.tag && <span class="sb-tc-tag">{tl.tag}</span>}
-              {Number(tour.rating) > 0 && (
-                <span class="sb-tc-rating">
-                  <i class="fa-solid fa-star" aria-hidden="true"></i>
-                  <span>{Number(tour.rating).toFixed(1)}</span>
-                </span>
-              )}
+              <span class="sb-tc-rating" data-rev-top hidden>
+                <i class="fa-solid fa-star" aria-hidden="true"></i>
+                <b></b>
+              </span>
               {chipIzq && (
                 <span class="sb-tc-chip is-left">
                   <i class="fa-regular fa-clock" aria-hidden="true"></i>
@@ -119,12 +120,11 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
                     <span>{tour.duracion}</span>
                   </span>
                 )}
-                {Number(tour.reservasQ) > 0 && (
-                  <span class="sb-tc-meta-rev">
-                    <i class="fa-solid fa-star" aria-hidden="true"></i>
-                    <b>{Number(tour.rating || 5).toFixed(1)}</b> ({tour.reservasQ} {t.ratingLabel})
-                  </span>
-                )}
+                <a href={`${urlDetalle}#tpReviews`} class="sb-tc-meta-rev" data-rev-meta data-lbl={t.ratingLabel} hidden>
+                  <i class="fa-solid fa-star" aria-hidden="true"></i>
+                  <b></b>
+                  <span></span>
+                </a>
               </div>
 
               <h3 class="sb-tc-title">
@@ -165,12 +165,37 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
                 </div>
 
                 <div class="sb-tc-actions">
-                  {aj.mostrarVerMas !== false && (
-                    <a href={urlDetalle} class="sb-btn-vermas" data-tc-ver>
-                      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                      <span>{ajLang.btnVerMas || t.verMas}</span>
-                    </a>
-                  )}
+                  {platsActivas.map((plat: any) => {
+                    const meta = resolverPlataformaMeta(plat.id);
+                    const imgPlat = plat.iconoUrl || meta.img || '';
+                    const tipTxt = Number(plat.precioRef) > 0
+                      ? `${plat.nombre} · $${Number(plat.precioRef)} USD`
+                      : plat.nombre;
+                    return (
+                      <a
+                        href={plat.url}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        class="sb-btn-plat"
+                        style={`--plat-bg:${meta.color}`}
+                        data-witip={tipTxt}
+                        aria-label={tipTxt}
+                      >
+                        <i class={meta.icono} aria-hidden="true"></i>
+                        {imgPlat && (
+                          <img
+                            src="/img.svg"
+                            data-src={imgPlat}
+                            alt={plat.nombre}
+                            width="38"
+                            height="38"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        )}
+                      </a>
+                    );
+                  })}
                   {aj.mostrarReservaRapida !== false && (
                     <a
                       href={waHref}

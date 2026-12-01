@@ -1,0 +1,65 @@
+---
+// src/feature/personal/modulos/clientes/Clientes.astro
+// 👥 Módulo /personal/clientes — Moderación de Reseñas Reales Cloudflare D1 (Aceptar / Declinar / Responder)
+import { datosTours, ordenarTours, getTourLang } from '@feature/personal/modulos/productos/dataProductos.js';
+
+const tours = ordenarTours(datosTours || []);
+---
+
+<section class="ps-panel" id="panel-clientes">
+  <header class="cl-head">
+    <div>
+      <div class="cl-head-top">
+        <h1 class="cl-title">
+          <i class="fa-solid fa-address-book" aria-hidden="true"></i>
+          <span>Clientes &amp; Reseñas</span>
+        </h1>
+        <span class="cl-pill" id="clPendBadge">0 pendientes</span>
+      </div>
+      <p class="cl-sub">
+        Modera en 1 clic las reseñas reales enviadas por viajeros en Cloudflare D1 antes de publicarlas en la web.
+      </p>
+    </div>
+
+    <div class="cl-actions">
+      <div class="cl-tabs" role="tablist" aria-label="Secciones de clientes">
+        <button type="button" class="cl-tab is-active" role="tab" aria-selected="true">
+          <i class="fa-solid fa-star" aria-hidden="true"></i>
+          <span>Reviews D1</span>
+        </button>
+      </div>
+      <button type="button" class="ps-btn cl-btn-sync" id="clBtnSync">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+        <span>Actualizar</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="cl-toolbar">
+    <div class="cl-filters" id="clFiltros">
+      <button type="button" class="cl-filter is-active" data-cl-estado="pendiente">
+        <span>Pendientes</span><b id="clCntPend">(0)</b>
+      </button>
+      <button type="button" class="cl-filter" data-cl-estado="aprobada">
+        <span>Aprobadas</span><b id="clCntApro">(0)</b>
+      </button>
+      <button type="button" class="cl-filter" data-cl-estado="rechazada">
+        <span>Declinadas</span><b id="clCntRech">(0)</b>
+      </button>
+      <button type="button" class="cl-filter" data-cl-estado="todas">
+        <span>Todas</span><b id="clCntTodas">(0)</b>
+      </button>
+    </div>
+
+    <select id="clTourFilter" class="cl-sel" aria-label="Filtrar por tour">
+      <option value="">Todos los tours</option>
+      {tours.map((t: any) => (
+        <option value={t.slug}>{getTourLang(t, 'es', true).titulo || t.slug}</option>
+      ))}
+    </select>
+  </div>
+
+  <div class="cl-list" id="clRevList">
+    <p class="cl-empty">Cargando reseñas desde Cloudflare D1...</p>
+  </div>
+</section>

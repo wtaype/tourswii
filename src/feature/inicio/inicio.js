@@ -3,6 +3,7 @@
 
 import { wiVista } from '@widev/animacion.js';
 import { getls } from '@widev/storage.js';
+import '@widev/witip.js';
 import { configurar, STORAGE_KEY, formatearTarifa, buildWaUrl } from '@semillas';
 
 const getMonedaActual = () => {
@@ -43,6 +44,7 @@ export function initInicio() {
 
   actualizarEnlacesWhatsAppTours();
   wiVista('#tours .sb-tour-card', null, { anim: 'wi_fadeUp', stagger: 110 });
+  syncResumenReviewsInicio();
 
   if (import.meta.env.DEV) {
     Promise.all([
@@ -83,3 +85,34 @@ export function initInicio() {
 
 export const init = initInicio;
 initInicio();
+
+function syncResumenReviewsInicio() {
+  const grid = document.getElementById('twToursGrid');
+  if (!grid) return;
+  fetch('/api/reviews')
+    .then((r) => r.json().catch(() => null))
+    .then((data) => {
+      const res = data?.ok ? data.resumen : null;
+      if (!res) return;
+      grid.querySelectorAll('.sb-tour-card[data-slug]').forEach((card) => {
+        const info = res[card.getAttribute('data-slug') || ''];
+        if (!info || Number(info.total) <= 0) return;
+        const prom = Number(info.promedio || 5).toFixed(1);
+        const top = card.querySelector('[data-rev-top]');
+        if (top) {
+          top.hidden = false;
+          const b = top.querySelector('b');
+          if (b) b.textContent = prom;
+        }
+        const meta = card.querySelector('[data-rev-meta]');
+        if (meta) {
+          meta.hidden = false;
+          const b = meta.querySelector('b');
+          const sp = meta.querySelector('span');
+          if (b) b.textContent = prom;
+          if (sp) sp.textContent = `(${info.total} ${meta.getAttribute('data-lbl') || 'reseñas'})`;
+        }
+      });
+    })
+    .catch(() => {});
+}

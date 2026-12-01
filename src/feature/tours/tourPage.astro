@@ -9,7 +9,8 @@ import {
   ordenarTours,
   TOURS_UI,
   getTourLang,
-  construirUrlWhatsAppTour
+  construirUrlWhatsAppTour,
+  resolverPlataformaMeta
 } from '@feature/personal/modulos/productos/dataProductos.js';
 import { getFeatureLang, langPrincipal, buildRuta, type Idioma } from '@idioma';
 
@@ -38,6 +39,8 @@ const tl = getTourLang(tour, idioma, true);
 const det = tl.detalle || {};
 const titulo = det.tituloLargo || tl.titulo || tour.slug;
 const imgCover = tour.imagen || '/repowii/01_portada_bodyboarding.webp';
+const platsActivas = (Array.isArray(tour.plataformas) ? tour.plataformas : [])
+  .filter((p: any) => p && p.activo !== false && p.url);
 const galeriaRaw: any[] = Array.isArray(tour.galeria) && tour.galeria.length
   ? tour.galeria
   : [{ src: imgCover, alt: tl.titulo || titulo }];
@@ -123,13 +126,11 @@ const chipEntries = [
         <div class="tw-tp-box tw-tp-strip">
           <div class="tw-tp-badges">
             {tl.tag && <span class="tw-tp-tag">{tl.tag}</span>}
-            {Number(tour.rating) > 0 && (
-              <span class="tw-tp-rate">
-                <i class="fa-solid fa-star" aria-hidden="true"></i>
-                <b>{Number(tour.rating).toFixed(1)}</b>
-                {Number(tour.reservasQ) > 0 && <span>({tour.reservasQ})</span>}
-              </span>
-            )}
+            <a href="#tpReviews" class="tw-tp-rate" id="tpTopRate">
+              <span>{ui.reviewsBadgeLbl}</span>
+              <i class="fa-solid fa-star" aria-hidden="true"></i>
+              <b id="tpTopRateTxt">· {ui.reviewsFirstCta}</b>
+            </a>
             <span class="tw-tp-direct">
               <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
               <span>{ui.directBadge}</span>
@@ -300,6 +301,66 @@ const chipEntries = [
             </div>
           </article>
         )}
+
+        <!-- 8. Reseñas Reales (Cloudflare D1 Lazy-Load) -->
+        <article class="tw-tp-box tw-tp-anim" id="tpReviews">
+          <div class="tw-tp-rev-head">
+            <div>
+              <h2 class="tw-tp-h2">
+                <i class="fa-solid fa-star" aria-hidden="true"></i>
+                <span>{ui.reviewsTitle}</span>
+                <span class="tw-tp-rev-stat" id="tpRevStat" hidden></span>
+              </h2>
+              <p class="tw-tp-rsub">{ui.reviewsSub}</p>
+            </div>
+            <div class="tw-tp-rev-btns">
+              {appContacto.mapsUrl && (
+                <a href={appContacto.mapsUrl} target="_blank" rel="noopener noreferrer" class="tw-tp-rev-g">
+                  <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                  <span>{ui.googleReviewsCta}</span>
+                </a>
+              )}
+            </div>
+          </div>
+
+          <form class="tw-tp-rev-form" id="tpRevForm">
+            <input type="text" name="website" tabindex="-1" autocomplete="off" class="tw-tp-hp" aria-hidden="true" />
+            <div class="tw-tp-rev-ratewrap">
+              <div class="tw-tp-rev-stars" role="radiogroup" aria-label={ui.ratingLbl} data-moods={JSON.stringify(ui.starMoods || {})}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button type="button" class={`tw-tp-star ${n <= 5 ? 'is-on' : ''}`} data-star={n} aria-label={`${n}/5`}>
+                    <i class="fa-solid fa-star" aria-hidden="true"></i>
+                  </button>
+                ))}
+                <input type="hidden" name="rating" id="tpRevRating" value="5" />
+              </div>
+              <span class="tw-tp-rev-scorebadge" id="tpRevScoreTxt">5/5</span>
+              <span class="tw-tp-rev-mood is-good" id="tpRevMood">{ui.starMoods?.['5'] || ''}</span>
+            </div>
+            <div class="tw-tp-rev-grid">
+              <input type="text" name="nombre" id="tpRevNombre" class="tw-tp-inp" placeholder={ui.nameLbl} minlength="2" maxlength="80" required />
+              <input type="text" name="pais" class="tw-tp-inp" placeholder={ui.countryLbl} maxlength="60" />
+              <input type="email" name="email" id="tpRevEmail" class="tw-tp-inp" placeholder={ui.emailOptLbl} maxlength="120" />
+            </div>
+            <textarea name="comentario" class="tw-tp-inp tw-tp-rev-txt" rows="3" placeholder={ui.commentLbl} minlength="10" maxlength="1000" required></textarea>
+            <div class="tw-tp-rev-foot">
+              <p class="tw-tp-rev-msg" id="tpRevMsg" role="status" hidden></p>
+              <button type="submit" class="tw-tp-rev-send" id="tpRevSend">
+                <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                <span>{ui.sendReview}</span>
+              </button>
+            </div>
+          </form>
+
+          <div
+            class="tw-tp-rev-list"
+            id="tpRevList"
+            data-empty={ui.noReviews}
+            data-verified={ui.verifiedClient}
+            data-reply={ui.operatorReply}
+            data-sent={ui.reviewSent}
+          ></div>
+        </article>
       </div>
 
       <!-- SIDEBAR STICKY: Calculadora Pax/Fecha/Horario + Moneda Global + WhatsApp -->
@@ -370,10 +431,43 @@ const chipEntries = [
               </strong>
             </div>
 
-            <a href={waInicial} target="_blank" rel="noopener noreferrer" class="tw-tp-wa-btn" id="tpWaBtn">
-              <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
-              <span>{ajLang.btnDetalleWa || ui.bookWaBtn}</span>
-            </a>
+            <div class="tw-tp-wa-row">
+              {platsActivas.map((plat: any) => {
+                const meta = resolverPlataformaMeta(plat.id);
+                const imgPlat = plat.iconoUrl || meta.img || '';
+                const tipTxt = Number(plat.precioRef) > 0
+                  ? `${plat.nombre} · $${Number(plat.precioRef)} USD`
+                  : plat.nombre;
+                return (
+                  <a
+                    href={plat.url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    class="tw-tp-plat-btn"
+                    style={`--plat-bg:${meta.color}`}
+                    data-witip={tipTxt}
+                    aria-label={tipTxt}
+                  >
+                    <i class={meta.icono} aria-hidden="true"></i>
+                    {imgPlat && (
+                      <img
+                        src="/img.svg"
+                        data-src={imgPlat}
+                        alt={plat.nombre}
+                        width="46"
+                        height="46"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
+                  </a>
+                );
+              })}
+              <a href={waInicial} target="_blank" rel="noopener noreferrer" class="tw-tp-wa-btn" id="tpWaBtn">
+                <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+                <span>{ajLang.btnDetalleWa || ui.bookWaBtn}</span>
+              </a>
+            </div>
           </div>
 
           {garantias.length > 0 && (

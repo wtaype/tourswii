@@ -154,6 +154,11 @@
   font-size: 10.5px;
 }
 
+.sb-tc-rating[hidden],
+.sb-tc-meta-rev[hidden] {
+  display: none;
+}
+
 .sb-tc-chip {
   position: absolute;
   bottom: 10px;
@@ -226,6 +231,11 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  text-decoration: none;
+}
+
+.sb-tc-meta-rev:hover b {
+  color: var(--color-primary);
 }
 
 .sb-tc-meta-rev i {
@@ -355,6 +365,42 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.sb-btn-plat {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r_m);
+  background: var(--plat-bg, #334155);
+  color: #ffffff;
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  text-decoration: none;
+  font-size: 15px;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.25);
+  transition: transform var(--tr_f), filter var(--tr_f);
+}
+
+.sb-btn-plat:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.sb-btn-plat img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.sb-btn-plat img.wi_loaded {
+  opacity: 1;
 }
 
 @media (max-width: 1080px) {

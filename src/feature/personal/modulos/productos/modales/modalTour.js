@@ -16,7 +16,9 @@ import {
   SLUG_MIN_LEN,
   normalizarFechaIntl,
   formatearActualizado,
-  HORARIOS_SUGERIDOS
+  HORARIOS_SUGERIDOS,
+  PLATAFORMAS_RESERVA,
+  resolverPlataformaMeta
 } from '../dataProductos.js';
 import { obtenerSnapshotApp } from '@feature/personal/modulos/app/dataApp.js';
 import { traducirPaqueteTour } from '@core/servicios/traductor.js';
@@ -125,6 +127,7 @@ export function inicializarModalTour({ onSaved } = {}) {
       else if (tipo === 'itin') draft.idiomas[langActual].detalle.itinerario.splice(idx, 1), renderItinerario();
       else if (tipo === 'noinc') draft.idiomas[langActual].detalle.noIncluye.splice(idx, 1), renderNoIncluye();
       else if (tipo === 'faq') draft.idiomas[langActual].detalle.faqs.splice(idx, 1), renderFaqs();
+      else if (tipo === 'plat') draft.plataformas.splice(idx, 1), renderPlataformas();
     }
   });
 
@@ -132,6 +135,34 @@ export function inicializarModalTour({ onSaved } = {}) {
     leerListasDinamicasADraft();
     draft.idiomas[langActual].incluye.push('');
     renderIncluye();
+  });
+
+  $('mtAddPlat')?.addEventListener('click', () => {
+    leerListasDinamicasADraft();
+    const def = resolverPlataformaMeta('getyourguide');
+    draft.plataformas.push({
+      id: def.id,
+      nombre: def.nombre,
+      url: '',
+      precioRef: 0,
+      iconoUrl: def.img,
+      activo: true
+    });
+    renderPlataformas();
+  });
+
+  modal.addEventListener('change', (e) => {
+    const sel = e.target instanceof HTMLSelectElement ? e.target : null;
+    if (!sel || !sel.hasAttribute('data-plat-id')) return;
+    const card = sel.closest('.pr-dyn-card');
+    if (!card) return;
+    const meta = resolverPlataformaMeta(sel.value);
+    const nomInp = card.querySelector('[data-plat-nombre]');
+    const imgInp = card.querySelector('[data-plat-img]');
+    if (nomInp) nomInp.value = meta.nombre;
+    if (imgInp) imgInp.value = meta.img;
+    leerPlataformasDOM();
+    renderPlataformas();
   });
 
   $('mtAddGal')?.addEventListener('click', () => {
@@ -325,6 +356,7 @@ export function abrirModalTour(tour = null, opts = {}) {
   if (actEl) actEl.textContent = formatearActualizado(draft.actualizado);
 
   renderGaleria();
+  renderPlataformas();
   llenarIdiomaModalEnDOM('es');
   wiModal.open('prTourModal', '#mt_titulo');
 }
@@ -345,11 +377,30 @@ function leerFijoModalADraft() {
   draft.pin = Boolean($('mt_pin')?.checked);
   draft.horarios = val('mt_horarios').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   leerGaleriaDOM();
+  leerPlataformasDOM();
 }
 
 function leerListasDinamicasADraft() {
   leerGaleriaDOM();
+  leerPlataformasDOM();
   leerIdiomaListasDOM(langActual);
+}
+
+function leerPlataformasDOM() {
+  const list = $('mtPlatList');
+  if (!list) return;
+  draft.plataformas = Array.from(list.querySelectorAll('.pr-dyn-card')).map((c) => {
+    const id = c.querySelector('[data-plat-id]')?.value || 'otra';
+    const meta = resolverPlataformaMeta(id);
+    return {
+      id: meta.id,
+      nombre: c.querySelector('[data-plat-nombre]')?.value.trim() || meta.nombre,
+      url: c.querySelector('[data-plat-url]')?.value.trim() || '',
+      precioRef: Math.max(0, Number(c.querySelector('[data-plat-precio]')?.value || 0) || 0),
+      iconoUrl: c.querySelector('[data-plat-img]')?.value.trim() || '',
+      activo: Boolean(c.querySelector('[data-plat-activo]')?.checked)
+    };
+  });
 }
 
 function leerGaleriaDOM() {
@@ -536,6 +587,54 @@ function renderGaleria() {
         <button type="button" class="pr-btn-sm is-ico is-del" data-mt-del="gal" data-idx="${i}" aria-label="Quitar foto"><i class="fa-solid fa-trash"></i></button>
       </div>`).join('')
     : `<p class="pr-hint">Sin fotos de galería aún. Añade las fotos que aparecerán en /{slug}.</p>`;
+}
+
+function renderPlataformas() {
+  const el = $('mtPlatList');
+  if (!el) return;
+  const items = draft.plataformas || [];
+  el.innerHTML = items.length
+    ? items.map((p, i) => {
+      const meta = resolverPlataformaMeta(p.id);
+      const opts = PLATAFORMAS_RESERVA.map((opt) =>
+        `<option value="${esc(opt.id)}" ${opt.id === meta.id ? 'selected' : ''}>${esc(opt.nombre)}</option>`
+      ).join('');
+      const imgTag = p.iconoUrl
+        ? `<img src="${esc(p.iconoUrl)}" alt="" onerror="this.remove()" />`
+        : '';
+      return `
+      <div class="pr-dyn-card">
+        <div class="pr-plat-top">
+          <span class="pr-plat-badge" style="--plat-bg:${esc(meta.color)}" aria-hidden="true">
+            <i class="${esc(meta.icono)}"></i>${imgTag}
+          </span>
+          <select class="pr-inp" data-plat-id aria-label="Plataforma">${opts}</select>
+          <input type="text" class="pr-inp" data-plat-nombre value="${esc(p.nombre)}" placeholder="Nombre visible" />
+          <div class="pr-inp-ico" data-witip="Precio ref. USD en plataforma">
+            <i class="fa-solid fa-dollar-sign" aria-hidden="true"></i>
+            <input type="number" min="0" step="1" class="pr-inp" data-plat-precio value="${Number(p.precioRef) || ''}" placeholder="40" />
+          </div>
+          <label class="pr-plat-chk">
+            <input type="checkbox" data-plat-activo ${p.activo !== false ? 'checked' : ''} />
+            <span>Activo</span>
+          </label>
+          <button type="button" class="pr-btn-sm is-ico is-del" data-mt-del="plat" data-idx="${i}" aria-label="Quitar canal">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+        <div class="pr-plat-urls">
+          <div class="pr-inp-ico">
+            <i class="fa-solid fa-link" aria-hidden="true"></i>
+            <input type="url" class="pr-inp pr-mono" data-plat-url value="${esc(p.url)}" placeholder="https://www.getyourguide.com/..." />
+          </div>
+          <div class="pr-inp-ico">
+            <i class="fa-regular fa-image" aria-hidden="true"></i>
+            <input type="text" class="pr-inp pr-mono" data-plat-img value="${esc(p.iconoUrl)}" placeholder="/repowii/marcas/getyourguide.webp" />
+          </div>
+        </div>
+      </div>`;
+    }).join('')
+    : `<p class="pr-hint">Sin canales externos aún. Pulsa "+ Agregar Canal" para enlazar GetYourGuide, Viator u otras plataformas.</p>`;
 }
 
 function renderItinerario() {

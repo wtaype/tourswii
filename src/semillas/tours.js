@@ -24,6 +24,15 @@ export const HORARIOS_SUGERIDOS = [
   'Horario Privado Flexible'
 ];
 
+export const PLATAFORMAS_RESERVA = [
+  { id: 'getyourguide', nombre: 'GetYourGuide', color: '#ff5533', icono: 'fa-solid fa-compass', img: '/repowii/marcas/getyourguide.webp' },
+  { id: 'viator', nombre: 'Viator', color: '#00aa6c', icono: 'fa-solid fa-compass', img: '/repowii/marcas/viator.webp' },
+  { id: 'civitatis', nombre: 'Civitatis', color: '#f2056a', icono: 'fa-solid fa-globe', img: '/repowii/marcas/civitatis.webp' },
+  { id: 'airbnb', nombre: 'Airbnb', color: '#ff385c', icono: 'fa-solid fa-star', img: '/repowii/marcas/airbnb.webp' },
+  { id: 'tripadvisor', nombre: 'Tripadvisor', color: '#00af87', icono: 'fa-solid fa-earth-americas', img: '/repowii/marcas/tripadvisor.webp' },
+  { id: 'otra', nombre: 'Otra Plataforma', color: '#334155', icono: 'fa-solid fa-globe', img: '' }
+];
+
 // Iconografía estática de UI (cero CSS guardado en Firestore)
 export const TOURS_UI = {
   chipsIconos: {
@@ -197,6 +206,16 @@ export const TOURS_SEMILLA = [
       { src: '/repowii/10_recuerdo_en_las_dunas.webp', alt: 'Fotos y videos HD incluidos durante todo el tour de bodyboard' }
     ],
     precios: { usd: 20, pen: 70 },
+    plataformas: [
+      {
+        id: 'getyourguide',
+        nombre: 'GetYourGuide',
+        url: 'https://www.getyourguide.com/es-es/ica-l1608/huacachina-tour-en-buggy-con-bodyboard-hoguera-y-cocteles-t1515829/',
+        precioRef: 40,
+        iconoUrl: '/repowii/marcas/getyourguide.webp',
+        activo: true
+      }
+    ],
     rating: 4.9,
     reservasQ: 584,
     duracion: '6h aprox.',

@@ -2,7 +2,19 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tourswii",
   "compatibility_date": "2026-10-28",
+  "main": "worker.js",
   "assets": {
-    "directory": "./dist"
-  }
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "FIREBASE_PROJECT_ID": "tourswii"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tourswii-db",
+      "database_id": "98913332-93be-42f1-8d2f-8a7858adb316"
+    }
+  ]
 }

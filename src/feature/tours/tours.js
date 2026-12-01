@@ -4,6 +4,7 @@
 import { wiGaleria, abrirGaleria } from '@widev/galeria.js';
 import { wiVista } from '@widev/animacion.js';
 import { getls } from '@widev/storage.js';
+import '@widev/witip.js';
 import { configurar, STORAGE_KEY, WHATSAPP_DEFECTO, formatearTarifa, buildWaUrl } from '@semillas';
 
 const $ = (id) => document.getElementById(id);
@@ -163,6 +164,127 @@ export function initTours() {
   });
 
   wiVista('#tourDetallePage .tw-tp-anim', null, { anim: 'wi_fadeUp', stagger: 90 });
+  initReviewsD1(slug);
+}
+
+const escHtml = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function initReviewsD1(slug) {
+  const box = $('tpReviews');
+  const list = $('tpRevList');
+  if (!box || !list || !slug || box.dataset.rv === '1') return;
+  box.dataset.rv = '1';
+
+  const form = $('tpRevForm');
+  const msgEl = $('tpRevMsg');
+  const statEl = $('tpRevStat');
+  const topRate = $('tpTopRate');
+  const topRateTxt = $('tpTopRateTxt');
+  const rateInp = $('tpRevRating');
+  const scoreTxt = $('tpRevScoreTxt');
+  const moodEl = $('tpRevMood');
+  const starsWrap = form?.querySelector('[data-moods]');
+  const moods = (() => {
+    try { return JSON.parse(starsWrap?.getAttribute('data-moods') || '{}'); } catch { return {}; }
+  })();
+
+  const wiUser = getls('wismile');
+  if (wiUser) {
+    if ($('tpRevNombre') && !$('tpRevNombre').value) $('tpRevNombre').value = [wiUser.nombre, wiUser.apellidos].filter(Boolean).join(' ') || wiUser.usuario || '';
+    if ($('tpRevEmail') && !$('tpRevEmail').value && wiUser.email) $('tpRevEmail').value = wiUser.email;
+  }
+
+  topRate?.addEventListener('click', (e) => {
+    e.preventDefault();
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => $('tpRevNombre')?.focus(), 380);
+  });
+
+  const syncStars = (n = 5) => {
+    const val = Math.max(1, Math.min(5, Number(n) || 5));
+    if (rateInp) rateInp.value = String(val);
+    if (scoreTxt) scoreTxt.textContent = `${val}/5`;
+    if (moodEl) {
+      moodEl.textContent = moods[String(val)] || '';
+      moodEl.classList.toggle('is-good', val >= 4);
+      moodEl.classList.toggle('is-mid', val === 3);
+      moodEl.classList.toggle('is-bad', val <= 2);
+    }
+    form?.querySelectorAll('[data-star]').forEach((s) => s.classList.toggle('is-on', Number(s.getAttribute('data-star')) <= val));
+  };
+
+  form?.querySelectorAll('[data-star]').forEach((btn) => {
+    btn.addEventListener('click', () => syncStars(btn.getAttribute('data-star')));
+  });
+
+  const pintar = (data) => {
+    const items = Array.isArray(data?.reviews) ? data.reviews : [];
+    const total = Number(data?.total || items.length || 0);
+    const prom = Number(data?.promedio || 0).toFixed(1);
+    if (statEl) {
+      statEl.hidden = total <= 0;
+      if (total > 0) statEl.innerHTML = `<i class="fa-solid fa-star" aria-hidden="true"></i> ${prom} (${total})`;
+    }
+    if (topRateTxt && total > 0) {
+      topRateTxt.textContent = `${prom} (${total})`;
+    }
+    list.innerHTML = items.length
+      ? items.map((r) => {
+        const stars = '<i class="fa-solid fa-star" aria-hidden="true"></i>'.repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));
+        return `<article class="tw-tp-rev-card">
+          <div class="tw-tp-rev-card-top">
+            <div class="tw-tp-rev-who">
+              <strong>${escHtml(r.autor_nombre)}</strong>
+              ${r.autor_pais ? `<span class="tw-tp-rev-pais">${escHtml(r.autor_pais)}</span>` : ''}
+              ${Number(r.verificada) === 1 ? `<span class="tw-tp-rev-ver"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escHtml(list.dataset.verified)}</span>` : ''}
+            </div>
+            <span class="tw-tp-rev-score" aria-label="${Number(r.rating || 5)}/5">${stars}</span>
+          </div>
+          <p>${escHtml(r.comentario)}</p>
+          ${r.respuesta_gestor ? `<div class="tw-tp-rev-reply"><strong>${escHtml(list.dataset.reply)}</strong>${escHtml(r.respuesta_gestor)}</div>` : ''}
+        </article>`;
+      }).join('')
+      : `<p class="tw-tp-rev-empty">${escHtml(list.dataset.empty)}</p>`;
+  };
+
+  fetch(`/api/reviews?slug=${encodeURIComponent(slug)}`)
+    .then((r) => r.json().catch(() => null))
+    .then((json) => pintar(json?.ok ? json : { reviews: [] }))
+    .catch(() => pintar({ reviews: [] }));
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('tpRevSend');
+    if (!(btn instanceof HTMLButtonElement) || btn.disabled) return;
+    const fd = new FormData(form);
+    const payload = {
+      slug,
+      website: String(fd.get('website') || ''),
+      nombre: String(fd.get('nombre') || '').trim(),
+      pais: String(fd.get('pais') || '').trim(),
+      email: String(fd.get('email') || '').trim(),
+      rating: Number(fd.get('rating') || 5),
+      comentario: String(fd.get('comentario') || '').trim()
+    };
+    btn.disabled = true;
+    if (msgEl) { msgEl.hidden = true; msgEl.classList.remove('is-err'); }
+    try {
+      const res = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) throw new Error(json.error || 'Error al enviar reseña');
+      form.reset();
+      syncStars(5);
+      if (msgEl) { msgEl.textContent = list.dataset.sent || 'Enviado'; msgEl.hidden = false; }
+    } catch (err) {
+      if (msgEl) { msgEl.textContent = err?.message || 'Error'; msgEl.classList.add('is-err'); msgEl.hidden = false; }
+    } finally {
+      btn.disabled = false;
+    }
+  });
 }
 
 export const init = initTours;

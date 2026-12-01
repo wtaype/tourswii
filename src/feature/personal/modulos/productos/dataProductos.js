@@ -12,6 +12,7 @@ import {
   EVENTO_TOURS_AJUSTES_ACTUALIZADO,
   CATEGORIAS_TOUR,
   HORARIOS_SUGERIDOS,
+  PLATAFORMAS_RESERVA,
   TOURS_UI,
   AJUSTES_TOURS_SEED,
   TOURS_SEMILLA
@@ -32,6 +33,7 @@ export {
   EVENTO_TOURS_AJUSTES_ACTUALIZADO,
   CATEGORIAS_TOUR,
   HORARIOS_SUGERIDOS,
+  PLATAFORMAS_RESERVA,
   TOURS_UI
 };
 export const IDIOMAS_DISPONIBLES = LISTA_IDIOMAS;
@@ -152,6 +154,24 @@ export function normalizarIdiomaTour(over = {}, seed = {}) {
   };
 }
 
+export function resolverPlataformaMeta(id = 'otra') {
+  const key = String(id || 'otra').toLowerCase().trim();
+  return PLATAFORMAS_RESERVA.find((p) => p.id === key) || PLATAFORMAS_RESERVA[PLATAFORMAS_RESERVA.length - 1];
+}
+
+export function normalizarPlataformaTour(raw = {}) {
+  const d = raw && typeof raw === 'object' ? raw : {};
+  const meta = resolverPlataformaMeta(d.id);
+  return {
+    id: meta.id,
+    nombre: String(d.nombre || meta.nombre).trim() || meta.nombre,
+    url: String(d.url || '').trim(),
+    precioRef: Math.max(0, Number(d.precioRef || 0) || 0),
+    iconoUrl: d.iconoUrl !== undefined ? String(d.iconoUrl || '').trim() : meta.img,
+    activo: d.activo !== false
+  };
+}
+
 export function normalizarTour(raw = {}) {
   const d = raw && typeof raw === 'object' ? raw : {};
   const docId = esFirebaseUID(d.docId) ? d.docId.trim() : '';
@@ -165,6 +185,11 @@ export function normalizarTour(raw = {}) {
   const galeria = galSrc
     .map((g) => (typeof g === 'string' ? { src: g.trim(), alt: '' } : { src: String(g?.src || '').trim(), alt: String(g?.alt || '').trim() }))
     .filter((g) => g.src);
+
+  const platSrc = Array.isArray(d.plataformas)
+    ? d.plataformas
+    : (Array.isArray(seedMatch.plataformas) ? seedMatch.plataformas : []);
+  const plataformas = platSrc.map(normalizarPlataformaTour).filter((p) => p.url);
 
   /** @type {Record<string, any>} */
   const idiomas = {};
@@ -182,6 +207,7 @@ export function normalizarTour(raw = {}) {
     orden: Number(d.orden ?? seedMatch.orden ?? 1) || 1,
     imagen: String(d.imagen ?? seedMatch.imagen ?? ''),
     galeria,
+    plataformas,
     precios: {
       usd: Number(d.precios?.usd ?? seedMatch.precios?.usd ?? 0) || 0,
       pen: Number(d.precios?.pen ?? seedMatch.precios?.pen ?? 0) || 0
