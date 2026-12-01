@@ -144,14 +144,14 @@ const chipEntries = [
                   data-gal-idx={idx}
                   aria-label={g.alt || `Foto ${idx + 1}`}
                 >
-                  <img class="tw-tp-gal-img" src={g.src} alt={g.alt || tl.titulo || titulo} width="120" height="80" loading="lazy" />
+                  <img class="tw-tp-gal-img" src="/img.svg" data-src={g.src} alt={g.alt || tl.titulo || titulo} width="120" height="80" loading="lazy" />
                 </button>
               ))}
             </div>
           )}
           {galeriaRaw.length <= 1 && (
             <div class="sr-only" aria-hidden="true">
-              <img class="tw-tp-gal-img" src={imgCover} alt={tl.titulo || titulo} />
+              <img class="tw-tp-gal-img" src="/img.svg" data-src={imgCover} alt={tl.titulo || titulo} />
             </div>
           )}
         </div>
@@ -424,7 +424,7 @@ const chipEntries = [
             const otPrecio = formatearTarifa(ot.precios?.pen || 0, ot.precios?.usd || 0, monedaDef, 1);
             return (
               <a href={otHref} class="tw-tp-cross-card">
-                <img src={ot.imagen || '/repowii/01_portada_sandboard.webp'} alt={otL.titulo || ot.slug} width="220" height="140" loading="lazy" />
+                <img src="/img.svg" data-src={ot.imagen || '/repowii/01_portada_sandboard.webp'} alt={otL.titulo || ot.slug} width="220" height="140" loading="lazy" />
                 <div class="tw-tp-cross-info">
                   {otL.tag && <small>{otL.tag}</small>}
                   <h3>{otL.titulo}</h3>

@@ -6,6 +6,7 @@ import { configurar, formatearTarifa, buildWaUrl, STORAGE_KEY, EVENTO_APP_ACTUAL
 import { obtenerTema, aplicarTema, alternarTema, escucharTemaSistema } from '@widev/tema.js';
 import { getls } from '@widev/storage.js';
 import { wiSmart } from '@widev/wismart.js';
+import '@widev/imgwii.js';
 import { getIdioma } from '@idioma';
 
 const TEMA_DEFECTO = configurar.temaDefecto || 'luz';

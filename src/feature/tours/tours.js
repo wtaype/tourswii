@@ -68,7 +68,14 @@ export function initTours() {
       thumbs.forEach((b, i) => b.classList.toggle('is-active', i === idx));
       const img = btn.querySelector('img');
       if (img && heroImg instanceof HTMLImageElement) {
-        heroImg.src = img.src;
+        const realSrc = img.dataset.src || img.getAttribute('src') || img.src || '';
+        if (realSrc) {
+          if (img.dataset.src) {
+            img.src = realSrc;
+            delete img.dataset.src;
+          }
+          heroImg.src = realSrc;
+        }
         heroImg.alt = img.alt;
         if (capEl) capEl.textContent = img.alt || '';
       }

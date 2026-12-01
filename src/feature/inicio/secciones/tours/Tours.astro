@@ -89,7 +89,7 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
         return (
           <article class="sb-tour-card" data-doc-id={tour.docId} data-slug={tour.slug}>
             <a href={urlDetalle} class="sb-tc-media" aria-label={tl.titulo || tour.slug}>
-              <img src={imgSrc} alt={tl.titulo || tour.slug} width="480" height="300" loading="lazy" decoding="async" />
+              <img src="/img.svg" data-src={imgSrc} alt={tl.titulo || tour.slug} width="480" height="300" loading="lazy" decoding="async" />
               {tl.tag && <span class="sb-tc-tag">{tl.tag}</span>}
               {Number(tour.rating) > 0 && (
                 <span class="sb-tc-rating">

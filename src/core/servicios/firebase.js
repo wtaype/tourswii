@@ -27,7 +27,7 @@ export function initAppCheck() {
   if (appCheck) return appCheck;
   if (typeof window !== 'undefined' && import.meta.env.PUBLIC_RECAPTCHA_WEB) {
     if (['localhost', '127.0.0.1'].includes(location.hostname)) {
-      self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.PUBLIC_APPCHECK_DEBUG_TOKEN || true;
+      self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.PUBLIC_RECAPTCHA_WEB_DEBUG || true;
     }
     try {
       appCheck = initializeAppCheck(app, {

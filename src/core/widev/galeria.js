@@ -271,7 +271,7 @@ export function abrirGaleria(clickedImg, selector, altFallback) {
     });
 
   images.forEach(img => {
-    const src = img.src || img.dataset.src || '';
+    const src = img.dataset.src || img.getAttribute('src') || img.src || '';
     if (src) {
       _galeria.push({
         src,

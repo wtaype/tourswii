@@ -63,7 +63,6 @@ const canonicalUrl = new URL(rutaCanon, siteUrl).href;
 const ogLocale = IDIOMAS[idiomaActivo]?.ogLocale || 'es_PE';
 const imgRuta = imagen || portada.imagen || '/favicon.ico';
 const heroImgAbs = new URL(imgRuta, siteUrl).href;
-const lcpImgAbs = imgLcp ? new URL(imgLcp, siteUrl).href : '';
 const orgImgAbs = new URL(marca.logoFull || marca.logo || portada.imagen || '/favicon.ico', siteUrl).href;
 const keywordsMeta = keywords || appLang.seo?.keywords || '';
 const sameAs = (redes || [])
@@ -136,7 +135,7 @@ const bootScript = `(()=>{try{var d=document.documentElement,s=matchMedia('(pref
     <link rel="preload" as="font" type="font/woff2" href="/google/Poppins-400.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/google/Poppins-600.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/google/Poppins-700.woff2" crossorigin />
-    {lcpImgAbs && <link rel="preload" as="image" href={lcpImgAbs} fetchpriority="high" />}
+    {imgLcp && <link rel="preload" as="image" href={imgLcp} fetchpriority="high" />}
 
     <meta property="og:type" content={ogType} />
     <meta property="og:locale" content={ogLocale} />
