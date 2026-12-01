@@ -211,7 +211,7 @@ html:not([data-currency]) .sb-curr-btn.is-active {
 
 .sb-hero-copy h1 {
   margin: 0;
-  font-size: clamp(29px, 3.2vw, 44px);
+  font-size: var(--fz_x1);
   line-height: 1.13;
   color: var(--tx1);
   font-weight: 900;
@@ -219,7 +219,7 @@ html:not([data-currency]) .sb-curr-btn.is-active {
 
 .sb-lead {
   margin: 0;
-  font-size: 14.2px;
+  font-size: var(--fz_m);
   line-height: 1.72;
   color: var(--tx2);
 }
@@ -360,6 +360,10 @@ html:not([data-currency]) .sb-curr-btn.is-active {
     padding: 18px 0;
   }
 
+  .sb-hero-copy h1 {
+    font-size: var(--fz_l1);
+  }
+
   .sb-hero-grid,
   .sb-dual-cards {
     grid-template-columns: 1fr;
@@ -385,6 +389,11 @@ html:not([data-currency]) .sb-curr-btn.is-active {
 }
 
 @media (max-width: 560px) {
+  .sb-hero-copy h1 {
+    font-size: var(--fz_m5);
+    line-height: 1.18;
+  }
+
   .sb-hero-perks,
   .sb-kpis-3 {
     grid-template-columns: 1fr;
