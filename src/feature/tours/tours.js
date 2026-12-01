@@ -3,7 +3,7 @@
 
 import { wiGaleria, abrirGaleria } from '@widev/galeria.js';
 import { wiVista } from '@widev/animacion.js';
-import { getls } from '@widev/storage.js';
+import { getls, savels, removels } from '@widev/storage.js';
 import '@widev/witip.js';
 import { configurar, STORAGE_KEY, WHATSAPP_DEFECTO, formatearTarifa, buildWaUrl } from '@semillas';
 
@@ -188,19 +188,30 @@ function initReviewsD1(slug) {
     try { return JSON.parse(starsWrap?.getAttribute('data-moods') || '{}'); } catch { return {}; }
   })();
 
+  const draftKey = `tw_rev_draft_${slug}`;
+  const setCampo = (name, valor) => {
+    const el = form?.querySelector(`[name="${name}"]`);
+    if (el && valor) el.value = valor;
+  };
+  const guardarBorrador = () => {
+    if (!form) return;
+    const fd = new FormData(form);
+    savels(draftKey, {
+      nombre: String(fd.get('nombre') || ''),
+      pais: String(fd.get('pais') || ''),
+      email: String(fd.get('email') || ''),
+      rating: Number(fd.get('rating') || 5),
+      comentario: String(fd.get('comentario') || '')
+    }, 24);
+  };
+
   const wiUser = getls('wismile');
   if (wiUser) {
-    if ($('tpRevNombre') && !$('tpRevNombre').value) $('tpRevNombre').value = [wiUser.nombre, wiUser.apellidos].filter(Boolean).join(' ') || wiUser.usuario || '';
-    if ($('tpRevEmail') && !$('tpRevEmail').value && wiUser.email) $('tpRevEmail').value = wiUser.email;
+    setCampo('nombre', [wiUser.nombre, wiUser.apellidos].filter(Boolean).join(' ') || wiUser.usuario || '');
+    if (wiUser.email) setCampo('email', wiUser.email);
   }
 
-  topRate?.addEventListener('click', (e) => {
-    e.preventDefault();
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setTimeout(() => $('tpRevNombre')?.focus(), 380);
-  });
-
-  const syncStars = (n = 5) => {
+  const syncStars = (n = 5, guardar = false) => {
     const val = Math.max(1, Math.min(5, Number(n) || 5));
     if (rateInp) rateInp.value = String(val);
     if (scoreTxt) scoreTxt.textContent = `${val}/5`;
@@ -211,10 +222,27 @@ function initReviewsD1(slug) {
       moodEl.classList.toggle('is-bad', val <= 2);
     }
     form?.querySelectorAll('[data-star]').forEach((s) => s.classList.toggle('is-on', Number(s.getAttribute('data-star')) <= val));
+    if (guardar) guardarBorrador();
   };
 
+  const borrador = getls(draftKey);
+  if (borrador && typeof borrador === 'object') {
+    setCampo('nombre', borrador.nombre);
+    setCampo('pais', borrador.pais);
+    setCampo('email', borrador.email);
+    setCampo('comentario', borrador.comentario);
+    if (borrador.rating) syncStars(borrador.rating);
+  }
+
+  topRate?.addEventListener('click', (e) => {
+    e.preventDefault();
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => $('tpRevNombre')?.focus(), 380);
+  });
+
+  form?.addEventListener('input', guardarBorrador);
   form?.querySelectorAll('[data-star]').forEach((btn) => {
-    btn.addEventListener('click', () => syncStars(btn.getAttribute('data-star')));
+    btn.addEventListener('click', () => syncStars(btn.getAttribute('data-star'), true));
   });
 
   const pintar = (data) => {
@@ -276,10 +304,12 @@ function initReviewsD1(slug) {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.ok) throw new Error(json.error || 'Error al enviar reseña');
+      removels(draftKey);
       form.reset();
       syncStars(5);
       if (msgEl) { msgEl.textContent = list.dataset.sent || 'Enviado'; msgEl.hidden = false; }
     } catch (err) {
+      guardarBorrador();
       if (msgEl) { msgEl.textContent = err?.message || 'Error'; msgEl.classList.add('is-err'); msgEl.hidden = false; }
     } finally {
       btn.disabled = false;

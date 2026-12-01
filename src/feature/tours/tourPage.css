@@ -1033,8 +1033,11 @@
 }
 
 .tw-tp-rev-txt {
+  height: auto;
+  min-height: 96px;
+  padding: 12px 14px;
+  line-height: 1.55;
   resize: vertical;
-  min-height: 76px;
 }
 
 .tw-tp-rev-foot {
