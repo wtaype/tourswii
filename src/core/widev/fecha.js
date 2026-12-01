@@ -83,3 +83,12 @@ export const timewii = (d = new Date()) => {
   return `${fec.getFullYear()}-${pad(fec.getMonth() + 1)}-${pad(fec.getDate())}-${pad(fec.getHours())}-${pad(fec.getMinutes())}-${pad(fec.getSeconds())}`;
 };
 
+// ── SQLite UTC ("YYYY-MM-DD HH:MM:SS") / ISO → timestamp ms locales ────────────
+export const parseFechaD1 = (ts = '') => {
+  const s = String(ts || '').trim();
+  if (!s) return 0;
+  const iso = s.includes('T') ? s : `${s.replace(' ', 'T')}Z`;
+  const ms = Date.parse(iso);
+  return Number.isNaN(ms) ? 0 : ms;
+};
+

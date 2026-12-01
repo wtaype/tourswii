@@ -51,12 +51,26 @@ const tours = ordenarTours(datosTours || []);
       </button>
     </div>
 
-    <select id="clTourFilter" class="cl-sel" aria-label="Filtrar por tour">
-      <option value="">Todos los tours</option>
-      {tours.map((t: any) => (
-        <option value={t.slug}>{getTourLang(t, 'es', true).titulo || t.slug}</option>
-      ))}
-    </select>
+    <div class="cl-tools-right">
+      <input type="search" id="clSearch" class="cl-inp" placeholder="Buscar nombre, país o texto..." aria-label="Buscar reseñas" />
+      <select id="clFechaFilter" class="cl-sel" aria-label="Filtrar por fecha">
+        <option value="0">Todas las fechas</option>
+        <option value="1">Hoy (24h)</option>
+        <option value="7">Últimos 7 días</option>
+        <option value="30">Último mes</option>
+      </select>
+      <select id="clOrden" class="cl-sel" aria-label="Ordenar reseñas">
+        <option value="recientes">Más recientes</option>
+        <option value="antiguas">Más antiguas</option>
+        <option value="mejor">Mejor puntaje</option>
+      </select>
+      <select id="clTourFilter" class="cl-sel" aria-label="Filtrar por tour">
+        <option value="">Todos los tours</option>
+        {tours.map((t: any) => (
+          <option value={t.slug}>{getTourLang(t, 'es', true).titulo || t.slug}</option>
+        ))}
+      </select>
+    </div>
   </div>
 
   <div class="cl-list" id="clRevList">

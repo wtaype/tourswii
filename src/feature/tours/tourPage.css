@@ -1032,6 +1032,11 @@
   gap: 8px;
 }
 
+.tw-tp-pais-wrap {
+  position: relative;
+  min-width: 0;
+}
+
 .tw-tp-rev-txt {
   height: auto;
   min-height: 96px;
@@ -1044,25 +1049,73 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-.tw-tp-rev-msg {
+.tw-tp-rev-hint {
   margin: 0;
+  flex: 1;
+  min-width: 200px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-size: var(--fz_s2);
-  font-weight: 700;
-  color: var(--btn-wa);
+  font-weight: 600;
+  color: var(--tx2);
 }
 
-.tw-tp-rev-msg.is-err {
+.tw-tp-rev-hint i {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.tw-tp-rev-hint.is-ok,
+.tw-tp-rev-hint.is-ok i {
+  color: var(--btn-wa);
+  font-weight: 700;
+}
+
+.tw-tp-rev-hint.is-err,
+.tw-tp-rev-hint.is-err i {
   color: #ef4444;
+  font-weight: 700;
+}
+
+.tw-tp-rev-send {
+  margin-left: auto;
+}
+
+.tw-tp-rev-tools {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tw-tp-rev-tools[hidden] {
+  display: none;
+}
+
+.tw-tp-rev-sel {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: var(--r_m);
+  border: 1px solid var(--border);
+  background: var(--bg1);
+  color: var(--tx1);
+  font-family: inherit;
+  font-size: var(--fz_s2);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .tw-tp-rev-list {
   margin-top: 14px;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .tw-tp-rev-empty {
@@ -1076,35 +1129,64 @@
 }
 
 .tw-tp-rev-card {
-  padding: 14px;
-  border-radius: var(--r_l);
+  padding: 16px;
+  border-radius: var(--r_xl);
   background: var(--bg1);
   border: 1px solid var(--border);
   display: grid;
-  gap: 7px;
+  gap: 10px;
 }
 
 .tw-tp-rev-card-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
+}
+
+.tw-tp-rev-author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tw-tp-rev-ava {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--gradient-btn);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: var(--fz_s3);
+  font-weight: 900;
+  flex-shrink: 0;
 }
 
 .tw-tp-rev-who {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex-wrap: wrap;
   font-size: var(--fz_m);
+}
+
+.tw-tp-rev-time {
+  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fz_s1);
+  color: var(--tx3);
 }
 
 .tw-tp-rev-pais,
 .tw-tp-rev-ver {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   padding: 2px 8px;
   border-radius: var(--r_pill);
   font-size: var(--fz_s1);
@@ -1115,6 +1197,15 @@
   background: var(--bg2);
   border: 1px solid var(--border);
   color: var(--tx2);
+}
+
+.tw-tp-rev-pais svg,
+.tw-tp-rev-pais img {
+  width: 18px;
+  height: 13px;
+  object-fit: cover;
+  border-radius: 2px;
+  flex-shrink: 0;
 }
 
 .tw-tp-rev-ver {
@@ -1128,28 +1219,44 @@
   font-size: var(--fz_s2);
   display: inline-flex;
   gap: 2px;
+  padding-top: 3px;
 }
 
-.tw-tp-rev-card p {
+.tw-tp-rev-bubble {
   margin: 0;
+  padding: 11px 14px;
+  border-radius: 4px 16px 16px 16px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
   font-size: var(--fz_s3);
-  line-height: 1.55;
+  line-height: 1.6;
   color: var(--tx1);
 }
 
 .tw-tp-rev-reply {
-  padding: 9px 12px;
-  border-radius: var(--r_m);
-  border-left: 3px solid var(--color-primary);
-  background: var(--bg2);
+  margin-left: 26px;
+  padding: 10px 14px;
+  border-radius: 16px 4px 16px 16px;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  background: var(--mco-light);
   font-size: var(--fz_s2);
-  color: var(--tx2);
+  line-height: 1.5;
+  color: var(--tx1);
 }
 
-.tw-tp-rev-reply strong {
-  display: block;
-  color: var(--tx1);
-  margin-bottom: 2px;
+.tw-tp-rev-replyhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: var(--fz_s1);
+  color: var(--color-primary);
+}
+
+.tw-tp-rev-replyhead span {
+  color: var(--tx3);
+  font-weight: 600;
 }
 
 @media (max-width: 720px) {

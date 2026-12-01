@@ -339,18 +339,36 @@ const chipEntries = [
             </div>
             <div class="tw-tp-rev-grid">
               <input type="text" name="nombre" id="tpRevNombre" class="tw-tp-inp" placeholder={ui.nameLbl} minlength="2" maxlength="80" required />
-              <input type="text" name="pais" class="tw-tp-inp" placeholder={ui.countryLbl} maxlength="60" />
+              <div class="tw-tp-pais-wrap">
+                <input type="text" name="pais" id="tpRevPais" class="tw-tp-inp" placeholder={ui.countryLbl} maxlength="60" />
+              </div>
               <input type="email" name="email" id="tpRevEmail" class="tw-tp-inp" placeholder={ui.emailOptLbl} maxlength="120" />
             </div>
             <textarea name="comentario" class="tw-tp-inp tw-tp-rev-txt" rows="3" placeholder={ui.commentLbl} minlength="10" maxlength="1000" required></textarea>
             <div class="tw-tp-rev-foot">
-              <p class="tw-tp-rev-msg" id="tpRevMsg" role="status" hidden></p>
+              <p class="tw-tp-rev-hint" id="tpRevMsg" role="status" data-hint={ui.reviewHint}>
+                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                <span>{ui.reviewHint}</span>
+              </p>
               <button type="submit" class="tw-tp-rev-send" id="tpRevSend">
                 <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
                 <span>{ui.sendReview}</span>
               </button>
             </div>
           </form>
+
+          <div class="tw-tp-rev-tools" id="tpRevTools" hidden>
+            <select id="tpRevSort" class="tw-tp-rev-sel" aria-label={ui.sortRecent}>
+              <option value="recientes">{ui.sortRecent}</option>
+              <option value="antiguas">{ui.sortOld}</option>
+              <option value="mejor">{ui.sortTop}</option>
+            </select>
+            <select id="tpRevFechaFiltro" class="tw-tp-rev-sel" aria-label={ui.filterAll}>
+              <option value="0">{ui.filterAll}</option>
+              <option value="7">{ui.filter7d}</option>
+              <option value="30">{ui.filter30d}</option>
+            </select>
+          </div>
 
           <div
             class="tw-tp-rev-list"

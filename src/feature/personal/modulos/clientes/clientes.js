@@ -4,6 +4,10 @@
 import { wiSpin } from '@widev/spin.js';
 import { wiConfirmar } from '@widev/confirmar.js';
 import { Notificacion } from '@widev/mensajes.js';
+import { wiTiempo, formatearFechaHora, parseFechaD1 } from '@widev/fecha.js';
+import { wiflags } from '@widev/flags.js';
+import { imgwii } from '@widev/imgwii.js';
+import { filtrarOrdenarReviews, PAISES_90, CIUDADES_ISO } from '@feature/tours/lib/listaPais.js';
 import { loadAuth } from '@feature/auth/firebaseLoader.js';
 
 const $ = (id) => document.getElementById(id);
@@ -30,6 +34,9 @@ export function inicializarClientes() {
 
   let estadoFiltro = 'pendiente';
   let slugFiltro = '';
+  let diasFiltro = 0;
+  let ordenFiltro = 'recientes';
+  let queryFiltro = '';
   let items = [];
 
   const listEl = $('clRevList');
@@ -52,25 +59,29 @@ export function inicializarClientes() {
 
   const renderLista = () => {
     if (!listEl) return;
-    const filtradas = items.filter((r) => (!slugFiltro || r.tour_slug === slugFiltro));
+    const porTour = items.filter((r) => (!slugFiltro || r.tour_slug === slugFiltro));
+    const filtradas = filtrarOrdenarReviews(porTour, { dias: diasFiltro, orden: ordenFiltro, q: queryFiltro });
     if (!filtradas.length) {
-      listEl.innerHTML = `<p class="cl-empty">No hay reseñas en estado "${esc(estadoFiltro)}"${slugFiltro ? ' para este tour' : ''}.</p>`;
+      listEl.innerHTML = `<p class="cl-empty">No hay reseñas que coincidan en "${esc(estadoFiltro)}".</p>`;
       return;
     }
 
     listEl.innerHTML = filtradas.map((r) => {
       const stars = '<i class="fa-solid fa-star" aria-hidden="true"></i>'.repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));
       const verOn = Number(r.verificada) === 1;
+      const flag = r.autor_pais ? wiflags(r.autor_pais, { lang: 'es', ciudades: CIUDADES_ISO, paises: PAISES_90 }) : { html: '' };
+      const ms = parseFechaD1(r.creado);
+      const fechaTxt = ms ? `${wiTiempo(ms, 'es')} · ${formatearFechaHora(ms, 'es')}` : '';
       return `
       <article class="cl-card" data-rev-id="${Number(r.id)}">
         <div class="cl-card-top">
           <div class="cl-meta">
             <strong>${esc(r.autor_nombre)}</strong>
-            ${r.autor_pais ? `<span class="cl-chip">${esc(r.autor_pais)}</span>` : ''}
+            ${r.autor_pais ? `<span class="cl-chip">${flag.html || ''}${esc(r.autor_pais)}</span>` : ''}
             ${r.autor_email ? `<span class="cl-chip">${esc(r.autor_email)}</span>` : ''}
             <span class="cl-chip is-${esc(r.estado)}">${esc(r.estado.toUpperCase())}</span>
             <span class="cl-chip">${esc(r.tour_slug)}</span>
-            ${r.creado ? `<span class="cl-chip">${esc(String(r.creado).slice(0, 16))}</span>` : ''}
+            ${fechaTxt ? `<span class="cl-chip"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${esc(fechaTxt)}</span>` : ''}
           </div>
           <span class="cl-stars" aria-label="${Number(r.rating)}/5">${stars}</span>
         </div>
@@ -96,6 +107,7 @@ export function inicializarClientes() {
         </div>
       </article>`;
     }).join('');
+    imgwii.ver(listEl);
   };
 
   const cargar = async () => {
@@ -127,6 +139,21 @@ export function inicializarClientes() {
 
   $('clTourFilter')?.addEventListener('change', (e) => {
     slugFiltro = e.target instanceof HTMLSelectElement ? e.target.value : '';
+    renderLista();
+  });
+
+  $('clFechaFilter')?.addEventListener('change', (e) => {
+    diasFiltro = e.target instanceof HTMLSelectElement ? Number(e.target.value || 0) : 0;
+    renderLista();
+  });
+
+  $('clOrden')?.addEventListener('change', (e) => {
+    ordenFiltro = e.target instanceof HTMLSelectElement ? e.target.value : 'recientes';
+    renderLista();
+  });
+
+  $('clSearch')?.addEventListener('input', (e) => {
+    queryFiltro = e.target instanceof HTMLInputElement ? e.target.value.trim() : '';
     renderLista();
   });
 

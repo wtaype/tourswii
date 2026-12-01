@@ -119,6 +119,14 @@
   border-color: rgba(245, 158, 11, 0.45);
 }
 
+.cl-tools-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cl-inp,
 .cl-sel {
   height: 36px;
   padding: 0 12px;
@@ -128,7 +136,25 @@
   color: var(--tx1);
   font-family: inherit;
   font-size: var(--fz_s2);
-  max-width: 280px;
+  max-width: 240px;
+}
+
+.cl-chip {
+  padding: 2px 8px;
+  border-radius: var(--r_pill);
+  font-size: var(--fz_s1);
+  font-weight: 700;
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  color: var(--tx2);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cl-chip svg {
+  border-radius: 2px;
+  flex-shrink: 0;
 }
 
 .cl-list {

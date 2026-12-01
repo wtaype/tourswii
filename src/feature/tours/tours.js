@@ -4,6 +4,8 @@
 import { wiGaleria, abrirGaleria } from '@widev/galeria.js';
 import { wiVista } from '@widev/animacion.js';
 import { getls, savels, removels } from '@widev/storage.js';
+import { avatar } from '@widev/nombre.js';
+import { wiTiempo, formatearFechaHora, parseFechaD1 } from '@widev/fecha.js';
 import '@widev/witip.js';
 import { configurar, STORAGE_KEY, WHATSAPP_DEFECTO, formatearTarifa, buildWaUrl } from '@semillas';
 
@@ -245,35 +247,130 @@ function initReviewsD1(slug) {
     btn.addEventListener('click', () => syncStars(btn.getAttribute('data-star'), true));
   });
 
+  const lang = document.documentElement?.lang || 'es';
+  const toolsEl = $('tpRevTools');
+  const sortEl = $('tpRevSort');
+  const fechaFiltroEl = $('tpRevFechaFiltro');
+  const paisInp = $('tpRevPais');
+  let rawReviews = [];
+  let revMods = null;
+
+  const getRevMods = () => (revMods ||= Promise.all([
+    import('@widev/flags.js'),
+    import('./lib/listaPais.js'),
+    import('@widev/imgwii.js')
+  ]).then(([f, p, img]) => ({ wiflags: f.wiflags, ...p, imgwii: img.imgwii })));
+
+  if (paisInp) {
+    paisInp.addEventListener('focus', async () => {
+      try {
+        const [{ wiSugerencias }, { getSugerenciasPais }] = await Promise.all([
+          import('@widev/sugerencias.js'),
+          import('./lib/listaPais.js')
+        ]);
+        wiSugerencias(paisInp, {
+          sugerencias: () => getSugerenciasPais(lang),
+          maxResultados: 6,
+          onSelect: () => guardarBorrador()
+        });
+        paisInp.dispatchEvent(new Event('input'));
+      } catch {}
+    }, { once: true });
+  }
+
+  const setMsg = (txt, tipo = '') => {
+    if (!msgEl) return;
+    const span = msgEl.querySelector('span');
+    const ico = msgEl.querySelector('i');
+    msgEl.classList.remove('is-ok', 'is-err');
+    if (tipo === 'ok') {
+      msgEl.classList.add('is-ok');
+      if (ico) ico.className = 'fa-solid fa-circle-check';
+    } else if (tipo === 'err') {
+      msgEl.classList.add('is-err');
+      if (ico) ico.className = 'fa-solid fa-circle-exclamation';
+    } else if (ico) {
+      ico.className = 'fa-solid fa-shield-halved';
+    }
+    if (span) span.textContent = txt || msgEl.dataset.hint || '';
+  };
+
+  const renderCards = async () => {
+    if (!rawReviews.length) {
+      list.innerHTML = `<p class="tw-tp-rev-empty">${escHtml(list.dataset.empty)}</p>`;
+      return;
+    }
+    const { wiflags, filtrarOrdenarReviews, PAISES_90, CIUDADES_ISO, imgwii } = await getRevMods();
+    const orden = sortEl instanceof HTMLSelectElement ? sortEl.value : 'recientes';
+    const dias = fechaFiltroEl instanceof HTMLSelectElement ? Number(fechaFiltroEl.value || 0) : 0;
+    const items = filtrarOrdenarReviews(rawReviews, { dias, orden });
+    list.innerHTML = items.length
+      ? items.map((r) => {
+        const stars = '<i class="fa-solid fa-star" aria-hidden="true"></i>'.repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));
+        const ms = parseFechaD1(r.creado);
+        const rel = ms ? wiTiempo(ms, lang) : '';
+        const abs = ms ? formatearFechaHora(ms, lang) : '';
+        const flag = r.autor_pais ? wiflags(r.autor_pais, { lang, ciudades: CIUDADES_ISO, paises: PAISES_90 }) : { html: '' };
+        const respMs = parseFechaD1(r.respondido);
+        const respRel = respMs ? wiTiempo(respMs, lang) : '';
+        return `<article class="tw-tp-rev-card">
+          <div class="tw-tp-rev-card-top">
+            <div class="tw-tp-rev-author">
+              <span class="tw-tp-rev-ava" aria-hidden="true">${escHtml(avatar(r.autor_nombre || 'V'))}</span>
+              <div>
+                <div class="tw-tp-rev-who">
+                  <strong>${escHtml(r.autor_nombre)}</strong>
+                  ${r.autor_pais ? `<span class="tw-tp-rev-pais">${flag.html || ''}${escHtml(r.autor_pais)}</span>` : ''}
+                  ${Number(r.verificada) === 1 ? `<span class="tw-tp-rev-ver"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escHtml(list.dataset.verified)}</span>` : ''}
+                </div>
+                ${rel ? `<span class="tw-tp-rev-time" data-witip="${escHtml(abs)}"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${escHtml(rel)} · ${escHtml(abs)}</span>` : ''}
+              </div>
+            </div>
+            <span class="tw-tp-rev-score" aria-label="${Number(r.rating || 5)}/5">${stars}</span>
+          </div>
+          <p class="tw-tp-rev-bubble">${escHtml(r.comentario)}</p>
+          ${r.respuesta_gestor ? `<div class="tw-tp-rev-reply">
+            <div class="tw-tp-rev-replyhead">
+              <strong><i class="fa-solid fa-compass" aria-hidden="true"></i> ${escHtml(list.dataset.reply)}</strong>
+              ${respRel ? `<span>${escHtml(respRel)}</span>` : ''}
+            </div>
+            <div>${escHtml(r.respuesta_gestor)}</div>
+          </div>` : ''}
+        </article>`;
+      }).join('')
+      : `<p class="tw-tp-rev-empty">${escHtml(list.dataset.empty)}</p>`;
+    imgwii?.ver(list);
+  };
+
+  let visibleEnViewport = !('IntersectionObserver' in window);
+  const intentarPintarLista = () => { if (visibleEnViewport) renderCards(); };
+
   const pintar = (data) => {
-    const items = Array.isArray(data?.reviews) ? data.reviews : [];
-    const total = Number(data?.total || items.length || 0);
+    rawReviews = Array.isArray(data?.reviews) ? data.reviews : [];
+    const total = Number(data?.total || rawReviews.length || 0);
     const prom = Number(data?.promedio || 0).toFixed(1);
     if (statEl) {
       statEl.hidden = total <= 0;
       if (total > 0) statEl.innerHTML = `<i class="fa-solid fa-star" aria-hidden="true"></i> ${prom} (${total})`;
     }
-    if (topRateTxt && total > 0) {
-      topRateTxt.textContent = `${prom} (${total})`;
-    }
-    list.innerHTML = items.length
-      ? items.map((r) => {
-        const stars = '<i class="fa-solid fa-star" aria-hidden="true"></i>'.repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));
-        return `<article class="tw-tp-rev-card">
-          <div class="tw-tp-rev-card-top">
-            <div class="tw-tp-rev-who">
-              <strong>${escHtml(r.autor_nombre)}</strong>
-              ${r.autor_pais ? `<span class="tw-tp-rev-pais">${escHtml(r.autor_pais)}</span>` : ''}
-              ${Number(r.verificada) === 1 ? `<span class="tw-tp-rev-ver"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escHtml(list.dataset.verified)}</span>` : ''}
-            </div>
-            <span class="tw-tp-rev-score" aria-label="${Number(r.rating || 5)}/5">${stars}</span>
-          </div>
-          <p>${escHtml(r.comentario)}</p>
-          ${r.respuesta_gestor ? `<div class="tw-tp-rev-reply"><strong>${escHtml(list.dataset.reply)}</strong>${escHtml(r.respuesta_gestor)}</div>` : ''}
-        </article>`;
-      }).join('')
-      : `<p class="tw-tp-rev-empty">${escHtml(list.dataset.empty)}</p>`;
+    if (topRateTxt && total > 0) topRateTxt.textContent = `${prom} (${total})`;
+    if (toolsEl) toolsEl.hidden = total <= 1;
+    intentarPintarLista();
   };
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) {
+        visibleEnViewport = true;
+        io.disconnect();
+        renderCards();
+      }
+    }, { rootMargin: '250px' });
+    io.observe(box);
+  }
+
+  sortEl?.addEventListener('change', renderCards);
+  fechaFiltroEl?.addEventListener('change', renderCards);
 
   fetch(`/api/reviews?slug=${encodeURIComponent(slug)}`)
     .then((r) => r.json().catch(() => null))
@@ -295,7 +392,7 @@ function initReviewsD1(slug) {
       comentario: String(fd.get('comentario') || '').trim()
     };
     btn.disabled = true;
-    if (msgEl) { msgEl.hidden = true; msgEl.classList.remove('is-err'); }
+    setMsg(msgEl?.dataset.hint || '');
     try {
       const res = await fetch('/api/reviews', {
         method: 'POST',
@@ -307,10 +404,10 @@ function initReviewsD1(slug) {
       removels(draftKey);
       form.reset();
       syncStars(5);
-      if (msgEl) { msgEl.textContent = list.dataset.sent || 'Enviado'; msgEl.hidden = false; }
+      setMsg(list.dataset.sent || 'Enviado', 'ok');
     } catch (err) {
       guardarBorrador();
-      if (msgEl) { msgEl.textContent = err?.message || 'Error'; msgEl.classList.add('is-err'); msgEl.hidden = false; }
+      setMsg(err?.message || 'Error', 'err');
     } finally {
       btn.disabled = false;
     }
