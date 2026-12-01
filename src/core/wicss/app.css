@@ -817,3 +817,38 @@ main,
     height: 32px;
   }
 }
+
+/* Modal Galería Fullscreen 100vw x 100dvh (sin modificar witema.css) */
+#wi_img_modal.modal {
+  padding: 0 !important;
+}
+
+#wi_img_modal .modalBody.wim_body {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: rgba(6, 10, 18, 0.94) !important;
+}
+
+#wi_img_modal .wim_img_wrap {
+  padding: 54px 14px 108px !important;
+}
+
+#wi_img_modal .wim_img {
+  border-radius: 8px !important;
+}
+
+@media (max-width: 768px) {
+  #wi_img_modal .modalBody.wim_body {
+    max-width: 100vw !important;
+    border-radius: 0 !important;
+  }
+
+  #wi_img_modal .wim_img_wrap {
+    padding: 50px 6px 102px !important;
+  }
+}

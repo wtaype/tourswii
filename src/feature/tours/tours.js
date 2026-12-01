@@ -59,7 +59,6 @@ export function initTours() {
 
   let galIdxActivo = 0;
   const heroImg = $('tpGalHeroImg');
-  const capEl = $('tpGalCap');
   const thumbs = Array.from(root.querySelectorAll('.tw-tp-thumb'));
 
   thumbs.forEach((btn, idx) => {
@@ -77,7 +76,6 @@ export function initTours() {
           heroImg.src = realSrc;
         }
         heroImg.alt = img.alt;
-        if (capEl) capEl.textContent = img.alt || '';
       }
     });
   });
@@ -86,11 +84,10 @@ export function initTours() {
     const imgs = Array.from(root.querySelectorAll('.tw-tp-gal-img'));
     const target = imgs[galIdxActivo] || imgs[0];
     if (target instanceof HTMLImageElement) {
-      abrirGaleria(target, '.tw-tp-gal-img', capEl?.textContent || slug);
+      abrirGaleria(target, '.tw-tp-gal-img', heroImg?.alt || slug);
     }
   };
 
-  $('tpGalOpenBtn')?.addEventListener('click', (e) => { e.stopPropagation(); abrirLightboxActual(); });
   $('tpGalMain')?.addEventListener('click', abrirLightboxActual);
   $('tpGalMain')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirLightboxActual(); }
@@ -101,23 +98,52 @@ export function initTours() {
   const paxValEl = $('tpPaxVal');
   const totalEl = $('tpTotal');
   const waBtn = $('tpWaBtn');
+  const stickyBar = $('tpStickyBar');
+  const stickyPriceEl = $('tpStickyPrice');
+  const stickyMetaEl = $('tpStickyMetaTxt');
+  const stickyWaBtn = $('tpStickyWaBtn');
+  const bookCard = $('tpBookCard');
 
-  if (fechaInp instanceof HTMLInputElement && !fechaInp.value) {
+  const fmtIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  if (fechaInp instanceof HTMLInputElement) {
     const h = new Date();
-    fechaInp.min = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
+    const manana = new Date(h.getFullYear(), h.getMonth(), h.getDate() + 1);
+    fechaInp.min = fmtIso(h);
+    if (!fechaInp.value) fechaInp.value = fmtIso(manana);
   }
 
   let pax = 1;
   const actualizarCalculo = (moneda = getMoneda()) => {
     if (paxValEl) paxValEl.textContent = String(pax);
-    if (totalEl) {
-      totalEl.setAttribute('data-price-pax', String(pax));
-      totalEl.textContent = formatearTarifa(pen, usd, moneda, pax);
+    const totalTxt = formatearTarifa(pen, usd, moneda, pax);
+    [totalEl, stickyPriceEl].forEach((el) => {
+      if (!el) return;
+      el.setAttribute('data-price-pax', String(pax));
+      el.textContent = totalTxt;
+    });
+    const rawFecha = fechaInp instanceof HTMLInputElement ? fechaInp.value : '';
+    if (stickyMetaEl) {
+      const [, mm, dd] = rawFecha.split('-');
+      stickyMetaEl.textContent = dd && mm ? `${dd}/${mm} · ${pax} pax` : `${pax} pax`;
     }
-    const fechaTxt = fechaInp instanceof HTMLInputElement && fechaInp.value ? fechaInp.value.replace(/-/g, '/') : '';
+    const fechaTxt = rawFecha ? rawFecha.replace(/-/g, '/') : '';
     const horaTxt = horarioSel instanceof HTMLSelectElement ? horarioSel.value : horarioDef;
-    waBtn?.setAttribute('href', construirUrlWa({ pen, usd, titulo, tpl: waTpl, tel: waTel, moneda, pax, fecha: fechaTxt, horario: horaTxt }));
+    const waUrl = construirUrlWa({ pen, usd, titulo, tpl: waTpl, tel: waTel, moneda, pax, fecha: fechaTxt, horario: horaTxt });
+    waBtn?.setAttribute('href', waUrl);
+    stickyWaBtn?.setAttribute('href', waUrl);
   };
+
+  $('tpStickyGoForm')?.addEventListener('click', () => {
+    bookCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  if (stickyBar && bookCard && 'IntersectionObserver' in window) {
+    const ioBook = new IntersectionObserver(
+      (entries) => stickyBar.classList.toggle('is-hidden', Boolean(entries[0]?.isIntersecting)),
+      { threshold: 0.15 }
+    );
+    ioBook.observe(bookCard);
+  }
 
   $('tpPaxMinus')?.addEventListener('click', () => { if (pax > 1) { pax--; actualizarCalculo(); } });
   $('tpPaxPlus')?.addEventListener('click', () => { if (pax < 20) { pax++; actualizarCalculo(); } });

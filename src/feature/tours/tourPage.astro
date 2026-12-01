@@ -62,8 +62,6 @@ const waInicial = construirUrlWhatsAppTour({
 });
 
 const otrosTours = ordenarTours((datosTours || []).filter((x: any) => x?.activo !== false && x.docId !== tour.docId && x.slug !== tour.slug)).slice(0, 2);
-const homeUrl = buildRuta('/', idioma);
-const toursSectionUrl = `${homeUrl}#tours`;
 const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias : [];
 const chipEntries = [
   { key: 'duracion', icono: TOURS_UI.chipsIconos.duracion, lbl: ui.chips?.duracion || 'Duración', val: det.chips?.duracion || tour.duracion || '' },
@@ -86,33 +84,8 @@ const chipEntries = [
   data-wa-tel={aj.whatsappOverride || appContacto.whatsapp || ''}
 >
   <div class="conwii">
-    <!-- Breadcrumb + Cabecera limpia -->
+    <!-- Cabecera limpia (sin breadcrumb visual; BreadcrumbList permanece en JSON-LD SEO) -->
     <header class="tw-tp-head">
-      <nav aria-label="Breadcrumb">
-        <ol class="tw-tp-crumb">
-          <li><a href={homeUrl}>{ui.home}</a></li>
-          <li aria-hidden="true">/</li>
-          <li><a href={toursSectionUrl}>{ui.toursNav}</a></li>
-          <li aria-hidden="true">/</li>
-          <li class="is-curr">{tl.titulo || titulo}</li>
-        </ol>
-      </nav>
-
-      <div class="tw-tp-badges">
-        {tl.tag && <span class="tw-tp-tag">{tl.tag}</span>}
-        {Number(tour.rating) > 0 && (
-          <span class="tw-tp-rate">
-            <i class="fa-solid fa-star" aria-hidden="true"></i>
-            <b>{Number(tour.rating).toFixed(1)}</b>
-            {Number(tour.reservasQ) > 0 && <span>({tour.reservasQ})</span>}
-          </span>
-        )}
-        <span class="tw-tp-direct">
-          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-          <span>{ui.directBadge}</span>
-        </span>
-      </div>
-
       <h1 class="tw-tp-h1">{titulo}</h1>
     </header>
 
@@ -123,16 +96,6 @@ const chipEntries = [
         <div class="tw-tp-box tw-tp-gallery">
           <div class="tw-tp-gal-main" id="tpGalMain" role="button" tabindex="0" aria-label={ui.galleryBtn}>
             <img id="tpGalHeroImg" src={galeriaRaw[0]?.src || imgCover} alt={galeriaRaw[0]?.alt || titulo} width="860" height="500" fetchpriority="high" decoding="async" />
-            <div class="tw-tp-gal-overlay">
-              <div>
-                <strong id="tpGalCap">{galeriaRaw[0]?.alt || tl.titulo || titulo}</strong>
-                <span><i class="fa-solid fa-expand" aria-hidden="true"></i> {ui.galleryHint}</span>
-              </div>
-              <button type="button" class="tw-tp-gal-btn" id="tpGalOpenBtn">
-                <i class="fa-solid fa-images" aria-hidden="true"></i>
-                <span>{ui.galleryBtn} ({galeriaRaw.length})</span>
-              </button>
-            </div>
           </div>
 
           {galeriaRaw.length > 1 && (
@@ -156,8 +119,22 @@ const chipEntries = [
           )}
         </div>
 
-        <!-- 2. Resumen & Chips Clave -->
+        <!-- 2. Badges de Confianza, Resumen & Chips Clave -->
         <div class="tw-tp-box tw-tp-strip">
+          <div class="tw-tp-badges">
+            {tl.tag && <span class="tw-tp-tag">{tl.tag}</span>}
+            {Number(tour.rating) > 0 && (
+              <span class="tw-tp-rate">
+                <i class="fa-solid fa-star" aria-hidden="true"></i>
+                <b>{Number(tour.rating).toFixed(1)}</b>
+                {Number(tour.reservasQ) > 0 && <span>({tour.reservasQ})</span>}
+              </span>
+            )}
+            <span class="tw-tp-direct">
+              <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+              <span>{ui.directBadge}</span>
+            </span>
+          </div>
           {tl.resumen && <p class="tw-tp-lead">{tl.resumen}</p>}
           {chipEntries.length > 0 && (
             <div class="tw-tp-chips">
@@ -291,7 +268,7 @@ const chipEntries = [
                   </li>
                 </ul>
                 {appContacto.mapsUrl && (
-                  <a href={appContacto.mapsUrl} target="_blank" rel="noopener noreferrer" class="sb-btn-vermas tw-tp-maps-btn">
+                  <a href={appContacto.mapsUrl} target="_blank" rel="noopener noreferrer" class="tw-tp-maps-btn">
                     <i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i>
                     <span>{ui.openMaps}</span>
                   </a>
@@ -327,7 +304,7 @@ const chipEntries = [
 
       <!-- SIDEBAR STICKY: Calculadora Pax/Fecha/Horario + Moneda Global + WhatsApp -->
       <aside class="tw-tp-sidebar" aria-label={ui.bookWaBtn}>
-        <div class="tw-tp-book-card">
+        <div class="tw-tp-book-card" id="tpBookCard">
           <div class="tw-tp-book-head">
             <span class="tw-tp-book-lbl">{ui.bookFrom}</span>
             <div class="tw-tp-book-price-row">
@@ -393,7 +370,7 @@ const chipEntries = [
               </strong>
             </div>
 
-            <a href={waInicial} target="_blank" rel="noopener noreferrer" class="sb-btn-wa tw-tp-wa-btn" id="tpWaBtn">
+            <a href={waInicial} target="_blank" rel="noopener noreferrer" class="tw-tp-wa-btn" id="tpWaBtn">
               <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
               <span>{ajLang.btnDetalleWa || ui.bookWaBtn}</span>
             </a>
@@ -414,7 +391,7 @@ const chipEntries = [
     {otrosTours.length > 0 && (
       <section class="tw-tp-cross tw-tp-anim" aria-label={ui.otherTitle}>
         <header class="tw-tp-cross-head">
-          <span class="sb-pill">{ui.otherTag}</span>
+          <span class="tw-tp-cross-pill">{ui.otherTag}</span>
           <h2>{ui.otherTitle}</h2>
         </header>
         <div class="tw-tp-cross-grid">
@@ -439,5 +416,24 @@ const chipEntries = [
         </div>
       </section>
     )}
+  </div>
+
+  <!-- Barra Flotante Móvil sobre Bottom Nav -->
+  <div class="tw-tp-sticky-bar" id="tpStickyBar">
+    <button type="button" class="tw-tp-sticky-info" id="tpStickyGoForm">
+      <strong
+        id="tpStickyPrice"
+        data-price-pen={pen}
+        data-price-usd={usd}
+        data-price-pax="1"
+      >
+        {precioInicial}
+      </strong>
+      <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> <b id="tpStickyMetaTxt">{ui.dateLbl}</b></span>
+    </button>
+    <a href={waInicial} target="_blank" rel="noopener noreferrer" class="tw-tp-wa-btn tw-tp-sticky-wa" id="tpStickyWaBtn">
+      <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+      <span>{ajLang.btnReservar || ui.bookWaBtn}</span>
+    </a>
   </div>
 </section>
