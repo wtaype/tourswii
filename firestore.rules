@@ -37,11 +37,10 @@ service cloud.firestore {
       allow write: if esGestor();
     }
 
-    // 4. Artículos del Blog y Métricas (blogs)
+    // 4. Artículos del Blog y Ajustes (blogs) — métricas públicas viven en D1 (blogwii)
     match /blogs/{id} {
       allow read: if true;
-      allow create, delete: if esGestor();
-      allow update: if esGestor() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vistas', 'likes']);
+      allow write: if esGestor();
     }
 
     // 5. Galería Multimedia WebP (galeria)

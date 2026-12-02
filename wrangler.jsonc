@@ -16,5 +16,11 @@
       "database_name": "tourswii-db",
       "database_id": "98913332-93be-42f1-8d2f-8a7858adb316"
     }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "tourswii-media"
+    }
   ]
 }

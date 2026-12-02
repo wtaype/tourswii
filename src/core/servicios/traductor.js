@@ -166,12 +166,6 @@ const schemaBlogFicha = OBJ({
   md: STR
 });
 
-const schemaCtaBlogFicha = OBJ({
-  titulo: STR,
-  subtitulo: STR,
-  btn: STR
-});
-
 /** Traduce un artículo completo (incluyendo Markdown, slug SEO y alertas) al idioma destino. */
 export async function traducirBlogIA(
   origenBlog,
@@ -235,15 +229,4 @@ export async function traducirBlogBatchIA(
 
   await Promise.all(workers);
   return { resultados, errores };
-}
-
-export function traducirCtaBlogIA(origenEs, destinos, contexto) {
-  return ejecutarTraduccionBatch({
-    origenEs,
-    fichaSchema: schemaCtaBlogFicha,
-    destinos,
-    contexto,
-    maxPorLote: 5,
-    reglas: '- Mantén textos persuasivos cortos y claros para banner de reserva turística.'
-  });
 }

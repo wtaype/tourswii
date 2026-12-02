@@ -29,15 +29,6 @@ export const SERVICIOS_PRESETS = {
     placeholder: 'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/...',
     permiteTest: true
   },
-  r2: {
-    id: 'r2',
-    nombre: 'Cloudflare R2 (Media)',
-    descripcion: 'Almacenamiento WebP para Hero, Logo y Galería',
-    icono: 'fa-solid fa-cloud-arrow-up',
-    tono: 'r2',
-    placeholder: '{"accountId":"...","accessKeyId":"...","secretAccessKey":"...","bucket":"..."}',
-    permiteTest: false
-  },
   resend: {
     id: 'resend',
     nombre: 'Resend (Correos)',

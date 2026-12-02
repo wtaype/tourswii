@@ -22,10 +22,16 @@ import { CATEGORIAS_BLOG, IDIOMAS_BLOG } from './dataBlogs.js';
       </button>
     </div>
 
-    <a href="/blog/" target="_blank" rel="noopener noreferrer" class="bl-btn-ver">
-      <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-      <span>Ver blog</span>
-    </a>
+    <div class="bl-top-acts">
+      <button type="button" class="bl-btn-sec bl-btn-nuevo" id="blBtnNuevo" data-witip="Crear un nuevo artículo limpio">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        <span>Nuevo Post</span>
+      </button>
+      <a href="/blog/" target="_blank" rel="noopener noreferrer" class="bl-btn-ver">
+        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+        <span>Ver blog</span>
+      </a>
+    </div>
   </header>
 
   <!-- ── TAB 1: REDACTOR DE PUBLICACIÓN ── -->
@@ -90,7 +96,7 @@ import { CATEGORIAS_BLOG, IDIOMAS_BLOG } from './dataBlogs.js';
             <button type="button" data-md="quote" title="Cita"><i class="fa-solid fa-quote-right"></i></button>
             <button type="button" data-md="table" title="Tabla"><i class="fa-solid fa-table"></i></button>
             <button type="button" data-md="img" title="Imagen Markdown"><i class="fa-regular fa-image"></i></button>
-            <button type="button" id="blBtnR2Md" class="is-accent" title="Subir imagen WebP a R2 e insertar" hidden>
+            <button type="button" id="blBtnR2Md" class="is-accent" title="Subir imagen WebP a R2 e insertar">
               <i class="fa-solid fa-cloud-arrow-up"></i>
             </button>
             <input type="file" id="blFileR2Md" accept="image/*" hidden />
@@ -109,27 +115,19 @@ import { CATEGORIAS_BLOG, IDIOMAS_BLOG } from './dataBlogs.js';
       <!-- Columna Lateral (Inspector Estilo Apple) -->
       <aside class="bl-editor-side">
         <div class="bl-card bl-ios-card bl-save-box">
+          <input type="hidden" id="blEstado" value="publicado" />
+          <input type="hidden" id="blPinVal" value="0" />
           <div class="bl-save-btns">
             <button type="submit" class="bl-btn-pri" id="blBtnGuardar">
               <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
               <span id="blBtnGuardarTxt">Publicar</span>
             </button>
-            <button type="button" class="bl-btn-sec" id="blBtnNuevo" data-witip="Limpiar editor para nuevo artículo">
-              <i class="fa-solid fa-plus" aria-hidden="true"></i>
-              <span>Nuevo</span>
+            <button type="button" class="bl-btn-sec bl-btn-draft" id="blBtnBorrador" data-witip="Guardar en borrador sin publicar">
+              <i class="fa-solid fa-file-pen" aria-hidden="true"></i>
+              <span id="blBtnBorradorTxt">Borrador</span>
             </button>
           </div>
-          <div class="bl-ios-row">
-            <select id="blEstado" class="bl-sel bl-sel-compact" aria-label="Estado">
-              <option value="publicado">Publicado</option>
-              <option value="borrador">Borrador</option>
-            </select>
-            <label class="bl-ios-toggle" data-witip="Mostrar primero en portada y catálogo">
-              <span><i class="fa-solid fa-thumbtack" aria-hidden="true"></i> Fijar</span>
-              <input type="checkbox" id="blPin" />
-              <i class="bl-ios-track" aria-hidden="true"></i>
-            </label>
-          </div>
+          <small class="bl-save-hint" id="blEstadoHint" hidden></small>
         </div>
 
         <div class="bl-card bl-ios-card bl-side-group">
@@ -186,7 +184,12 @@ import { CATEGORIAS_BLOG, IDIOMAS_BLOG } from './dataBlogs.js';
                 <span id="blBtnTradTxt">Traducir Faltantes (9)</span>
               </button>
 
-              <div class="bl-ia-row bl-cl-linkbar">
+              <div class="bl-cl-foot">
+                <span class="bl-cl-status" id="blClusterStatus"><i class="fa-solid fa-circle-nodes" aria-hidden="true"></i> Artículo único (1/10)</span>
+                <button type="button" class="bl-link-toggle" id="blBtnToggleLink">+ Enlazar otro</button>
+              </div>
+
+              <div class="bl-ia-row bl-cl-linkbar" id="blLinkBox" hidden>
                 <div class="bl-sug-wrap bl-flex-1">
                   <input type="text" id="blLinkSearch" class="bl-inp" placeholder="Vincular #ID o título existente..." autocomplete="off" />
                 </div>
@@ -216,7 +219,7 @@ import { CATEGORIAS_BLOG, IDIOMAS_BLOG } from './dataBlogs.js';
             <div class="bl-field">
               <div class="bl-lbl-row">
                 <span>Portada WebP</span>
-                <button type="button" class="bl-mini-btn is-r2" id="blBtnR2Cover" data-witip="Subir WebP optimizado a Cloudflare R2" hidden>
+                <button type="button" class="bl-mini-btn is-r2" id="blBtnR2Cover" data-witip="Subir WebP optimizado a Cloudflare R2">
                   <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Subir R2
                 </button>
               </div>
@@ -320,24 +323,10 @@ import { CATEGORIAS_BLOG, IDIOMAS_BLOG } from './dataBlogs.js';
 
     <div class="bl-card bl-side-group bl-mt">
       <div class="bl-lbl-row">
-        <div class="bl-side-tit"><i class="fa-solid fa-language" aria-hidden="true"></i> Textos del Banner CTA Multi-Idioma</div>
+        <div class="bl-side-tit"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Textos del Banner CTA (Español)</div>
         <button type="submit" class="bl-btn-pri bl-btn-fit" id="blAjGuardar">
           <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
           <span>Guardar Ajustes</span>
-        </button>
-      </div>
-      <div class="bl-aj-langbar">
-        <div class="bl-lang-pills" id="blAjLangPills">
-          {IDIOMAS_BLOG.map((l, idx) => (
-            <button type="button" class={`bl-lang-pill ${idx === 0 ? 'is-on' : ''}`} data-aj-lang={l.code} data-witip={l.nombre}>
-              <span class="bl-flag" set:html={l.banderaSvg} />
-              <span>{l.label}</span>
-            </button>
-          ))}
-        </div>
-        <button type="button" class="bl-btn-ia" id="blAjTradIA" data-witip="Traduce desde Español a los 9 idiomas restantes">
-          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-          <span>Traducir IA</span>
         </button>
       </div>
       <label class="bl-field">

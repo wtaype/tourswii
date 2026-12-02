@@ -3,6 +3,11 @@ const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken
 const ROLES_VALIDOS = new Set(['personal', 'gestor', 'admin']);
 const ESTADOS_REV = new Set(['pendiente', 'aprobada', 'rechazada']);
 const REV_CACHE_CC = 'public, max-age=300, stale-while-revalidate=600';
+const MEDIA_CACHE_CC = 'public, max-age=31536000, immutable';
+const MIME_MEDIA_OK = new Set(['image/webp', 'image/jpeg', 'image/png', 'image/avif', 'image/gif', 'image/svg+xml']);
+const MAX_MEDIA_BYTES = 6 * 1024 * 1024;
+const cleanMediaKey = (raw = '') =>
+  String(raw || '').replace(/^\/+/, '').replace(/\.\.+/g, '').replace(/[^a-zA-Z0-9/_.-]/g, '-').slice(0, 140);
 
 let _jwksCache = { exp: 0, keys: [] };
 const _cryptoKeyCache = new Map();
@@ -294,11 +299,89 @@ async function handleGestorReviews(request, env, url) {
   return json({ ok: false, error: 'Método no permitido' }, 405);
 }
 
+async function handlePublicMedia(request, env, url, ctx) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new Response('Method Not Allowed', { status: 405 });
+  }
+  const key = cleanMediaKey(url.pathname.slice('/media/'.length));
+  if (!key || !env.MEDIA) return new Response('Not Found', { status: 404 });
+
+  const cache = getEdgeCache();
+  const cacheReq = new Request(`${url.origin}/media/${key}`, { method: 'GET' });
+  if (cache) {
+    const hit = await cache.match(cacheReq);
+    if (hit) return request.method === 'HEAD' ? new Response(null, { status: hit.status, headers: hit.headers }) : hit;
+  }
+
+  const obj = await env.MEDIA.get(key);
+  if (!obj) return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  if (!headers.get('content-type')) headers.set('content-type', 'image/webp');
+  headers.set('etag', obj.httpEtag);
+  headers.set('cache-control', MEDIA_CACHE_CC);
+
+  const res = new Response(request.method === 'HEAD' ? null : obj.body, { status: 200, headers });
+  if (cache && request.method === 'GET') ctx?.waitUntil(cache.put(cacheReq, res.clone()));
+  return res;
+}
+
+async function handleGestorMedia(request, env, url) {
+  if (!env.MEDIA) return json({ ok: false, error: 'Bucket R2 MEDIA no configurado' }, 500);
+  const projectId = env.FIREBASE_PROJECT_ID || 'tourswii';
+  const gestor = await verificarGestorFirebase(request, projectId);
+  if (!gestor) return json({ ok: false, error: 'No autorizado' }, 401);
+
+  if (request.method === 'GET') {
+    const prefix = cleanMediaKey(url.searchParams.get('prefix') || '');
+    const list = await env.MEDIA.list({ prefix, limit: 200 });
+    return json({
+      ok: true,
+      objetos: (list.objects || []).map((o) => ({ key: o.key, url: `/media/${o.key}`, size: o.size, uploaded: o.uploaded }))
+    });
+  }
+
+  if (request.method === 'POST') {
+    const form = await request.formData().catch(() => null);
+    const file = form?.get('file');
+    if (!(file instanceof Blob)) return json({ ok: false, error: 'Archivo requerido (campo file)' }, 400);
+    if (file.size <= 0 || file.size > MAX_MEDIA_BYTES) return json({ ok: false, error: 'Tamaño máximo permitido: 6 MB' }, 400);
+    const mime = String(file.type || 'image/webp').toLowerCase();
+    if (!MIME_MEDIA_OK.has(mime)) return json({ ok: false, error: 'Solo se permiten imágenes (WebP/PNG/JPG/AVIF)' }, 400);
+
+    const ext = mime.includes('svg') ? 'svg' : mime.includes('png') ? 'png' : mime.includes('jpeg') ? 'jpg' : mime.includes('avif') ? 'avif' : 'webp';
+    const rawKey = String(form?.get('key') || '').trim();
+    const carpeta = cleanMediaKey(String(form?.get('carpeta') || 'general')) || 'general';
+    const key = rawKey ? cleanMediaKey(rawKey) : `${carpeta}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+
+    await env.MEDIA.put(key, await file.arrayBuffer(), {
+      httpMetadata: { contentType: mime, cacheControl: MEDIA_CACHE_CC }
+    });
+    const cache = getEdgeCache();
+    if (cache) await cache.delete(new Request(`${url.origin}/media/${key}`, { method: 'GET' }));
+    return json({ ok: true, key, url: `/media/${key}`, size: file.size });
+  }
+
+  if (request.method === 'DELETE') {
+    const key = cleanMediaKey(url.searchParams.get('key') || '');
+    if (!key) return json({ ok: false, error: 'Parámetro key requerido' }, 400);
+    await env.MEDIA.delete(key);
+    const cache = getEdgeCache();
+    if (cache) await cache.delete(new Request(`${url.origin}/media/${key}`, { method: 'GET' }));
+    return json({ ok: true, key });
+  }
+
+  return json({ ok: false, error: 'Método no permitido' }, 405);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/media/')) return handlePublicMedia(request, env, url, ctx);
     if (url.pathname === '/api/reviews') return handlePublicReviews(request, env, url, ctx);
     if (url.pathname === '/api/gestor/reviews') return handleGestorReviews(request, env, url);
+    if (url.pathname === '/api/gestor/media') return handleGestorMedia(request, env, url);
     if (url.pathname.startsWith('/api/')) return json({ ok: false, error: 'Not found' }, 404);
     return env.ASSETS.fetch(request);
   }

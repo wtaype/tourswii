@@ -15,7 +15,6 @@ import {
   calcularTrayectoria
 } from './dataApp.js';
 import { traducirPaqueteApp } from '@core/servicios/traductor.js';
-import { obtenerSecretoServicio } from '@feature/personal/modulos/perfil/boveda.js';
 
 const $ = (id) => document.getElementById(id);
 const val = (id) => ($(id)?.value ?? '').trim();
@@ -124,7 +123,6 @@ export function inicializarApp() {
   let memoria = obtenerSnapshotApp();
   let idiomaActivo = 'es';
   let dirty = false;
-  let credsR2 = null;
 
   const setDirty = (estado) => {
     dirty = estado;
@@ -541,46 +539,34 @@ export function inicializarApp() {
     }
   });
 
-  // ── R2 Upload Condicional ──
-  (async () => {
-    try {
-      const sec = await obtenerSecretoServicio('r2');
-      if (sec) {
-        const parsed = JSON.parse(sec);
-        if (parsed?.accountId && parsed?.accessKeyId && parsed?.secretAccessKey && parsed?.bucket) {
-          credsR2 = parsed;
-        }
+  // ── R2 Upload Directo (Cloudflare Worker Binding MEDIA) ──
+  (() => {
+    const btnR2 = $('btnSubirHeroR2');
+    const fileInp = $('apFileHero');
+    if (!btnR2 || !fileInp) return;
+    btnR2.hidden = false;
+
+    btnR2.addEventListener('click', () => fileInp.click());
+    fileInp.addEventListener('change', async () => {
+      const file = fileInp.files?.[0];
+      if (!file) return;
+      wiSpin(btnR2, true, 'Subiendo WebP...');
+      try {
+        const { subirImagenR2 } = await import('@core/servicios/r2Storage.js');
+        const res = await subirImagenR2(file, 'portada');
+        setVal('ap_hero_imagen', res.url);
+        leerNivel1AMemoria();
+        setDirty(true);
+        actualizarPreviews();
+        Notificacion(`Imagen WebP subida (${res.pesoKb} KB).`, 'success');
+      } catch (err) {
+        console.error('[R2 Hero]', err);
+        Notificacion(err?.message || 'Error al subir imagen a Cloudflare R2.', 'error');
+      } finally {
+        fileInp.value = '';
+        wiSpin(btnR2, false);
       }
-      const { tieneR2Env } = await import('@core/servicios/r2Storage.js');
-      if (!credsR2 && !tieneR2Env()) return;
-
-      const btnR2 = $('btnSubirHeroR2');
-      const fileInp = $('apFileHero');
-      if (!btnR2 || !fileInp) return;
-      btnR2.hidden = false;
-
-      btnR2.addEventListener('click', () => fileInp.click());
-      fileInp.addEventListener('change', async () => {
-        const file = fileInp.files?.[0];
-        if (!file) return;
-        wiSpin(btnR2, true, 'Subiendo WebP...');
-        try {
-          const { subirImagenR2 } = await import('@core/servicios/r2Storage.js');
-          const res = await subirImagenR2(file, 'portada', { credenciales: credsR2 });
-          setVal('ap_hero_imagen', res.url);
-          leerNivel1AMemoria();
-          setDirty(true);
-          actualizarPreviews();
-          Notificacion(`Imagen WebP subida (${res.pesoKb} KB).`, 'success');
-        } catch (err) {
-          console.error('[R2 Hero]', err);
-          Notificacion(err?.message || 'Error al subir imagen a Cloudflare R2.', 'error');
-        } finally {
-          fileInp.value = '';
-          wiSpin(btnR2, false);
-        }
-      });
-    } catch {}
+    });
   })();
 
   // ── Guardado Central (Fase 1 0ms + 10 Idiomas en Firestore + Smart Dock Fase 2) ──

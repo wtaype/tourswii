@@ -37,22 +37,10 @@ export const AJUSTES_BLOG_SEED = {
   categoriaDefecto: CATEGORIAS_BLOG[0],
   ctaActivo: true,
   ctaUrl: `https://wa.me/${datosApp?.contacto?.whatsapp || configurar.rutas.contacto}`,
-  ctaIdiomas: {
-    es: {
-      titulo: '¿Listo para vivir el Sunset en Huacachina?',
-      subtitulo: 'Reserva directo sin comisiones: buggy 4x4, sandboard pro, fotos HD y fogata.',
-      btn: 'Reservar por WhatsApp'
-    },
-    en: {
-      titulo: 'Ready to experience Huacachina Sunset?',
-      subtitulo: 'Book direct with zero fees: 4x4 dune buggy, pro sandboard, free HD photos & bonfire.',
-      btn: 'Book via WhatsApp'
-    },
-    pt: {
-      titulo: 'Pronto para viver o Sunset em Huacachina?',
-      subtitulo: 'Reserve direto sem taxas: buggy 4x4, sandboard pro, fotos HD e fogueira.',
-      btn: 'Reservar pelo WhatsApp'
-    }
+  cta: {
+    titulo: '¿Listo para vivir el Sunset en Huacachina?',
+    subtitulo: 'Reserva directo sin comisiones: buggy 4x4, sandboard pro, fotos HD y fogata.',
+    btn: 'Reservar por WhatsApp'
   }
 };
 
@@ -109,24 +97,21 @@ export function normalizarBlog(raw = {}) {
 
 export function normalizarAjustesBlog(raw = {}) {
   const base = AJUSTES_BLOG_SEED;
-  const ctaIdiomas = { ...base.ctaIdiomas };
-  if (raw.ctaIdiomas && typeof raw.ctaIdiomas === 'object') {
-    for (const [k, v] of Object.entries(raw.ctaIdiomas)) {
-      if (v && typeof v === 'object') {
-        ctaIdiomas[k] = {
-          titulo: String(v.titulo || '').trim(),
-          subtitulo: String(v.subtitulo || '').trim(),
-          btn: String(v.btn || '').trim()
-        };
-      }
-    }
-  }
+  const ctaSrc = (raw.cta && typeof raw.cta === 'object')
+    ? raw.cta
+    : (raw.ctaIdiomas?.es && typeof raw.ctaIdiomas.es === 'object')
+      ? raw.ctaIdiomas.es
+      : {};
   return {
     autorDefecto: String(raw.autorDefecto || base.autorDefecto).trim(),
     categoriaDefecto: String(raw.categoriaDefecto || base.categoriaDefecto).trim(),
     ctaActivo: raw.ctaActivo !== undefined ? Boolean(raw.ctaActivo) : base.ctaActivo,
     ctaUrl: String(raw.ctaUrl || base.ctaUrl).trim(),
-    ctaIdiomas
+    cta: {
+      titulo: String(ctaSrc.titulo || base.cta.titulo).trim(),
+      subtitulo: String(ctaSrc.subtitulo || base.cta.subtitulo).trim(),
+      btn: String(ctaSrc.btn || base.cta.btn).trim()
+    }
   };
 }
 

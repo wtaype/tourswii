@@ -6,7 +6,6 @@ import '@widev/witip.js';
 import { wiGaleria } from '@widev/galeria.js';
 import {
   EVENTO_BLOGS_ACTUALIZADO,
-  IDIOMAS_BLOG,
   guardarAjustesBlog,
   obtenerAjustesBlogLocal,
   obtenerBlogsLocal,
@@ -24,7 +23,6 @@ export function inicializarBlogs() {
 
   let tabActual = 'redactor';
   let ajustesState = obtenerAjustesBlogLocal();
-  let ajLang = 'es';
 
   const syncUrl = (tab = tabActual, postId = null) => {
     const base = location.pathname;
@@ -77,13 +75,11 @@ export function inicializarBlogs() {
     if ($('blAjPrevBtn')) $('blAjPrevBtn').textContent = btn || 'Reservar';
   };
 
-  const flushAjIdiomaActual = () => {
-    ajustesState.ctaIdiomas[ajLang] = {
-      titulo: ($('blAjCtaTit') instanceof HTMLInputElement ? $('blAjCtaTit').value : '').trim(),
-      subtitulo: ($('blAjCtaSub') instanceof HTMLInputElement ? $('blAjCtaSub').value : '').trim(),
-      btn: ($('blAjCtaBtn') instanceof HTMLInputElement ? $('blAjCtaBtn').value : '').trim()
-    };
-  };
+  const leerCtaForm = () => ({
+    titulo: ($('blAjCtaTit') instanceof HTMLInputElement ? $('blAjCtaTit').value : '').trim(),
+    subtitulo: ($('blAjCtaSub') instanceof HTMLInputElement ? $('blAjCtaSub').value : '').trim(),
+    btn: ($('blAjCtaBtn') instanceof HTMLInputElement ? $('blAjCtaBtn').value : '').trim()
+  });
 
   const pintarAjustesUI = () => {
     if ($('blAjAutor') instanceof HTMLInputElement) $('blAjAutor').value = ajustesState.autorDefecto || '';
@@ -91,48 +87,16 @@ export function inicializarBlogs() {
     if ($('blAjCtaActivo') instanceof HTMLInputElement) $('blAjCtaActivo').checked = Boolean(ajustesState.ctaActivo);
     if ($('blAjCtaUrl') instanceof HTMLInputElement) $('blAjCtaUrl').value = ajustesState.ctaUrl || '';
 
-    const langObj = ajustesState.ctaIdiomas?.[ajLang] || {};
-    if ($('blAjCtaTit') instanceof HTMLInputElement) $('blAjCtaTit').value = langObj.titulo || '';
-    if ($('blAjCtaSub') instanceof HTMLInputElement) $('blAjCtaSub').value = langObj.subtitulo || '';
-    if ($('blAjCtaBtn') instanceof HTMLInputElement) $('blAjCtaBtn').value = langObj.btn || '';
-    document.querySelectorAll('[data-aj-lang]').forEach((b) =>
-      b.classList.toggle('is-on', b.getAttribute('data-aj-lang') === ajLang)
-    );
+    const cta = ajustesState.cta || {};
+    if ($('blAjCtaTit') instanceof HTMLInputElement) $('blAjCtaTit').value = cta.titulo || '';
+    if ($('blAjCtaSub') instanceof HTMLInputElement) $('blAjCtaSub').value = cta.subtitulo || '';
+    if ($('blAjCtaBtn') instanceof HTMLInputElement) $('blAjCtaBtn').value = cta.btn || '';
     syncPreviewCTA();
   };
 
-  $('blAjLangPills')?.addEventListener('click', (e) => {
-    const b = e.target instanceof Element ? e.target.closest('[data-aj-lang]') : null;
-    if (!b) return;
-    flushAjIdiomaActual();
-    ajLang = b.getAttribute('data-aj-lang') || 'es';
-    pintarAjustesUI();
-  });
-
   ['blAjCtaTit', 'blAjCtaSub', 'blAjCtaBtn'].forEach((id) => $(id)?.addEventListener('input', syncPreviewCTA));
 
-  $('blAjTradIA')?.addEventListener('click', async () => {
-    flushAjIdiomaActual();
-    const origen = ajustesState.ctaIdiomas?.es;
-    if (!origen?.titulo || !origen?.btn) return Notificacion('Completa el banner en Español [ES] primero.', 'warning');
-    const btn = $('blAjTradIA');
-    wiSpin(btn, true, 'Traduciendo...');
-    try {
-      const { traducirCtaBlogIA } = await import('@core/servicios/traductor.js');
-      const destinos = IDIOMAS_BLOG.map((l) => l.code).filter((c) => c !== 'es');
-      const lote = await traducirCtaBlogIA(origen, destinos);
-      ajustesState.ctaIdiomas = { ...ajustesState.ctaIdiomas, ...lote };
-      pintarAjustesUI();
-      Notificacion('Banner traducido a los 9 idiomas con IA.', 'success');
-    } catch (err) {
-      Notificacion(err?.message || 'Error al traducir banner.', 'error');
-    } finally {
-      wiSpin(btn, false);
-    }
-  });
-
   const guardarAj = async () => {
-    flushAjIdiomaActual();
     const btn = $('blAjGuardar');
     wiSpin(btn, true, 'Guardando...');
     try {
@@ -141,7 +105,7 @@ export function inicializarBlogs() {
         categoriaDefecto: ($('blAjCat') instanceof HTMLInputElement ? $('blAjCat').value : '').trim(),
         ctaActivo: $('blAjCtaActivo') instanceof HTMLInputElement ? $('blAjCtaActivo').checked : true,
         ctaUrl: ($('blAjCtaUrl') instanceof HTMLInputElement ? $('blAjCtaUrl').value : '').trim(),
-        ctaIdiomas: ajustesState.ctaIdiomas
+        cta: leerCtaForm()
       };
       await guardarAjustesBlog(ajustesState, { redeploy: true });
     } finally {

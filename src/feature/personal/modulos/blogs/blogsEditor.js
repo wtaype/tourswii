@@ -4,7 +4,6 @@ import { Notificacion } from '@widev/mensajes.js';
 import { wiSpin } from '@widev/spin.js';
 import { wiFirebaseUID } from '@widev/firebaseuid.js';
 import { countWords, mdToHtml, slugifyBlog } from '@feature/blog/lib/procesarmd.js';
-import { obtenerSecretoServicio } from '@feature/personal/modulos/perfil/boveda.js';
 import {
   IDIOMAS_BLOG,
   fechaHoyBlog,
@@ -34,7 +33,6 @@ const MD_SNIPPETS = {
 };
 
 export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
-  let credsR2 = null;
   let slugManual = false;
   let traduciendoBatch = false;
   const seleccionCluster = new Set();
@@ -140,6 +138,8 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
   const refreshClusterUI = () => {
     const inp = $('blLinkSearch');
     if (inp instanceof HTMLInputElement) inp.value = '';
+    if ($('blLinkBox')) $('blLinkBox').hidden = true;
+    $('blBtnToggleLink')?.classList.remove('is-on');
 
     const { curLang, porLang, faltantes } = obtenerMapaCluster();
     const curPostId = getVal('blPostId') || '10001';
@@ -180,6 +180,15 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     const totalPresentes = new Set([curLang, ...porLang.keys()]).size;
     if ($('blClusterBadge')) $('blClusterBadge').textContent = `${totalPresentes}/${IDIOMAS_BLOG.length}`;
 
+    const clSt = $('blClusterStatus');
+    if (clSt) {
+      const vinculados = [...porLang.keys()].map((c) => c.toUpperCase());
+      clSt.classList.toggle('is-linked', vinculados.length > 0);
+      clSt.innerHTML = vinculados.length
+        ? `<i class="fa-solid fa-link" aria-hidden="true"></i> Vinculado: ${[curLang.toUpperCase(), ...vinculados].join(' · ')}`
+        : `<i class="fa-solid fa-circle-nodes" aria-hidden="true"></i> Artículo único (1/${IDIOMAS_BLOG.length})`;
+    }
+
     const btnFalt = $('blBtnSelFalt');
     if (btnFalt instanceof HTMLButtonElement) {
       const todosMarcados = faltantes.length > 0 && faltantes.every((f) => seleccionCluster.has(f.code));
@@ -201,10 +210,28 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     }
   };
 
+  const pintarEstadoUI = (estado = 'publicado', enEdicion = Boolean(getVal('blDocId'))) => {
+    const est = estado === 'borrador' ? 'borrador' : 'publicado';
+    const enBorrador = enEdicion && est === 'borrador';
+    setVal('blEstado', est);
+
+    if ($('blBtnGuardarTxt')) $('blBtnGuardarTxt').textContent = enEdicion && est === 'publicado' ? 'Actualizar' : 'Publicar';
+    const btnBorr = $('blBtnBorrador');
+    if (btnBorr) {
+      btnBorr.classList.toggle('is-draft-on', enBorrador);
+      btnBorr.setAttribute('data-witip', enEdicion && est === 'publicado' ? 'Mover a borrador' : 'Guardar como borrador');
+    }
+    if ($('blBtnBorradorTxt')) $('blBtnBorradorTxt').textContent = enBorrador ? 'Borrador ✓' : 'Borrador';
+    const hint = $('blEstadoHint');
+    if (hint) {
+      hint.hidden = !enBorrador;
+      if (enBorrador) hint.innerHTML = '<i class="fa-solid fa-circle-dot" aria-hidden="true"></i> Guardado en borrador · Pulsa Publicar al terminar';
+    }
+  };
+
   const cargarPost = (post = null, { pushUrl = true } = {}) => {
     const aj = obtenerAjustesBlogLocal();
     const lista = obtenerBlogsLocal();
-    const esNuevo = !post;
     const base = post || {
       id: '',
       postId: siguientePostId(lista),
@@ -220,14 +247,16 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
       tags: [],
       autor: aj.autorDefecto,
       fecha: fechaHoyBlog(),
-      estado: 'borrador',
+      estado: 'publicado',
       pin: false
     };
+    const esNuevo = !base.id;
 
     slugManual = Boolean(post?.slug);
     seleccionCluster.clear();
     setVal('blDocId', base.id || '');
     setVal('blLangId', base.langId || wiFirebaseUID(20));
+    setVal('blPinVal', base.pin ? '1' : '0');
     setVal('blTitulo', base.titulo);
     setVal('blSlug', base.slug);
     setVal('blDesc', base.descripcion);
@@ -240,11 +269,8 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     setVal('blImagen', base.imagen);
     setVal('blAutor', base.autor || aj.autorDefecto);
     setVal('blFecha', String(base.fecha || fechaHoyBlog()).replace(/\//g, '-'));
-    setVal('blEstado', base.estado || 'publicado');
-    const pinEl = $('blPin');
-    if (pinEl instanceof HTMLInputElement) pinEl.checked = Boolean(base.pin);
     if ($('blImgPrev')) $('blImgPrev').setAttribute('src', base.imagen || '/repowii/02_sandboard_en_accion.webp');
-    if ($('blBtnGuardarTxt')) $('blBtnGuardarTxt').textContent = esNuevo ? 'Publicar' : 'Actualizar';
+    pintarEstadoUI(base.estado || (esNuevo ? 'publicado' : 'borrador'), !esNuevo);
 
     setEditorMode('md');
     actualizarContadores();
@@ -267,55 +293,45 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     actualizarContadores();
   };
 
-  const initR2Upload = async () => {
-    try {
-      const sec = await obtenerSecretoServicio('r2');
-      if (sec) {
-        const parsed = JSON.parse(sec);
-        if (parsed?.accountId && parsed?.accessKeyId && parsed?.secretAccessKey && parsed?.bucket) credsR2 = parsed;
-      }
-      const { tieneR2Env } = await import('@core/servicios/r2Storage.js');
-      if (!credsR2 && !tieneR2Env()) return;
-
-      const wireUpload = (btnId, inpId, onUrl) => {
-        const btn = $(btnId);
-        const inp = $(inpId);
-        if (!btn || !(inp instanceof HTMLInputElement)) return;
-        btn.hidden = false;
-        btn.addEventListener('click', () => inp.click());
-        inp.addEventListener('change', async () => {
-          const file = inp.files?.[0];
-          if (!file) return;
-          wiSpin(btn, true);
-          try {
-            const { subirImagenR2 } = await import('@core/servicios/r2Storage.js');
-            const res = await subirImagenR2(file, 'blogs', { credenciales: credsR2 });
-            onUrl(res.url);
-            Notificacion(`WebP subido (${res.pesoKb} KB).`, 'success');
-          } catch (err) {
-            Notificacion(err?.message || 'Error subiendo a R2.', 'error');
-          } finally {
-            inp.value = '';
-            wiSpin(btn, false);
-          }
-        });
-      };
-
-      wireUpload('blBtnR2Cover', 'blFileR2Cover', (url) => {
-        setVal('blImagen', url);
-        if ($('blImgPrev')) $('blImgPrev').setAttribute('src', url);
-      });
-      wireUpload('blBtnR2Md', 'blFileR2Md', (url) => {
-        const area = $('blMd');
-        if (area instanceof HTMLTextAreaElement) {
-          area.setRangeText(`\n![Huacachina Sand Board Evolution](${url})\n`, area.selectionStart ?? area.value.length, area.selectionEnd ?? area.value.length, 'end');
-          actualizarContadores();
+  const initR2Upload = () => {
+    const wireUpload = (btnId, inpId, onUrl) => {
+      const btn = $(btnId);
+      const inp = $(inpId);
+      if (!btn || !(inp instanceof HTMLInputElement)) return;
+      btn.hidden = false;
+      btn.addEventListener('click', () => inp.click());
+      inp.addEventListener('change', async () => {
+        const file = inp.files?.[0];
+        if (!file) return;
+        wiSpin(btn, true);
+        try {
+          const { subirImagenR2 } = await import('@core/servicios/r2Storage.js');
+          const res = await subirImagenR2(file, 'blogs');
+          onUrl(res.url);
+          Notificacion(`WebP subido (${res.pesoKb} KB).`, 'success');
+        } catch (err) {
+          Notificacion(err?.message || 'Error subiendo a R2.', 'error');
+        } finally {
+          inp.value = '';
+          wiSpin(btn, false);
         }
       });
-    } catch {}
+    };
+
+    wireUpload('blBtnR2Cover', 'blFileR2Cover', (url) => {
+      setVal('blImagen', url);
+      if ($('blImgPrev')) $('blImgPrev').setAttribute('src', url);
+    });
+    wireUpload('blBtnR2Md', 'blFileR2Md', (url) => {
+      const area = $('blMd');
+      if (area instanceof HTMLTextAreaElement) {
+        area.setRangeText(`\n![Huacachina Sand Board Evolution](${url})\n`, area.selectionStart ?? area.value.length, area.selectionEnd ?? area.value.length, 'end');
+        actualizarContadores();
+      }
+    });
   };
 
-  const guardarActual = async () => {
+  const guardarActual = async (estadoOverride = null) => {
     const titulo = getVal('blTitulo').trim();
     const md = getVal('blMd').trim();
     if (titulo.length < 5 || md.length < 30) {
@@ -326,9 +342,11 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     if (!rSlug.ok) return Notificacion(rSlug.msg, 'warning');
     if (!rId.ok) return Notificacion(rId.msg, 'warning');
 
-    const btn = $('blBtnGuardar');
-    const pinEl = $('blPin');
-    wiSpin(btn, true, 'Guardando...');
+    const estadoFinal = estadoOverride === 'borrador' || estadoOverride === 'publicado'
+      ? estadoOverride
+      : (getVal('blEstado') || 'publicado');
+    const btn = estadoOverride === 'borrador' ? $('blBtnBorrador') : $('blBtnGuardar');
+    wiSpin(btn, true, estadoFinal === 'borrador' ? 'Guardando...' : 'Publicando...');
     try {
       const payload = {
         id: getVal('blDocId') || wiFirebaseUID(20),
@@ -345,20 +363,21 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
         tags: getVal('blTags'),
         autor: getVal('blAutor').trim(),
         fecha: getVal('blFecha').trim(),
-        estado: getVal('blEstado') || 'publicado',
-        pin: pinEl instanceof HTMLInputElement ? pinEl.checked : false
+        estado: estadoFinal,
+        pin: getVal('blPinVal') === '1'
       };
       const res = await guardarBlog(payload, { redeploy: true });
       if (res?.ok) {
         setVal('blDocId', payload.id);
         setVal('blLangId', payload.langId);
-        if ($('blBtnGuardarTxt')) $('blBtnGuardarTxt').textContent = 'Actualizar';
+        setVal('blEstado', estadoFinal);
         refreshClusterUI();
         onPostChange?.(Number(payload.postId));
         onSaved?.();
       }
     } finally {
       wiSpin(btn, false);
+      pintarEstadoUI(getVal('blEstado') || 'publicado', Boolean(getVal('blDocId')));
     }
   };
 
@@ -420,7 +439,13 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
       const clusterId = getVal('blLangId') || wiFirebaseUID(20);
       setVal('blLangId', clusterId);
 
-      // Si es 1 solo idioma: traduce directo y ábrelo en el Redactor para revisión inmediata
+      // Asegura base guardada primero para que el cluster quede vinculado al instante en Firestore
+      if (!getVal('blDocId')) {
+        await guardarActual();
+        if (!getVal('blDocId')) return;
+      }
+
+      // Si es 1 solo idioma: traduce, guarda vinculado como borrador y abre directo en Redactor
       if (objetivos.length === 1) {
         const destinoLang = objetivos[0];
         const btn = $('blBtnTradIA');
@@ -430,11 +455,12 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
           const { traducirBlogIA } = await import('@core/servicios/traductor.js');
           const trad = await traducirBlogIA(origenBlog, { origenLang, destinoLang, timeoutMs: 55000 });
           const lista = obtenerBlogsLocal();
-          cargarPost({
-            id: '',
+          const baseIdActual = getVal('blLangId') || clusterId;
+          const nuevoPost = {
+            id: wiFirebaseUID(20),
             postId: siguientePostId(lista),
             lang: destinoLang,
-            langId: clusterId,
+            langId: baseIdActual,
             titulo: trad.titulo || titulo,
             slug: resolverSlugUnico(trad.slug || `${getVal('blSlug')}-${destinoLang}`, destinoLang, lista, new Set()),
             descripcion: trad.descripcion || '',
@@ -447,8 +473,11 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
             fecha: getVal('blFecha') || fechaHoyBlog(),
             estado: 'borrador',
             pin: false
-          });
-          Notificacion(`Traducción lista en [${destinoLang.toUpperCase()}]. Revisa y guarda/publica.`, 'success');
+          };
+          await guardarBlog(nuevoPost, { redeploy: true });
+          cargarPost(nuevoPost);
+          onSaved?.();
+          Notificacion(`[${destinoLang.toUpperCase()}] traducido, vinculado (#${nuevoPost.postId}) y guardado en borrador.`, 'success');
         } catch (err) {
           Notificacion(err?.message || 'Error al traducir con Gemini IA.', 'error');
         } finally {
@@ -459,11 +488,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
         return;
       }
 
-      // Lote de 2 a 9 idiomas: asegurar base guardada primero y correr Cola Paralela 3 en 3
-      if (!getVal('blDocId')) {
-        await guardarActual();
-        if (!getVal('blDocId')) return;
-      }
+      // Lote de 2 a 9 idiomas: correr Cola Paralela 3 en 3
 
       const btn = $('blBtnTradIA');
       traduciendoBatch = true;
@@ -572,7 +597,20 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     const b = e.target instanceof Element ? e.target.closest('[data-md]') : null;
     if (b) insertarMd(b.getAttribute('data-md'));
   });
-  $('blBtnNuevo')?.addEventListener('click', () => cargarPost(null));
+  $('blBtnNuevo')?.addEventListener('click', () => {
+    cargarPost(null);
+    onSelectTab?.('redactor');
+  });
+  $('blBtnBorrador')?.addEventListener('click', () => guardarActual('borrador'));
+  $('blBtnToggleLink')?.addEventListener('click', () => {
+    const box = $('blLinkBox');
+    const btn = $('blBtnToggleLink');
+    if (!box) return;
+    const abrir = box.hidden;
+    box.hidden = !abrir;
+    btn?.classList.toggle('is-on', abrir);
+    if (abrir) $('blLinkSearch')?.focus();
+  });
   $('blBtnTradIA')?.addEventListener('click', traducirActualIA);
   $('blBtnSelFalt')?.addEventListener('click', () => {
     if (traduciendoBatch) return;
@@ -633,7 +671,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
       });
     } catch {}
   }, { once: true });
-  $('blPanelRedactor')?.addEventListener('submit', (e) => { e.preventDefault(); guardarActual(); });
+  $('blPanelRedactor')?.addEventListener('submit', (e) => { e.preventDefault(); guardarActual('publicado'); });
 
   $('blCategoria')?.addEventListener('focus', async () => {
     const inp = $('blCategoria');
