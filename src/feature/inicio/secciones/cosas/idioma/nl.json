@@ -1,0 +1,41 @@
+{
+  "ariaSection": "Reisvoorbereiding — Wat Meenemen naar Huacachina",
+  "pill": "PAKTIPS",
+  "titleStart": "Wat Moet Je Meenemen naar de",
+  "titleHighlight": "Duinen?",
+  "sub": "Praktische tips om optimaal en comfortabel van je woestijntour te genieten.",
+  "imgAlt": "Dichte sneakers, bril en verplichte uitrusting voor sandboarden",
+  "imgCaption": "Dichte Schoenen Verplicht · Kom 15 min eerder (14:45 uur)",
+  "items": [
+    {
+      "tag": "Verplicht",
+      "tit": "Dichte Sneakers",
+      "desc": "Sandalen of open schoenen zijn niet toegestaan. Het zand wordt warm en sneakers geven veilige grip."
+    },
+    {
+      "tag": "Bescherming",
+      "tit": "Zonnebrand SPF 50+",
+      "desc": "De zon in de woestijn van Ica is het hele jaar fel. Smeer je 20 minuten vooraf goed in."
+    },
+    {
+      "tag": "Oogbescherming",
+      "tit": "Zonnebril met UV-filter",
+      "desc": "Onmisbaar om je ogen te beschermen tegen schittering en opwaaiend zand bij afdalingen."
+    },
+    {
+      "tag": "Hydratatie",
+      "tit": "Eigen Fles Water",
+      "desc": "Blijf tijdens de hele tour gehydrateerd. Klimmen op de duinen kost extra energie."
+    },
+    {
+      "tag": "Sunset / Avond",
+      "tit": "Windjack of Vest",
+      "desc": "Vanaf 17:30 uur daalt de temperatuur en waait er een frisse bries op de duintoppen."
+    },
+    {
+      "tag": "Digitaal",
+      "tit": "Telefoon 100% Opgeladen",
+      "desc": "Om de mooiste zonsondergang van Ica vast te leggen en je gratis HD-foto's via WhatsApp te ontvangen."
+    }
+  ]
+}

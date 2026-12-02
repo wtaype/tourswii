@@ -1,0 +1,41 @@
+{
+  "ariaSection": "Safety and Trust — Sand Board Evolution",
+  "pill": "TRUST & SAFETY",
+  "titleStart": "Why Trust",
+  "titleHighlight": "Sand Board Evolution?",
+  "sub": "Your safety and fun are our number-one priority across the dunes of Ica.",
+  "imgAlt": "Official DIRCETUR registered tour operator in Huacachina",
+  "imgCaption": "Official Operator Registered with DIRCETUR",
+  "items": [
+    {
+      "tag": "DIRCETUR",
+      "tit": "Licensed Formal Operator",
+      "desc": "Legally incorporated company registered with DIRCETUR and the Municipality of Ica with all active permits."
+    },
+    {
+      "tag": "10+ Yrs Exp.",
+      "tit": "Pro Desert Buggy Drivers",
+      "desc": "Local drivers with over a decade navigating giant dunes and certified first-aid training."
+    },
+    {
+      "tag": "Pro Gear",
+      "tit": "High-Grade Safety Equipment",
+      "desc": "Daily waxed hardwood boards, mechanical snowboard bindings, and 4-point buggy safety harnesses."
+    },
+    {
+      "tag": "100% Free",
+      "tit": "HD Photos & Action Videos",
+      "desc": "High-resolution photos and clips captured by your guide and shared digitally at zero extra cost."
+    },
+    {
+      "tag": "All Levels",
+      "tit": "Beginner-Friendly Coaching",
+      "desc": "Patient step-by-step instruction before every drop. Ideal for kids, teens, and first-time riders."
+    },
+    {
+      "tag": "24h Notice",
+      "tit": "Free 24-Hour Cancellation",
+      "desc": "Full flexibility to reschedule your tour date or request a penalty-free refund if your plans change."
+    }
+  ]
+}

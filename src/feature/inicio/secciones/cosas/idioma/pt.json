@@ -1,0 +1,41 @@
+{
+  "ariaSection": "Preparação de Viagem — O Que Levar para Huacachina",
+  "pill": "PREPARAÇÃO DE VIAGEM",
+  "titleStart": "O Que Levar para as",
+  "titleHighlight": "Dunas?",
+  "sub": "Dicas práticas para aproveitar sua experiência no deserto com o máximo de conforto.",
+  "imgAlt": "Tênis fechados, óculos e equipamento obrigatório para sandboard em Huacachina",
+  "imgCaption": "Tênis Fechados Obrigatórios · Chegue 15 min antes (2:45 PM)",
+  "items": [
+    {
+      "tag": "Obrigatório",
+      "tit": "Tênis Fechados",
+      "desc": "Não são permitidas sandálias nem calçados abertos. A areia esquenta e o tênis dá firmeza segura."
+    },
+    {
+      "tag": "Proteção",
+      "tit": "Protetor Solar FPS 50+",
+      "desc": "O sol no deserto de Ica é forte o ano todo. Aplique 20 minutos antes de subir nas dunas."
+    },
+    {
+      "tag": "Visual",
+      "tit": "Óculos de Sol com Filtro UV",
+      "desc": "Essenciais para proteger os olhos do reflexo solar e de partículas finas de areia nas descidas."
+    },
+    {
+      "tag": "Hidratação",
+      "tit": "Garrafa de Água Pessoal",
+      "desc": "Mantenha-se hidratado durante todo o passeio. As caminhadas na areia pedem energia e frescor."
+    },
+    {
+      "tag": "Sunset / Noite",
+      "tit": "Jaqueta Corta-Vento ou Casaco",
+      "desc": "A partir das 17h30 a temperatura cai e sopra vento fresco no topo das dunas."
+    },
+    {
+      "tag": "Digital",
+      "tit": "Celular com Bateria 100%",
+      "desc": "Para registrar o pôr do sol mais bonito de Ica e receber suas fotos HD direto no WhatsApp."
+    }
+  ]
+}

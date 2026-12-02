@@ -1,0 +1,41 @@
+{
+  "ariaSection": "Préparation du Voyage — Que Prendre dans les Dunes",
+  "pill": "PRÉPARATION",
+  "titleStart": "Que Faut-il Emporter dans les",
+  "titleHighlight": "Dunes ?",
+  "sub": "Conseils pratiques pour profiter du désert de Huacachina en tout confort.",
+  "imgAlt": "Baskets fermées, masque et équipement obligatoire pour le sandboard à Huacachina",
+  "imgCaption": "Baskets Fermées Obligatoires · Arrivez 15 min avant (14h45)",
+  "items": [
+    {
+      "tag": "Obligatoire",
+      "tit": "Baskets Fermées",
+      "desc": "Les sandales ou chaussures ouvertes sont interdites. Le sable chauffe et les baskets assurent l'adhérence."
+    },
+    {
+      "tag": "Protection",
+      "tit": "Crème Solaire SPF 50+",
+      "desc": "Le soleil du désert d'Ica est intense toute l'année. Appliquez-en 20 minutes avant le départ."
+    },
+    {
+      "tag": "Visuel",
+      "tit": "Lunettes de Soleil UV",
+      "desc": "Indispensables pour protéger vos yeux de l'éblouissement et du sable fin lors des descentes."
+    },
+    {
+      "tag": "Hydratation",
+      "tit": "Bouteille d'Eau Personnelle",
+      "desc": "Restez bien hydraté tout au long du tour : marcher sur les crêtes demande de l'énergie."
+    },
+    {
+      "tag": "Sunset / Soir",
+      "tit": "Coupe-Vent ou Veste Légère",
+      "desc": "Dès 17h30 la température baisse et une brise fraîche souffle au sommet des dunes."
+    },
+    {
+      "tag": "Numérique",
+      "tit": "Téléphone Chargé à 100%",
+      "desc": "Pour capturer le plus beau coucher de soleil d'Ica et recevoir vos photos HD sur WhatsApp."
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+/* ==========================================================================
+   CONFIANZA.CSS — SECCIÓN 03 GARANTÍA Y SEGURIDAD (Base compartida en inicio.css)
+   ========================================================================== */
+
+.sb-confianza .sb-img-cap i {
+  color: var(--btn-wa);
+}

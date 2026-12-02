@@ -1,0 +1,41 @@
+{
+  "ariaSection": "Preparación de Viaje — Qué Llevar a Huacachina",
+  "pill": "PREPARACIÓN DE VIAJE",
+  "titleStart": "¿Qué Cosas Llevar para las",
+  "titleHighlight": "Dunas?",
+  "sub": "Consejos prácticos para disfrutar de tu experiencia en el desierto con máxima comodidad.",
+  "imgAlt": "Zapatillas cerradas, gafas y equipo obligatorio para sandboard en Huacachina",
+  "imgCaption": "Zapatillas Cerradas Obligatorias · Llega 15 min antes (2:45 PM)",
+  "items": [
+    {
+      "tag": "Obligatorio",
+      "tit": "Zapatillas Cerradas",
+      "desc": "No se permite sandalias ni calzado abierto. La arena quema al caminar y las zapatillas brindan agarre seguro."
+    },
+    {
+      "tag": "Protección",
+      "tit": "Protector Solar FPS 50+",
+      "desc": "El sol en el desierto de Ica es intenso durante todo el año. Aplícalo 20 minutos antes de subir."
+    },
+    {
+      "tag": "Visual",
+      "tit": "Lentes de Sol con Filtro UV",
+      "desc": "Imprescindibles para proteger tus ojos del reflejo solar y de partículas de arena en los descensos."
+    },
+    {
+      "tag": "Hidratación",
+      "tit": "Botella de Agua Personal",
+      "desc": "Mantente hidratado durante todo el tour. Las caminatas en las dunas demandan energía y frescura."
+    },
+    {
+      "tag": "Sunset / Noche",
+      "tit": "Casaca Cortaviento o Abrigo",
+      "desc": "A partir de las 5:30 PM la temperatura desciende y corre viento fresco en la cima de las dunas."
+    },
+    {
+      "tag": "Digital",
+      "tit": "Celular con Batería al 100%",
+      "desc": "Para capturar el sunset más hermoso de Ica y recibir tus fotos HD directamente por WhatsApp."
+    }
+  ]
+}

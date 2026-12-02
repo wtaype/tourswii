@@ -1,0 +1,76 @@
+---
+// src/feature/inicio/secciones/confianza/confianzaPage.astro
+// 🛡️ Sección 03 Garantía y Seguridad (#confianza · 100% SSG sin Base de Datos)
+import { getFeatureLang, langPrincipal, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+const locales = import.meta.glob<Record<string, any>>('./idioma/*.json', {
+  eager: true,
+  import: 'default'
+});
+const t = getFeatureLang(locales, idioma);
+
+const ITEMS_META = [
+  { ico: 'fa-solid fa-award', tone: 'emerald' },
+  { ico: 'fa-solid fa-compass', tone: 'amber' },
+  { ico: 'fa-solid fa-shield-halved', tone: 'blue' },
+  { ico: 'fa-solid fa-camera', tone: 'purple' },
+  { ico: 'fa-solid fa-person-snowboarding', tone: 'teal' },
+  { ico: 'fa-solid fa-calendar-check', tone: 'rose' }
+];
+const items = Array.isArray(t.items) ? t.items : [];
+---
+
+<section class="sb-sec sb-confianza" id="confianza" aria-label={t.ariaSection}>
+  <div class="conwii sb-split-2">
+    <div class="sb-split-img">
+      <img
+        src="/img.svg"
+        data-src="/repowii/06_viajeras_con_sandboards.webp"
+        alt={t.imgAlt}
+        width="640"
+        height="480"
+        loading="lazy"
+        decoding="async"
+        style="object-position: center 15%;"
+      />
+      <div class="sb-img-cap">
+        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+        <span>{t.imgCaption}</span>
+      </div>
+    </div>
+
+    <div class="sb-split-copy">
+      <span class="sb-pill">{t.pill}</span>
+      <h2 class="sb-split-h2">
+        {t.titleStart} <span class="hl">{t.titleHighlight}</span>
+      </h2>
+      <p class="sb-split-p">{t.sub}</p>
+
+      <div class="sb-mini-grid">
+        {items.map((c: any, idx: number) => {
+          const meta = ITEMS_META[idx] || ITEMS_META[0];
+          return (
+            <article class="sb-mini-card">
+              <div class="sb-mc-head">
+                <span class={`sb-mc-ico is-${meta.tone}`} aria-hidden="true">
+                  <i class={meta.ico}></i>
+                </span>
+                <span class="sb-mc-tag">
+                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                  <span>{c.tag}</span>
+                </span>
+              </div>
+              <h3>{c.tit}</h3>
+              <p>{c.desc}</p>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,41 @@
+{
+  "ariaSection": "Reisevorbereitung — Packliste für die Dünen",
+  "pill": "REISEVORBEREITUNG",
+  "titleStart": "Was solltest du in die",
+  "titleHighlight": "Dünen mitnehmen?",
+  "sub": "Praktische Tipps für dein Wüstenabenteuer in Huacachina mit vollem Komfort.",
+  "imgAlt": "Geschlossene Sneaker, Brille und Pflichtausrüstung fürs Sandboarding",
+  "imgCaption": "Geschlossene Schuhe Pflicht · Sei 15 Min. vorher da (14:45 Uhr)",
+  "items": [
+    {
+      "tag": "Pflicht",
+      "tit": "Geschlossene Turnschuhe",
+      "desc": "Sandalen oder offene Schuhe sind nicht erlaubt. Der Sand wird heiß und Sneaker geben sicheren Halt."
+    },
+    {
+      "tag": "Sonnenschutz",
+      "tit": "Sonnencreme LSF 50+",
+      "desc": "Die Sonne in der Wüste von Ica ist ganzjährig stark. 20 Minuten vor dem Start auftragen."
+    },
+    {
+      "tag": "Augenschutz",
+      "tit": "Sonnenbrille mit UV-Filter",
+      "desc": "Unverzichtbar als Schutz vor Blendung und feinen Sandkörnern bei schnellen Abfahrten."
+    },
+    {
+      "tag": "Hydration",
+      "tit": "Eigene Wasserflasche",
+      "desc": "Bleib während der gesamten Tour hydriert — Dünenanstiege verlangen Energie und Frische."
+    },
+    {
+      "tag": "Sunset / Abend",
+      "tit": "Windbreaker oder Jacke",
+      "desc": "Ab 17:30 Uhr kühlt es ab und auf den Dünenkämmen weht eine frische Abendbrise."
+    },
+    {
+      "tag": "Digital",
+      "tit": "Handy mit 100% Akku",
+      "desc": "Für den schönsten Sonnenuntergang in Ica und deine kostenlosen HD-Fotos per WhatsApp."
+    }
+  ]
+}

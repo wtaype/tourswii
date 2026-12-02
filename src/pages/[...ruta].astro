@@ -10,6 +10,8 @@ import TourPage from '@feature/tours/tourPage.astro';
 import inicioCss from '@feature/inicio/inicio.css?inline';
 import heroCss from '@inicio/secciones/hero/hero.css?inline';
 import toursHomeCss from '@inicio/secciones/tours/tours.css?inline';
+import confianzaCss from '@inicio/secciones/confianza/confianza.css?inline';
+import cosasCss from '@inicio/secciones/cosas/cosas.css?inline';
 import tourPageCss from '@feature/tours/tourPage.css?inline';
 import acercasCss from '@feature/acercas/acercas.css?inline';
 import authCss from '@feature/auth/auth.css?inline';
@@ -46,7 +48,7 @@ export function getStaticPaths() {
 }
 
 const CSS_MAP: Record<string, string> = {
-  inicio: `${inicioCss}\n${heroCss}\n${toursHomeCss}`,
+  inicio: `${inicioCss}\n${heroCss}\n${toursHomeCss}\n${confianzaCss}\n${cosasCss}`,
   tours: tourPageCss,
   acercas: acercasCss,
   auth: authCss

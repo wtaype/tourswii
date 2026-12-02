@@ -1,0 +1,7 @@
+/* ==========================================================================
+   COSAS.CSS — SECCIÓN 04 QUÉ COSAS LLEVAR (Base compartida en inicio.css)
+   ========================================================================== */
+
+.sb-cosas .sb-img-cap i {
+  color: var(--color-primary);
+}

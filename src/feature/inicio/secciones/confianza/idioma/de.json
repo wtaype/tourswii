@@ -1,0 +1,41 @@
+{
+  "ariaSection": "Garantie und Sicherheit — Sand Board Evolution",
+  "pill": "GARANTIE & SICHERHEIT",
+  "titleStart": "Warum auf",
+  "titleHighlight": "Sand Board Evolution vertrauen?",
+  "sub": "Deine Sicherheit und dein Spaß stehen in den Dünen von Ica für uns an erster Stelle.",
+  "imgAlt": "Offiziell registrierter DIRCETUR-Reiseveranstalter in Huacachina",
+  "imgCaption": "Offizieller DIRCETUR-registrierter Veranstalter",
+  "items": [
+    {
+      "tag": "DIRCETUR",
+      "tit": "Lizenzierter Fachveranstalter",
+      "desc": "Rechtlich eingetragenes Unternehmen bei DIRCETUR und der Stadtverwaltung Ica mit allen Genehmigungen."
+    },
+    {
+      "tag": "10+ Jahre Erf.",
+      "tit": "Profi-Wüstenbuggy-Fahrer",
+      "desc": "Lokale Fahrer mit über zehn Jahren Erfahrung auf riesigen Dünen und Erster-Hilfe-Schulung."
+    },
+    {
+      "tag": "Profi-Material",
+      "tit": "Hochwertige Schutzausrüstung",
+      "desc": "Täglich gewachste Hartholz-Boards, mechanische Snowboard-Bindungen und 4-Punkt-Sicherheitsgurte."
+    },
+    {
+      "tag": "100% Gratis",
+      "tit": "HD-Fotos & Erinnerungsvideos",
+      "desc": "Hochauflösende Fotos und Videos direkt von deinem Guide ohne Aufpreis digital geliefert."
+    },
+    {
+      "tag": "Für Alle",
+      "tit": "Anfängerfreundliche Einweisung",
+      "desc": "Geduldige Schritt-für-Schritt-Erklärung vor jeder Abfahrt — ideal für Kinder und Einsteiger."
+    },
+    {
+      "tag": "24h Vorher",
+      "tit": "Kostenlose Stornierung (24h)",
+      "desc": "Volle Flexibilität zum kostenlosen Umbuchen oder Stornieren bis 24 Stunden vor Tourbeginn."
+    }
+  ]
+}

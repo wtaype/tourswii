@@ -1,0 +1,41 @@
+{
+  "ariaSection": "Preparazione al Viaggio — Cosa Portare sulle Dune",
+  "pill": "CONSIGLI DI VIAGGIO",
+  "titleStart": "Cosa Portare sulle",
+  "titleHighlight": "Dune?",
+  "sub": "Consigli pratici per goderti al massimo l'esperienza nel deserto di Huacachina.",
+  "imgAlt": "Scarpe chiuse, occhiali e attrezzatura obbligatoria per il sandboard",
+  "imgCaption": "Scarpe Chiuse Obbligatorie · Arriva 15 min prima (14:45)",
+  "items": [
+    {
+      "tag": "Obbligatorio",
+      "tit": "Scarpe da Ginnastica Chiuse",
+      "desc": "Sandali e calzature aperte non sono ammessi. La sabbia scotta e le scarpe chiuse danno presa sicura."
+    },
+    {
+      "tag": "Protezione",
+      "tit": "Crema Solare SPF 50+",
+      "desc": "Il sole nel deserto di Ica è intenso tutto l'anno. Applicala 20 minuti prima di partire."
+    },
+    {
+      "tag": "Vista",
+      "tit": "Occhiali da Sole Filtro UV",
+      "desc": "Indispensabili per proteggere gli occhi dal riverbero del sole e dalla sabbia durante le discese."
+    },
+    {
+      "tag": "Idratazione",
+      "tit": "Bottiglia d'Acqua Personale",
+      "desc": "Resta sempre idratato durante il tour: camminare sulle dune richiede energia."
+    },
+    {
+      "tag": "Sunset / Sera",
+      "tit": "Giacca Antivento o Felpa",
+      "desc": "Dalle 17:30 la temperatura scende e soffia una brezza fresca in cima alle dune."
+    },
+    {
+      "tag": "Digitale",
+      "tit": "Telefono Carico al 100%",
+      "desc": "Per fotografare il tramonto più bello di Ica e ricevere subito le tue foto HD su WhatsApp."
+    }
+  ]
+}

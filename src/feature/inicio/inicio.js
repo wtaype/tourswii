@@ -37,6 +37,22 @@ export function actualizarEnlacesWhatsAppTours(moneda = getMonedaActual()) {
   });
 }
 
+const observarSeccion = (sel, cargar) => {
+  const el = document.querySelector(sel);
+  if (!el) return;
+  if (!('IntersectionObserver' in window)) {
+    cargar().catch(() => {});
+    return;
+  }
+  const io = new IntersectionObserver((es) => {
+    if (es.some((e) => e.isIntersecting)) {
+      io.disconnect();
+      cargar().catch(() => {});
+    }
+  }, { rootMargin: '260px' });
+  io.observe(el);
+};
+
 export function initInicio() {
   const root = document.getElementById('hero');
   if (!root || root.dataset.ready === '1') return;
@@ -45,6 +61,8 @@ export function initInicio() {
   actualizarEnlacesWhatsAppTours();
   wiVista('#tours .sb-tour-card', null, { anim: 'wi_fadeUp', stagger: 110 });
   syncResumenReviewsInicio();
+  observarSeccion('#confianza', () => import('./secciones/confianza/confianza.js').then((m) => m.initConfianza()));
+  observarSeccion('#que-llevar', () => import('./secciones/cosas/cosas.js').then((m) => m.initCosas()));
 
   if (import.meta.env.DEV) {
     Promise.all([

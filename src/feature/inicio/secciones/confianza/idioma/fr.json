@@ -1,0 +1,41 @@
+{
+  "ariaSection": "Garantie et Sécurité — Sand Board Evolution",
+  "pill": "GARANTIE & SÉCURITÉ",
+  "titleStart": "Pourquoi Choisir",
+  "titleHighlight": "Sand Board Evolution ?",
+  "sub": "Votre sécurité et votre plaisir sont notre priorité absolue dans les dunes d'Ica.",
+  "imgAlt": "Opérateur officiel enregistré auprès de DIRCETUR à Huacachina",
+  "imgCaption": "Opérateur Officiel Enregistré DIRCETUR",
+  "items": [
+    {
+      "tag": "DIRCETUR",
+      "tit": "Opérateur Officiel Agréé",
+      "desc": "Entreprise légalement enregistrée auprès de DIRCETUR et de la municipalité d'Ica avec tous les permis."
+    },
+    {
+      "tag": "10+ Ans Exp.",
+      "tit": "Pilotes Experts du Désert",
+      "desc": "Chauffeurs locaux ayant plus de dix ans d'expérience dans les dunes géantes et formés aux premiers secours."
+    },
+    {
+      "tag": "Qualité Pro",
+      "tit": "Équipement Haut de Gamme",
+      "desc": "Planches en bois noble fartées chaque jour, fixations de snowboard réglables et harnais 4 points."
+    },
+    {
+      "tag": "100% Gratuit",
+      "tit": "Photos HD et Vidéos Souvenirs",
+      "desc": "Photos et vidéos haute définition prises par votre guide et envoyées numériquement sans frais."
+    },
+    {
+      "tag": "Tous Niveaux",
+      "tit": "École Adaptée aux Débutants",
+      "desc": "Encadrement patient étape par étape avant chaque descente, idéal pour enfants, jeunes et adultes."
+    },
+    {
+      "tag": "24h Avant",
+      "tit": "Annulation Gratuite 24 Heures",
+      "desc": "Souplesse totale pour reporter votre date ou obtenir un remboursement sans pénalité."
+    }
+  ]
+}
