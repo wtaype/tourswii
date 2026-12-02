@@ -5,6 +5,7 @@
 import { consultarJsonGemini } from './gemini.js';
 
 const NOMBRES_IDIOMA = {
+  es: 'Spanish',
   en: 'English',
   pt: 'Portuguese',
   fr: 'French',
@@ -152,5 +153,97 @@ export function traducirAjustesTours(origenEs, destinos, contexto) {
     contexto,
     maxPorLote: 5,
     reglas: '- Mantén EXACTOS e intactos todos los placeholders entre llaves: {tour}, {precio}, {fecha}, {pax}, {horario}, {total}.'
+  });
+}
+
+const schemaBlogFicha = OBJ({
+  titulo: STR,
+  slug: STR,
+  descripcion: STR,
+  keywords: ARR(STR),
+  categoria: STR,
+  tags: ARR(STR),
+  md: STR
+});
+
+const schemaCtaBlogFicha = OBJ({
+  titulo: STR,
+  subtitulo: STR,
+  btn: STR
+});
+
+/** Traduce un artículo completo (incluyendo Markdown, slug SEO y alertas) al idioma destino. */
+export async function traducirBlogIA(
+  origenBlog,
+  { origenLang = 'es', destinoLang = 'en', contexto = 'Operador oficial de sandboard y tubulares en Huacachina, Ica, Perú', timeoutMs = 55000 } = {}
+) {
+  const nomOrig = NOMBRES_IDIOMA[origenLang] || origenLang;
+  const nomDest = NOMBRES_IDIOMA[destinoLang] || destinoLang;
+  const prompt = `Traduce este artículo turístico de ${nomOrig} (${origenLang}) a ${nomDest} (${destinoLang}).
+Reglas estrictas:
+- Conserva intacta toda la sintaxis Markdown (##, ###, **, listas, tablas, ---, enlaces, URLs de imágenes ![alt](url) y bloques > [!NOTE], > [!TIP], > [!WARNING]).
+- Traduce los títulos visibles pero NO cambies URLs de imágenes ni enlaces.
+- Genera un slug SEO limpio en minúsculas con guiones ASCII (sin tildes ni caracteres especiales, máximo 70 chars) y adapta keywords y tags al idioma destino.
+- Mantén titulo <= 65 caracteres y descripcion <= 190 caracteres.
+
+JSON Origen (${origenLang}):
+${JSON.stringify({
+  titulo: origenBlog.titulo || '',
+  slug: origenBlog.slug || '',
+  descripcion: origenBlog.descripcion || '',
+  keywords: origenBlog.keywords || [],
+  categoria: origenBlog.categoria || '',
+  tags: origenBlog.tags || [],
+  md: origenBlog.md || ''
+})}`;
+
+  return consultarJsonGemini({
+    prompt,
+    systemInstruction: `Eres redactor turístico profesional y especialista SEO (${contexto}). Devuelve exclusivamente JSON válido respetando el esquema.`,
+    responseSchema: schemaBlogFicha,
+    thinkingLevel: 'LOW',
+    timeoutMs
+  });
+}
+
+/** Traduce un artículo hacia N idiomas usando una cola paralela (3 en 3) optimizada para artículos largos SEO. */
+export async function traducirBlogBatchIA(
+  origenBlog,
+  destinos = [],
+  { origenLang = 'es', contexto, concurrencia = 3, onProgreso } = {}
+) {
+  const cola = [...new Set((destinos || []).filter((c) => c && c !== origenLang))];
+  const resultados = {};
+  const errores = {};
+  if (!cola.length) return { resultados, errores };
+
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(concurrencia, cola.length) }, async () => {
+    while (cursor < cola.length) {
+      const code = cola[cursor++];
+      onProgreso?.(code, 'run');
+      try {
+        const trad = await traducirBlogIA(origenBlog, { origenLang, destinoLang: code, contexto, timeoutMs: 55000 });
+        resultados[code] = trad;
+        onProgreso?.(code, 'ok', trad);
+      } catch (err) {
+        errores[code] = err;
+        onProgreso?.(code, 'err', err);
+      }
+    }
+  });
+
+  await Promise.all(workers);
+  return { resultados, errores };
+}
+
+export function traducirCtaBlogIA(origenEs, destinos, contexto) {
+  return ejecutarTraduccionBatch({
+    origenEs,
+    fichaSchema: schemaCtaBlogFicha,
+    destinos,
+    contexto,
+    maxPorLote: 5,
+    reglas: '- Mantén textos persuasivos cortos y claros para banner de reserva turística.'
   });
 }

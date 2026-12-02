@@ -1,0 +1,357 @@
+---
+// src/feature/personal/modulos/blogs/Blogs.astro
+// 📰 Módulo /personal/blogs — Subfase 5.1 (Redactor Markdown + Publicaciones + Ajustes CTA)
+import { CATEGORIAS_BLOG, IDIOMAS_BLOG } from './dataBlogs.js';
+---
+
+<section class="bl-mod" id="blModuloRoot">
+  <header class="bl-top">
+    <div class="bl-tabs" role="tablist" aria-label="Gestión de Blogs">
+      <button type="button" class="bl-tab is-on" data-bl-tab="redactor" role="tab" aria-selected="true">
+        <i class="fa-solid fa-pen-nib" aria-hidden="true"></i>
+        <span>Redactor de Publicación</span>
+      </button>
+      <button type="button" class="bl-tab" data-bl-tab="publicaciones" role="tab" aria-selected="false">
+        <i class="fa-solid fa-table-list" aria-hidden="true"></i>
+        <span>Publicaciones</span>
+        <b class="bl-tab-cnt" id="blTabCount">0</b>
+      </button>
+      <button type="button" class="bl-tab" data-bl-tab="ajustes" role="tab" aria-selected="false">
+        <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+        <span>Ajustes</span>
+      </button>
+    </div>
+
+    <a href="/blog/" target="_blank" rel="noopener noreferrer" class="bl-btn-ver">
+      <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+      <span>Ver blog</span>
+    </a>
+  </header>
+
+  <!-- ── TAB 1: REDACTOR DE PUBLICACIÓN ── -->
+  <form class="bl-panel" id="blPanelRedactor" novalidate>
+    <input type="hidden" id="blDocId" value="" />
+    <input type="hidden" id="blLangId" value="" />
+
+    <div class="bl-editor-grid">
+      <!-- Columna Principal -->
+      <div class="bl-editor-main">
+        <div class="bl-card">
+          <div class="bl-lbl-row">
+            <label for="blTitulo"><i class="fa-solid fa-heading" aria-hidden="true"></i> Título del Artículo (H1 SEO)</label>
+            <span class="bl-cnt" id="blTitCnt">0/60</span>
+          </div>
+          <input type="text" id="blTitulo" class="bl-inp bl-inp-h1" placeholder="Ej. Sandboard de Pie en Huacachina: Secretos de Equilibrio" required />
+          <div class="bl-slug-row">
+            <i class="fa-solid fa-link" aria-hidden="true"></i>
+            <input type="text" id="blSlug" class="bl-slug-inp" placeholder="slug-seo-del-articulo" maxlength="70" required />
+            <span class="bl-cnt bl-slug-cnt" id="blSlugCnt">0/70</span>
+            <button type="button" class="bl-mini-btn" id="blSlugAuto" data-witip="Generar slug desde el título">
+              <i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> Auto
+            </button>
+            <span class="bl-slug-ico" id="blSlugStat" data-witip="Validando slug..." role="status" aria-live="polite">
+              <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+            </span>
+          </div>
+        </div>
+
+        <div class="bl-split-2">
+          <div class="bl-card">
+            <div class="bl-lbl-row">
+              <label for="blDesc"><i class="fa-solid fa-align-left" aria-hidden="true"></i> Descripción SEO</label>
+              <span class="bl-cnt" id="blDescCnt">0/200</span>
+            </div>
+            <textarea id="blDesc" class="bl-textarea" rows="3" placeholder="Descripción clara para Google y tarjetas de portada (120–200 caracteres)..."></textarea>
+          </div>
+          <div class="bl-card">
+            <div class="bl-lbl-row">
+              <label for="blKeywords"><i class="fa-solid fa-key" aria-hidden="true"></i> Palabras Clave (SEO)</label>
+              <span class="bl-cnt" id="blKeyCnt">0/160</span>
+            </div>
+            <textarea id="blKeywords" class="bl-textarea" rows="3" placeholder="sandboard huacachina, dunas de ica, tour sunset 3pm..."></textarea>
+          </div>
+        </div>
+
+        <div class="bl-card">
+          <div class="bl-lbl-row">
+            <label for="blMd"><i class="fa-brands fa-markdown" aria-hidden="true"></i> Contenido del Artículo (Markdown puro · web + app)</label>
+            <div class="bl-mode-sw">
+              <button type="button" class="bl-mode-btn is-on" data-bl-mode="md"><i class="fa-solid fa-code"></i> Editor Markdown</button>
+              <button type="button" class="bl-mode-btn" data-bl-mode="prev"><i class="fa-regular fa-eye"></i> Vista Previa en Vivo</button>
+            </div>
+          </div>
+
+          <div class="bl-md-bar" id="blMdBar">
+            <button type="button" data-md="bold" title="Negrita"><b>B</b></button>
+            <button type="button" data-md="italic" title="Cursiva"><i>I</i></button>
+            <button type="button" data-md="h2" title="Título H2">H2</button>
+            <button type="button" data-md="h3" title="Subtítulo H3">H3</button>
+            <button type="button" data-md="link" title="Enlace"><i class="fa-solid fa-link"></i></button>
+            <button type="button" data-md="quote" title="Cita"><i class="fa-solid fa-quote-right"></i></button>
+            <button type="button" data-md="table" title="Tabla"><i class="fa-solid fa-table"></i></button>
+            <button type="button" data-md="img" title="Imagen Markdown"><i class="fa-regular fa-image"></i></button>
+            <button type="button" id="blBtnR2Md" class="is-accent" title="Subir imagen WebP a R2 e insertar" hidden>
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+            </button>
+            <input type="file" id="blFileR2Md" accept="image/*" hidden />
+            <span class="bl-bar-sep"></span>
+            <button type="button" data-md="note" class="is-info" title="Bloque Nota"><i class="fa-solid fa-circle-info"></i></button>
+            <button type="button" data-md="tip" class="is-tip" title="Bloque Consejo"><i class="fa-solid fa-lightbulb"></i></button>
+            <button type="button" data-md="warn" class="is-warn" title="Bloque Atención"><i class="fa-solid fa-triangle-exclamation"></i></button>
+            <span class="bl-md-stats" id="blMdStats">0 palabras · 1 min</span>
+          </div>
+
+          <textarea id="blMd" class="bl-textarea bl-md-area" rows="16" placeholder="## 1. Título principal&#10;&#10;Escribe tu guía de Huacachina en formato Markdown..."></textarea>
+          <article class="bl-preview" id="blPreview" hidden></article>
+        </div>
+      </div>
+
+      <!-- Columna Lateral (Inspector Estilo Apple) -->
+      <aside class="bl-editor-side">
+        <div class="bl-card bl-ios-card bl-save-box">
+          <div class="bl-save-btns">
+            <button type="submit" class="bl-btn-pri" id="blBtnGuardar">
+              <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+              <span id="blBtnGuardarTxt">Publicar</span>
+            </button>
+            <button type="button" class="bl-btn-sec" id="blBtnNuevo" data-witip="Limpiar editor para nuevo artículo">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i>
+              <span>Nuevo</span>
+            </button>
+          </div>
+          <div class="bl-ios-row">
+            <select id="blEstado" class="bl-sel bl-sel-compact" aria-label="Estado">
+              <option value="publicado">Publicado</option>
+              <option value="borrador">Borrador</option>
+            </select>
+            <label class="bl-ios-toggle" data-witip="Mostrar primero en portada y catálogo">
+              <span><i class="fa-solid fa-thumbtack" aria-hidden="true"></i> Fijar</span>
+              <input type="checkbox" id="blPin" />
+              <i class="bl-ios-track" aria-hidden="true"></i>
+            </label>
+          </div>
+        </div>
+
+        <div class="bl-card bl-ios-card bl-side-group">
+          <div class="bl-side-tit"><i class="fa-solid fa-globe" aria-hidden="true"></i> Idioma &amp; Identificador</div>
+          <div class="bl-ios-rows">
+            <label class="bl-field">
+              <span>Post ID (Secuencia)</span>
+              <div class="bl-inp-stat">
+                <input type="text" id="blPostId" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="bl-inp bl-mono bl-inp-id" value="10001" autocomplete="off" />
+                <span class="bl-id-badge" id="blPostIdStat" data-witip="Post ID disponible">
+                  <i class="fa-solid fa-circle-check" id="blPostIdIco" aria-hidden="true"></i>
+                </span>
+              </div>
+              <small class="bl-help" id="blPostIdMsg"></small>
+            </label>
+
+            <label class="bl-field">
+              <span>Idioma del Artículo</span>
+              <select id="blLang" class="bl-sel">
+                {IDIOMAS_BLOG.map((l) => <option value={l.code}>{l.nombre} ({l.label})</option>)}
+              </select>
+            </label>
+
+            <div class="bl-field">
+              <div class="bl-lbl-row">
+                <span>Cluster Multi-Idioma <b class="bl-cl-count" id="blClusterBadge">1/10</b></span>
+                <button type="button" class="bl-mini-btn" id="blBtnSelFalt" data-witip="Marcar o desmarcar todos los idiomas faltantes">
+                  <i class="fa-solid fa-check-double" aria-hidden="true"></i> Faltantes
+                </button>
+              </div>
+
+              <div class="bl-cluster-grid" id="blClusterGrid">
+                {IDIOMAS_BLOG.map((l) => (
+                  <button
+                    type="button"
+                    class="bl-cl-slot"
+                    data-cl-lang={l.code}
+                    data-witip={`${l.nombre} (${l.label})`}
+                  >
+                    <span class="bl-flag" set:html={l.banderaSvg} />
+                    <span class="bl-cl-meta">
+                      <b>{l.label}</b>
+                      <small class="bl-cl-sub">Falta</small>
+                    </span>
+                    <span class="bl-cl-mark" aria-hidden="true">
+                      <i class="fa-solid fa-plus"></i>
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <button type="button" class="bl-btn-ia bl-btn-ia-full" id="blBtnTradIA" data-witip="Cola paralela 3 en 3 (soporta 800–2,000+ palabras)">
+                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                <span id="blBtnTradTxt">Traducir Faltantes (9)</span>
+              </button>
+
+              <div class="bl-ia-row bl-cl-linkbar">
+                <div class="bl-sug-wrap bl-flex-1">
+                  <input type="text" id="blLinkSearch" class="bl-inp" placeholder="Vincular #ID o título existente..." autocomplete="off" />
+                </div>
+                <button type="button" class="bl-btn-sec bl-btn-ico" id="blBtnVincular" data-witip="Unir al cluster seleccionado">
+                  <i class="fa-solid fa-link" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bl-card bl-ios-card bl-side-group">
+          <div class="bl-side-tit"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Clasificación &amp; Portada</div>
+          <div class="bl-ios-rows">
+            <label class="bl-field">
+              <span>Categoría</span>
+              <div class="bl-sug-wrap">
+                <input type="text" id="blCategoria" class="bl-inp" placeholder="Técnica Pro" autocomplete="off" />
+              </div>
+            </label>
+
+            <label class="bl-field">
+              <span>Etiquetas (coma)</span>
+              <input type="text" id="blTags" class="bl-inp" placeholder="sandboard, huacachina, sunset..." />
+            </label>
+
+            <div class="bl-field">
+              <div class="bl-lbl-row">
+                <span>Portada WebP</span>
+                <button type="button" class="bl-mini-btn is-r2" id="blBtnR2Cover" data-witip="Subir WebP optimizado a Cloudflare R2" hidden>
+                  <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Subir R2
+                </button>
+              </div>
+              <input type="file" id="blFileR2Cover" accept="image/*" hidden />
+              <div class="bl-cover-box" id="blCoverBox" data-witip="Clic para ampliar portada">
+                <img id="blImgPrev" class="bl-cover-prev" src="/repowii/02_sandboard_en_accion.webp" alt="Vista previa portada" loading="lazy" />
+                <span class="bl-cover-badge"><i class="fa-solid fa-expand" aria-hidden="true"></i> WebP</span>
+              </div>
+              <input type="text" id="blImagen" class="bl-inp bl-mono" placeholder="/repowii/02_sandboard_en_accion.webp" />
+            </div>
+
+            <div class="bl-split-2">
+              <label class="bl-field">
+                <span>Autor</span>
+                <input type="text" id="blAutor" class="bl-inp" placeholder="Wilder Taype" />
+              </label>
+              <label class="bl-field">
+                <span>Fecha</span>
+                <input type="date" id="blFecha" class="bl-inp bl-mono" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </form>
+
+  <!-- ── TAB 2: PUBLICACIONES ── -->
+  <section class="bl-panel" id="blPanelLista" hidden>
+    <div class="bl-list-bar">
+      <div class="bl-search-wrap">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" id="blSearch" class="bl-inp" placeholder="Buscar por título, #ID o categoría..." />
+      </div>
+      <div class="bl-lang-pills" id="blLangPills"></div>
+      <select id="blCatFilter" class="bl-sel bl-sel-fit" aria-label="Filtrar categoría">
+        <option value="todas">Todas las categorías</option>
+        {CATEGORIAS_BLOG.map((c) => <option value={c}>{c}</option>)}
+      </select>
+      <div class="bl-list-actions">
+        <button type="button" class="bl-btn-sec" id="blBtnSync"><i class="fa-solid fa-rotate"></i> Sincronizar</button>
+        <button type="button" class="bl-btn-sec" id="blBtnExport"><i class="fa-solid fa-download"></i> Exportar JSON</button>
+        <span class="bl-cnt-badge" id="blListaBadge">0 publicaciones</span>
+      </div>
+    </div>
+
+    <div class="bl-table-wrap">
+      <table class="bl-table">
+        <thead>
+          <tr>
+            <th>ARTÍCULO / PUBLICACIÓN</th>
+            <th>IDIOMA Y VINCULACIÓN</th>
+            <th>FECHA Y HORA</th>
+            <th>VISTAS</th>
+            <th>LIKES</th>
+            <th>ESTADO</th>
+            <th>ACCIONES</th>
+          </tr>
+        </thead>
+        <tbody id="blTablaBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── TAB 3: AJUSTES DEL BLOG ── -->
+  <form class="bl-panel" id="blPanelAjustes" hidden>
+    <div class="bl-split-2">
+      <div class="bl-card bl-side-group">
+        <div class="bl-side-tit"><i class="fa-solid fa-user-pen" aria-hidden="true"></i> Parámetros Editoriales por Defecto</div>
+        <label class="bl-field">
+          <span>Autor Principal (Firma de Artículos)</span>
+          <input type="text" id="blAjAutor" class="bl-inp" placeholder="Wilder Taype" />
+        </label>
+        <label class="bl-field">
+          <span>Categoría por Defecto</span>
+          <input type="text" id="blAjCat" class="bl-inp" placeholder="Técnica Pro" />
+        </label>
+      </div>
+
+      <div class="bl-card bl-side-group">
+        <div class="bl-lbl-row">
+          <div class="bl-side-tit"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Banner de Conversión (Footer de Artículos)</div>
+          <label class="bl-check-pill">
+            <input type="checkbox" id="blAjCtaActivo" checked />
+            <span>Activo</span>
+          </label>
+        </div>
+        <label class="bl-field">
+          <span>Enlace de Destino (WhatsApp / Tours)</span>
+          <input type="url" id="blAjCtaUrl" class="bl-inp bl-mono" placeholder="https://wa.me/51985496463" />
+        </label>
+        <div class="bl-cta-prev" id="blAjCtaPrev">
+          <div>
+            <strong id="blAjPrevTit">¿Listo para vivir el Sunset?</strong>
+            <small id="blAjPrevSub">Reserva directo sin comisiones.</small>
+          </div>
+          <span class="bl-cta-prev-btn" id="blAjPrevBtn">Reservar por WhatsApp</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bl-card bl-side-group bl-mt">
+      <div class="bl-lbl-row">
+        <div class="bl-side-tit"><i class="fa-solid fa-language" aria-hidden="true"></i> Textos del Banner CTA Multi-Idioma</div>
+        <button type="submit" class="bl-btn-pri bl-btn-fit" id="blAjGuardar">
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+          <span>Guardar Ajustes</span>
+        </button>
+      </div>
+      <div class="bl-aj-langbar">
+        <div class="bl-lang-pills" id="blAjLangPills">
+          {IDIOMAS_BLOG.map((l, idx) => (
+            <button type="button" class={`bl-lang-pill ${idx === 0 ? 'is-on' : ''}`} data-aj-lang={l.code} data-witip={l.nombre}>
+              <span class="bl-flag" set:html={l.banderaSvg} />
+              <span>{l.label}</span>
+            </button>
+          ))}
+        </div>
+        <button type="button" class="bl-btn-ia" id="blAjTradIA" data-witip="Traduce desde Español a los 9 idiomas restantes">
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+          <span>Traducir IA</span>
+        </button>
+      </div>
+      <label class="bl-field">
+        <span>Título Principal del Banner</span>
+        <input type="text" id="blAjCtaTit" class="bl-inp" />
+      </label>
+      <label class="bl-field">
+        <span>Subtítulo / Propuesta de Valor</span>
+        <input type="text" id="blAjCtaSub" class="bl-inp" />
+      </label>
+      <label class="bl-field">
+        <span>Texto del Botón CTA</span>
+        <input type="text" id="blAjCtaBtn" class="bl-inp" />
+      </label>
+    </div>
+  </form>
+</section>
