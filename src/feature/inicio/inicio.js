@@ -2,7 +2,7 @@
 // ⚡ Orquestador Ligero de Portada (0 KB dataProductos/Firebase en PROD · Refresh automático en DEV)
 
 import { wiVista } from '@widev/animacion.js';
-import { getls } from '@widev/storage.js';
+import { getls, savels } from '@widev/storage.js';
 import '@widev/witip.js';
 import { configurar, STORAGE_KEY, formatearTarifa, buildWaUrl } from '@semillas';
 
@@ -89,30 +89,60 @@ initInicio();
 function syncResumenReviewsInicio() {
   const grid = document.getElementById('twToursGrid');
   if (!grid) return;
-  fetch('/api/reviews')
-    .then((r) => r.json().catch(() => null))
-    .then((data) => {
-      const res = data?.ok ? data.resumen : null;
-      if (!res) return;
-      grid.querySelectorAll('.sb-tour-card[data-slug]').forEach((card) => {
-        const info = res[card.getAttribute('data-slug') || ''];
-        if (!info || Number(info.total) <= 0) return;
-        const prom = Number(info.promedio || 5).toFixed(1);
-        const top = card.querySelector('[data-rev-top]');
-        if (top) {
-          top.hidden = false;
-          const b = top.querySelector('b');
-          if (b) b.textContent = prom;
-        }
-        const meta = card.querySelector('[data-rev-meta]');
-        if (meta) {
-          meta.hidden = false;
-          const b = meta.querySelector('b');
-          const sp = meta.querySelector('span');
-          if (b) b.textContent = prom;
-          if (sp) sp.textContent = `(${info.total} ${meta.getAttribute('data-lbl') || 'reseñas'})`;
-        }
-      });
-    })
-    .catch(() => {});
+
+  const pintar = (res) => {
+    if (!res || typeof res !== 'object') return;
+    grid.querySelectorAll('.sb-tour-card[data-slug]').forEach((card) => {
+      const info = res[card.getAttribute('data-slug') || ''];
+      if (!info || Number(info.total) <= 0) return;
+      const prom = Number(info.promedio || 5).toFixed(1);
+      const top = card.querySelector('[data-rev-top]');
+      if (top) {
+        top.hidden = false;
+        const b = top.querySelector('b');
+        if (b) b.textContent = prom;
+      }
+      const meta = card.querySelector('[data-rev-meta]');
+      if (meta) {
+        meta.hidden = false;
+        const b = meta.querySelector('b');
+        const sp = meta.querySelector('span');
+        if (b) b.textContent = prom;
+        if (sp) sp.textContent = `(${info.total} ${meta.getAttribute('data-lbl') || 'reseñas'})`;
+      }
+    });
+  };
+
+  const cache = getls('tw_rev_resumen_cache');
+  if (cache) pintar(cache);
+
+  let pedido = false;
+  const revalidar = () => {
+    if (pedido) return;
+    pedido = true;
+    fetch('/api/reviews')
+      .then((r) => r.json().catch(() => null))
+      .then((data) => {
+        const res = data?.ok ? data.resumen : null;
+        if (!res) return;
+        savels('tw_rev_resumen_cache', res, 0.25);
+        pintar(res);
+      })
+      .catch(() => {});
+  };
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) {
+        io.disconnect();
+        revalidar();
+      }
+    }, { rootMargin: '300px' });
+    io.observe(grid);
+  }
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(revalidar, { timeout: 2200 });
+  } else {
+    setTimeout(revalidar, 900);
+  }
 }

@@ -66,12 +66,18 @@ export function getSugerenciasPais(lang = 'es') {
   return (_cache[lang] = [...new Set([...paises, ...ciudades])]);
 }
 
-/** Filtra por búsqueda/rango de días y ordena reseñas en memoria (sin re-consultar D1). */
-export function filtrarOrdenarReviews(items = [], { dias = 0, orden = 'recientes', q = '' } = {}) {
+/** Filtra por búsqueda/rango de días/calificación/verificación y ordena reseñas en memoria. */
+export function filtrarOrdenarReviews(
+  items = [],
+  { dias = 0, orden = 'recientes', estrella = 0, verificada = false, q = '' } = {}
+) {
   const minMs = dias > 0 ? Date.now() - dias * 86400000 : 0;
   const query = String(q || '').trim().toLowerCase();
+  const star = Number(estrella || 0);
 
   const filtradas = (items || []).filter((r) => {
+    if (star > 0 && Number(r.rating) !== star) return false;
+    if (verificada && Number(r.verificada) !== 1) return false;
     if (minMs > 0) {
       const ms = parseFechaD1(r.creado);
       if (!ms || ms < minMs) return false;

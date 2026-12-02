@@ -248,12 +248,20 @@ function initReviewsD1(slug) {
   });
 
   const lang = document.documentElement?.lang || 'es';
+  const sumEl = $('tpRevSummary');
+  const bigScoreEl = $('tpRevBigScore');
+  const bigCntEl = $('tpRevBigCount');
+  const barsEl = $('tpRevBars');
   const toolsEl = $('tpRevTools');
-  const sortEl = $('tpRevSort');
-  const fechaFiltroEl = $('tpRevFechaFiltro');
+  const pillsEl = $('tpRevPills');
+  const starChipEl = $('tpRevStarChip');
+  const qEl = $('tpRevQ');
   const paisInp = $('tpRevPais');
+  const revCacheKey = `tw_rev_cache_${slug}`;
+  const filtro = { dias: 0, orden: 'recientes', estrella: 0, verificada: false, q: '' };
   let rawReviews = [];
   let revMods = null;
+  let lastSnap = '';
 
   const getRevMods = () => (revMods ||= Promise.all([
     import('@widev/flags.js'),
@@ -295,17 +303,36 @@ function initReviewsD1(slug) {
     if (span) span.textContent = txt || msgEl.dataset.hint || '';
   };
 
+  const syncPillsUI = () => {
+    const isDefault = !filtro.dias && !filtro.estrella && !filtro.verificada && !filtro.q && filtro.orden === 'recientes';
+    pillsEl?.querySelector('[data-rev-reset]')?.classList.toggle('is-on', isDefault);
+    pillsEl?.querySelectorAll('[data-rev-dias]').forEach((b) =>
+      b.classList.toggle('is-on', filtro.dias === Number(b.getAttribute('data-rev-dias')))
+    );
+    pillsEl?.querySelectorAll('[data-rev-sort]').forEach((b) =>
+      b.classList.toggle('is-on', filtro.orden === b.getAttribute('data-rev-sort'))
+    );
+    pillsEl?.querySelector('[data-rev-ver]')?.classList.toggle('is-on', filtro.verificada);
+    barsEl?.querySelectorAll('[data-rstar]').forEach((b) =>
+      b.classList.toggle('is-on', filtro.estrella === Number(b.getAttribute('data-rstar')))
+    );
+    if (starChipEl) {
+      starChipEl.hidden = !filtro.estrella;
+      if (filtro.estrella) starChipEl.innerHTML = `<i class="fa-solid fa-xmark" aria-hidden="true"></i> ${filtro.estrella} <i class="fa-solid fa-star" aria-hidden="true"></i>`;
+    }
+  };
+
   const renderCards = async () => {
     if (!rawReviews.length) {
       list.innerHTML = `<p class="tw-tp-rev-empty">${escHtml(list.dataset.empty)}</p>`;
       return;
     }
     const { wiflags, filtrarOrdenarReviews, PAISES_90, CIUDADES_ISO, imgwii } = await getRevMods();
-    const orden = sortEl instanceof HTMLSelectElement ? sortEl.value : 'recientes';
-    const dias = fechaFiltroEl instanceof HTMLSelectElement ? Number(fechaFiltroEl.value || 0) : 0;
-    const items = filtrarOrdenarReviews(rawReviews, { dias, orden });
+    const numMap = new Map([...rawReviews].sort((a, b) => Number(a.id) - Number(b.id)).map((r, i) => [r.id, i + 1]));
+    const items = filtrarOrdenarReviews(rawReviews, filtro);
     list.innerHTML = items.length
       ? items.map((r) => {
+        const num = Number(r.rev_num || numMap.get(r.id) || 1);
         const stars = '<i class="fa-solid fa-star" aria-hidden="true"></i>'.repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));
         const ms = parseFechaD1(r.creado);
         const rel = ms ? wiTiempo(ms, lang) : '';
@@ -319,6 +346,7 @@ function initReviewsD1(slug) {
               <span class="tw-tp-rev-ava" aria-hidden="true">${escHtml(avatar(r.autor_nombre || 'V'))}</span>
               <div>
                 <div class="tw-tp-rev-who">
+                  <span class="tw-tp-rev-num ${num === 1 ? 'is-first' : ''}">#${num}</span>
                   <strong>${escHtml(r.autor_nombre)}</strong>
                   ${r.autor_pais ? `<span class="tw-tp-rev-pais">${flag.html || ''}${escHtml(r.autor_pais)}</span>` : ''}
                   ${Number(r.verificada) === 1 ? `<span class="tw-tp-rev-ver"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escHtml(list.dataset.verified)}</span>` : ''}
@@ -345,6 +373,28 @@ function initReviewsD1(slug) {
   let visibleEnViewport = !('IntersectionObserver' in window);
   const intentarPintarLista = () => { if (visibleEnViewport) renderCards(); };
 
+  const pintarResumen = (total, prom, desglose) => {
+    if (!sumEl) return;
+    sumEl.hidden = total <= 0;
+    if (total <= 0) return;
+    if (bigScoreEl) bigScoreEl.textContent = prom;
+    if (bigCntEl) bigCntEl.textContent = `${total} ${bigCntEl.dataset.lbl || ''}`.trim();
+    const d = desglose || rawReviews.reduce((acc, r) => {
+      const k = Math.max(1, Math.min(5, Math.round(Number(r.rating || 5))));
+      acc[k] = (acc[k] || 0) + 1;
+      return acc;
+    }, {});
+    barsEl?.querySelectorAll('[data-rstar]').forEach((row) => {
+      const s = Number(row.getAttribute('data-rstar'));
+      const q = Number(d[s] || 0);
+      const pct = total > 0 ? Math.round((q / total) * 100) : 0;
+      const fill = row.querySelector('.tw-tp-rev-barfill');
+      const cnt = row.querySelector('.tw-tp-rev-barcnt');
+      if (fill instanceof HTMLElement) fill.style.width = `${pct}%`;
+      if (cnt) cnt.textContent = String(q);
+    });
+  };
+
   const pintar = (data) => {
     rawReviews = Array.isArray(data?.reviews) ? data.reviews : [];
     const total = Number(data?.total || rawReviews.length || 0);
@@ -354,8 +404,37 @@ function initReviewsD1(slug) {
       if (total > 0) statEl.innerHTML = `<i class="fa-solid fa-star" aria-hidden="true"></i> ${prom} (${total})`;
     }
     if (topRateTxt && total > 0) topRateTxt.textContent = `${prom} (${total})`;
+    pintarResumen(total, prom, data?.desglose);
     if (toolsEl) toolsEl.hidden = total <= 1;
+    syncPillsUI();
     intentarPintarLista();
+  };
+
+  const cachedRev = getls(revCacheKey);
+  if (cachedRev && typeof cachedRev === 'object') {
+    lastSnap = JSON.stringify(cachedRev);
+    pintar(cachedRev);
+  }
+
+  let revPedido = false;
+  const revalidarReviews = () => {
+    if (revPedido) return;
+    revPedido = true;
+    fetch(`/api/reviews?slug=${encodeURIComponent(slug)}`)
+      .then((r) => r.json().catch(() => null))
+      .then((json) => {
+        const data = json?.ok ? json : null;
+        if (!data) {
+          if (!lastSnap) pintar({ reviews: [] });
+          return;
+        }
+        const snap = JSON.stringify(data);
+        if (snap === lastSnap) return;
+        lastSnap = snap;
+        savels(revCacheKey, data, 1 / 6);
+        pintar(data);
+      })
+      .catch(() => { if (!lastSnap) pintar({ reviews: [] }); });
   };
 
   if ('IntersectionObserver' in window) {
@@ -363,19 +442,55 @@ function initReviewsD1(slug) {
       if (es.some((e) => e.isIntersecting)) {
         visibleEnViewport = true;
         io.disconnect();
+        revalidarReviews();
         renderCards();
       }
-    }, { rootMargin: '250px' });
+    }, { rootMargin: '350px' });
     io.observe(box);
   }
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(revalidarReviews, { timeout: 2000 });
+  } else {
+    setTimeout(revalidarReviews, 900);
+  }
 
-  sortEl?.addEventListener('change', renderCards);
-  fechaFiltroEl?.addEventListener('change', renderCards);
+  const aplicarFiltro = () => {
+    syncPillsUI();
+    renderCards();
+  };
 
-  fetch(`/api/reviews?slug=${encodeURIComponent(slug)}`)
-    .then((r) => r.json().catch(() => null))
-    .then((json) => pintar(json?.ok ? json : { reviews: [] }))
-    .catch(() => pintar({ reviews: [] }));
+  barsEl?.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-rstar]') : null;
+    if (!btn) return;
+    const star = Number(btn.getAttribute('data-rstar') || 0);
+    filtro.estrella = filtro.estrella === star ? 0 : star;
+    aplicarFiltro();
+  });
+
+  pillsEl?.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('button') : null;
+    if (!btn) return;
+    if (btn.hasAttribute('data-rev-reset')) {
+      Object.assign(filtro, { dias: 0, orden: 'recientes', estrella: 0, verificada: false, q: '' });
+      if (qEl instanceof HTMLInputElement) qEl.value = '';
+    } else if (btn.id === 'tpRevStarChip') {
+      filtro.estrella = 0;
+    } else if (btn.hasAttribute('data-rev-dias')) {
+      const d = Number(btn.getAttribute('data-rev-dias') || 0);
+      filtro.dias = filtro.dias === d ? 0 : d;
+    } else if (btn.hasAttribute('data-rev-ver')) {
+      filtro.verificada = !filtro.verificada;
+    } else if (btn.hasAttribute('data-rev-sort')) {
+      const s = btn.getAttribute('data-rev-sort') || 'recientes';
+      filtro.orden = filtro.orden === s ? 'recientes' : s;
+    }
+    aplicarFiltro();
+  });
+
+  qEl?.addEventListener('input', () => {
+    filtro.q = qEl instanceof HTMLInputElement ? qEl.value : '';
+    aplicarFiltro();
+  });
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();

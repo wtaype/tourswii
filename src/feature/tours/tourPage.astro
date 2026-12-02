@@ -357,17 +357,42 @@ const chipEntries = [
             </div>
           </form>
 
+          <div class="tw-tp-rev-summary" id="tpRevSummary" hidden>
+            <div class="tw-tp-rev-big">
+              <strong class="tw-tp-rev-bignum" id="tpRevBigScore">5.0</strong>
+              <div class="tw-tp-rev-bigstars" aria-hidden="true">
+                {[1, 2, 3, 4, 5].map(() => <i class="fa-solid fa-star"></i>)}
+              </div>
+              <span class="tw-tp-rev-bigcnt" id="tpRevBigCount" data-lbl={ui.opinionsCount}>0 {ui.opinionsCount}</span>
+            </div>
+            <div class="tw-tp-rev-bars" id="tpRevBars">
+              {[5, 4, 3, 2, 1].map((n) => (
+                <button type="button" class="tw-tp-rev-barrow" data-rstar={n} aria-label={`${n}/5`}>
+                  <span class="tw-tp-rev-barlbl">{n} <i class="fa-solid fa-star" aria-hidden="true"></i></span>
+                  <span class="tw-tp-rev-bartrack"><i class="tw-tp-rev-barfill"></i></span>
+                  <span class="tw-tp-rev-barcnt">0</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div class="tw-tp-rev-tools" id="tpRevTools" hidden>
-            <select id="tpRevSort" class="tw-tp-rev-sel" aria-label={ui.sortRecent}>
-              <option value="recientes">{ui.sortRecent}</option>
-              <option value="antiguas">{ui.sortOld}</option>
-              <option value="mejor">{ui.sortTop}</option>
-            </select>
-            <select id="tpRevFechaFiltro" class="tw-tp-rev-sel" aria-label={ui.filterAll}>
-              <option value="0">{ui.filterAll}</option>
-              <option value="7">{ui.filter7d}</option>
-              <option value="30">{ui.filter30d}</option>
-            </select>
+            <div class="tw-tp-rev-pills" id="tpRevPills">
+              <button type="button" class="tw-tp-rev-pill is-on" data-rev-reset="1">{ui.pillAll}</button>
+              <button type="button" class="tw-tp-rev-pill" data-rev-dias="7">{ui.filter7d}</button>
+              <button type="button" class="tw-tp-rev-pill" data-rev-dias="30">{ui.filter30d}</button>
+              <button type="button" class="tw-tp-rev-pill" data-rev-ver="1">
+                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                <span>{ui.onlyVerified}</span>
+              </button>
+              <button type="button" class="tw-tp-rev-pill" data-rev-sort="mejor">{ui.sortTop}</button>
+              <button type="button" class="tw-tp-rev-pill" data-rev-sort="antiguas">{ui.sortOld}</button>
+              <button type="button" class="tw-tp-rev-pill is-star" id="tpRevStarChip" hidden></button>
+            </div>
+            <label class="tw-tp-rev-qwrap">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+              <input type="search" id="tpRevQ" class="tw-tp-rev-q" placeholder={ui.searchReviews} aria-label={ui.searchReviews} />
+            </label>
           </div>
 
           <div
