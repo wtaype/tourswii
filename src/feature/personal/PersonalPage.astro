@@ -16,6 +16,8 @@ import Clientes from './modulos/clientes/Clientes.astro';
 import clientesCss from './modulos/clientes/clientes.css?inline';
 import Blogs from './modulos/blogs/Blogs.astro';
 import blogsCss from './modulos/blogs/blogs.css?inline';
+import Galeria from './modulos/galeria/Galeria.astro';
+import galeriaCss from './modulos/galeria/galeria.css?inline';
 import Perfil from './modulos/perfil/Perfil.astro';
 import perfilCss from './modulos/perfil/perfil.css?inline';
 
@@ -34,6 +36,7 @@ const CSS_MAP: Record<string, string> = {
   productos: `${productosCss}\n${modalTourCss}`,
   clientes: clientesCss,
   blogs: blogsCss,
+  galeria: galeriaCss,
   perfil: perfilCss
 };
 
@@ -41,5 +44,5 @@ const titulo = `${infoModulo?.nombre || 'Panel'} · ${tourswii.nombre}`;
 ---
 
 <Sonrisa titulo={titulo} moduloActivo={mod} idioma={idioma} moduloCss={CSS_MAP[mod] || ''}>
-  {mod === 'dashboard' ? <Dashboard /> : mod === 'perfil' ? <Perfil /> : mod === 'productos' ? <Productos /> : mod === 'clientes' ? <Clientes /> : mod === 'blogs' ? <Blogs /> : <App />}
+  {mod === 'dashboard' ? <Dashboard /> : mod === 'perfil' ? <Perfil /> : mod === 'productos' ? <Productos /> : mod === 'clientes' ? <Clientes /> : mod === 'blogs' ? <Blogs /> : mod === 'galeria' ? <Galeria /> : <App />}
 </Sonrisa>

@@ -1,0 +1,65 @@
+---
+// src/feature/personal/modulos/galeria/Galeria.astro
+// 🖼️ Módulo /personal/galeria — Banco de Medios R2 Binding (env.MEDIA) + Caché 0ms
+---
+
+<section class="gl-mod" id="glModuloRoot">
+  <header class="gl-head">
+    <div class="gl-head-info">
+      <h1 class="gl-tit">
+        <i class="fa-solid fa-images" aria-hidden="true"></i>
+        <span>Galería · Banco de Medios R2 &amp; WebP</span>
+      </h1>
+      <p class="gl-sub">
+        Arrastra o pega (Ctrl+V) tus fotos: conversión automática a WebP, URL portátil <code>/media/...</code> y copia instantánea.
+      </p>
+    </div>
+    <div class="gl-head-acts">
+      <button type="button" class="gl-btn-pri" id="glBtnSubir">
+        <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+        <span>+ Subir WebP</span>
+      </button>
+      <input type="file" id="glFileInp" accept="image/*" multiple hidden />
+    </div>
+  </header>
+
+  <!-- Dropzone PRO (1 clic · Arrastrar · Pegar Ctrl+V) -->
+  <div class="gl-drop" id="glDropzone" tabindex="0" role="button" aria-label="Subir imágenes a Cloudflare R2">
+    <div class="gl-drop-row">
+      <span class="gl-drop-ico"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i></span>
+      <div class="gl-drop-txt">
+        <strong>Suelta una o varias imágenes aquí, haz clic o pega (Ctrl+V)</strong>
+        <small>Optimización WebP HD (máx. 1920px) · Enlace copiado automáticamente</small>
+      </div>
+      <div class="gl-drop-cat">
+        <label for="glUpCat">Categoría:</label>
+        <div class="gl-sug-wrap">
+          <input type="text" id="glUpCat" class="gl-inp-cat" value="Sandboard" placeholder="Ej. Sandboard" autocomplete="off" />
+        </div>
+      </div>
+    </div>
+    <div class="gl-prog" id="glProgWrap" hidden>
+      <div class="gl-prog-track"><div class="gl-prog-fill" id="glProgFill"></div></div>
+      <small id="glProgTxt">Comprimiendo y subiendo...</small>
+    </div>
+  </div>
+
+  <!-- Toolbar: Filtros + Buscador + Sync -->
+  <div class="gl-toolbar">
+    <div class="gl-pills" id="glFiltros"></div>
+    <div class="gl-tools-right">
+      <div class="gl-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" id="glSearch" placeholder="Buscar foto o categoría..." autocomplete="off" />
+      </div>
+      <button type="button" class="gl-btn-sec" id="glBtnSync" data-witip="Sincronizar bucket R2 y Firestore (1 Read)">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+        <span>Sincronizar Nube</span>
+      </button>
+      <span class="gl-badge" id="glStatsBadge">0 imágenes</span>
+    </div>
+  </div>
+
+  <!-- Grid de Tarjetas 4 columnas -->
+  <div class="gl-grid" id="glGrid"></div>
+</section>
