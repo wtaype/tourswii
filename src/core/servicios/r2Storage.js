@@ -76,9 +76,11 @@ export async function subirImagenR2(file, carpeta = 'general', opciones = {}) {
     } catch {}
   }
 
+  const baseOrig = (archivoFinal.name || '').replace(/\.[^/.]+$/, '').toLowerCase().replace(/[^a-z0-9-_]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
   const form = new FormData();
   form.append('file', archivoFinal);
   form.append('carpeta', String(carpeta || 'general').replace(/[^a-z0-9/_-]/gi, '-'));
+  if (baseOrig) form.append('nombre', baseOrig);
   if (fileName) form.append('key', fileName);
 
   const headers = await getAuthHeader();

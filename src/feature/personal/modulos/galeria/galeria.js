@@ -88,20 +88,22 @@ export function inicializarGaleria() {
           </div>
           <div class="gl-meta"><span>${esc(img.dimensiones)}</span><span>${esc(img.fecha)}</span></div>
           <div class="gl-acts">
-            <button type="button" class="gl-btn-copy" data-act="copy" data-url="${esc(img.url)}" data-witip="Copiar ruta ${esc(img.url)}">
+            <button type="button" class="gl-btn-copy" data-act="copy" data-url="${esc(img.url)}" data-witip="Copiar link con dominio actual">
               <i class="fa-regular fa-copy"></i> <span>Copiar Link</span>
             </button>
             <button type="button" class="gl-ico-btn" data-act="md" data-url="${esc(img.url)}" data-alt="${esc(img.alt)}" data-witip="Copiar Markdown ![alt](url)">MD</button>
             <button type="button" class="gl-ico-btn ${img.pin ? 'is-pin' : ''}" data-act="pin" data-id="${esc(img.id)}" data-witip="${img.pin ? 'Desfijar' : 'Fijar arriba'}"><i class="fa-solid fa-thumbtack"></i></button>
             <button type="button" class="gl-ico-btn" data-act="edit" data-witip="Editar Alt y Categoría"><i class="fa-solid fa-pen"></i></button>
             <button type="button" class="gl-ico-btn ${esR2 ? 'is-del' : 'is-lock'}" data-act="del" data-id="${esc(img.id)}" data-witip="${esR2 ? 'Eliminar de R2 y Firestore' : 'Imagen fija del repositorio (/repowii/)'}">
-              <i class="fa-solid ${esR2 ? 'fa-trash-can' : 'fa-lock'}"></i>
+              <i class="fa-solid ${esR2 ? 'fa-trash' : 'fa-lock'}"></i>
             </button>
           </div>
         </div>
       </article>`;
     }).join('');
   };
+
+  const urlAbsoluta = (u = '') => (/^https?:\/\//i.test(u) ? u : `${location.origin}${u.startsWith('/') ? '' : '/'}${u}`);
 
   const copiarTexto = async (txt, msg = 'Copiado al portapapeles.') => {
     try {
@@ -145,7 +147,7 @@ export function inicializarGaleria() {
     renderGrid();
 
     if (okCount && ultimoUrl) {
-      await copiarTexto(ultimoUrl, `${okCount === 1 ? 'Imagen subida' : `${okCount} imágenes subidas`} y link copiado.`);
+      await copiarTexto(urlAbsoluta(ultimoUrl), `${okCount === 1 ? 'Imagen subida' : `${okCount} imágenes subidas`} y link copiado.`);
     }
   };
 
@@ -194,7 +196,7 @@ export function inicializarGaleria() {
     const id = btn.getAttribute('data-id') || card?.getAttribute('data-id') || '';
 
     if (act === 'copy') {
-      const ok = await copiarTexto(btn.getAttribute('data-url') || '', 'Link copiado (/media/ o /repowii/).');
+      const ok = await copiarTexto(urlAbsoluta(btn.getAttribute('data-url') || ''), 'Link completo copiado.');
       if (ok) {
         btn.classList.add('is-copied');
         const sp = btn.querySelector('span');
@@ -205,7 +207,8 @@ export function inicializarGaleria() {
     }
 
     if (act === 'md') {
-      const mdStr = `![${btn.getAttribute('data-alt') || 'Huacachina'}](${btn.getAttribute('data-url') || ''})`;
+      const urlMd = urlAbsoluta(btn.getAttribute('data-url') || '');
+      const mdStr = `![${btn.getAttribute('data-alt') || 'Huacachina'}](${urlMd})`;
       await copiarTexto(mdStr, 'Etiqueta Markdown ![alt](url) copiada.');
       return;
     }

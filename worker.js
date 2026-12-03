@@ -353,7 +353,9 @@ async function handleGestorMedia(request, env, url) {
     const ext = mime.includes('svg') ? 'svg' : mime.includes('png') ? 'png' : mime.includes('jpeg') ? 'jpg' : mime.includes('avif') ? 'avif' : 'webp';
     const rawKey = String(form?.get('key') || '').trim();
     const carpeta = cleanMediaKey(String(form?.get('carpeta') || 'general')) || 'general';
-    const key = rawKey ? cleanMediaKey(rawKey) : `${carpeta}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+    const baseName = cleanMediaKey(String(form?.get('nombre') || '')).replace(/\//g, '-').slice(0, 48);
+    const uid = `${Date.now().toString(36).slice(-4)}${Math.random().toString(36).slice(2, 6)}`;
+    const key = rawKey ? cleanMediaKey(rawKey) : `${carpeta}/${baseName ? `${baseName}-` : ''}${uid}.${ext}`;
 
     await env.MEDIA.put(key, await file.arrayBuffer(), {
       httpMetadata: { contentType: mime, cacheControl: MEDIA_CACHE_CC }
