@@ -12,7 +12,8 @@ import {
   normalizarLinkRed,
   CATALOGO_REDES,
   getAppLang,
-  calcularTrayectoria
+  calcularTrayectoria,
+  appEnD1
 } from './dataApp.js';
 import { traducirPaqueteApp } from '@core/servicios/traductor.js';
 
@@ -124,14 +125,14 @@ export function inicializarApp() {
   let idiomaActivo = 'es';
   let dirty = false;
 
-  const setDirty = (estado) => {
+  const setDirty = (estado, txtCustom = '') => {
     dirty = estado;
     const badge = $('apSyncBadge');
     if (!badge) return;
     badge.classList.toggle('is-dirty', estado);
     badge.classList.toggle('is-ok', !estado);
     const span = badge.querySelector('span:last-child');
-    if (span) span.textContent = estado ? 'Cambios sin guardar' : 'Sincronizado';
+    if (span) span.textContent = txtCustom || (estado ? 'Cambios sin guardar' : 'Sincronizado');
   };
 
   function actualizarCounter(id, len, warnAt, maxAt) {
@@ -533,7 +534,7 @@ export function inicializarApp() {
       Notificacion(`¡${count} idiomas traducidos! Revisa y pulsa Guardar Cambios.`, 'success');
     } catch (err) {
       console.error('[App Gemini]', err);
-      Notificacion(err?.message || 'Error al traducir con Gemini. Revisa tu clave en Mi Perfil → Bóveda.', 'error');
+      Notificacion(err?.message || 'Error al traducir con Gemini IA.', 'error');
     } finally {
       wiSpin(btn, false);
     }
@@ -598,7 +599,7 @@ export function inicializarApp() {
     { signal: ctrl.signal }
   );
 
-  // ── Pintado Inicial & Hidratación Viva Firestore ──
+  // ── Pintado Inicial & Hidratación Viva D1 ──
   llenarNivel1();
   renderRedes();
   llenarIdiomaEnDOM('es');
@@ -611,7 +612,7 @@ export function inicializarApp() {
       llenarNivel1();
       renderRedes();
       llenarIdiomaEnDOM(idiomaActivo);
-      setDirty(false);
+      setDirty(appEnD1 === false, appEnD1 === false ? 'Semilla (pendiente guardar en D1)' : 'Sincronizado');
     })
     .catch(() => {});
 }

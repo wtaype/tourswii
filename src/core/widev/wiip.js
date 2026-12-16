@@ -4,7 +4,7 @@
 export const wiIp = (geo) => {
   if (typeof window === 'undefined') return Promise.resolve(null);
 
-  const token = import.meta.env.VITE_WIIP || '';
+  const token = import.meta.env.PUBLIC_IP_TOKEN || import.meta.env.VITE_WIIP || '';
   const url = token ? `https://ipinfo.io/json?token=${token}` : 'https://ipinfo.io/json';
 
   return fetch(url)

@@ -21,56 +21,30 @@ const MODULOS_PUBLICOS = {
 };
 
 let toastTimer = null;
+let _pintarAppVivo = null;
 
-function syncShellEnVivo(rawApp = null) {
-  const src = rawApp || getls(STORAGE_KEY);
-  if (!src || typeof src !== 'object') return;
-  const lang = document.documentElement?.lang || 'es';
-  const m = src.marca || {};
-  const c = src.contacto || {};
-  const l = src.idiomas?.[lang] || src.idiomas?.es || {};
-
-  if (m.nombreHeader && document.getElementById('twHeadBrand')) {
-    document.getElementById('twHeadBrand').textContent = m.nombreHeader;
+function activarVivoSiAplica(datosDirectos = null) {
+  const cache = datosDirectos || getls(STORAGE_KEY);
+  if (!cache && !getls('wismile') && !import.meta.env.DEV) return;
+  if (_pintarAppVivo) {
+    if (cache) _pintarAppVivo(cache);
+    return;
   }
-  if (m.etiquetaHeader && document.getElementById('twHeadSub')) {
-    document.getElementById('twHeadSub').textContent = m.etiquetaHeader;
-  }
-  const logoBox = document.getElementById('twHeadLogoBox');
-  if (logoBox && (m.icono || m.logo)) {
-    const usarIcono = Boolean(src.ajustes?.usarIconoHeader ?? true);
-    if (!usarIcono && m.logo && m.logo !== '/favicon.ico') {
-      const img = document.createElement('img');
-      img.id = 'twHeadLogoImg';
-      img.src = m.logo;
-      img.alt = m.nombreHeader || '';
-      img.width = 28;
-      img.height = 28;
-      img.style.cssText = 'width:100%;height:100%;object-fit:contain;border-radius:inherit;';
-      logoBox.replaceChildren(img);
-    } else if (m.icono) {
-      const ico = document.createElement('i');
-      ico.id = 'twHeadLogoIco';
-      ico.className = m.icono;
-      logoBox.replaceChildren(ico);
-    }
-  }
-  if (c.direccion && document.getElementById('twTbDir')) {
-    document.getElementById('twTbDir').textContent = c.direccion;
-  }
-  if (l.contacto?.horario && document.getElementById('twTbHora')) {
-    document.getElementById('twTbHora').textContent = l.contacto.horario;
-  }
-  if (c.whatsapp) {
-    const waHref = buildWaUrl(l.contacto?.waMsg || '', c.whatsapp);
-    ['twHeadWa', 'twFloatWa'].forEach((id) => {
-      document.getElementById(id)?.setAttribute('href', waHref);
-    });
-    document.querySelector('.sb-mobile-dock a.is-wa')?.setAttribute('href', waHref);
-  }
-  if (src.tarifas?.monedaPrincipal && !localStorage.getItem(MONEDA_KEY)) {
-    syncMonedaUI(src.tarifas.monedaPrincipal);
-  }
+  import('@widev/vivo.js')
+    .then(({ pintarVivo, escucharVivo }) => {
+      _pintarAppVivo = (doc) => {
+        if (!doc || typeof doc !== 'object') return;
+        const lang = document.documentElement?.lang || 'es';
+        pintarVivo(doc, {
+          alias: { lang: doc.idiomas?.[lang] || doc.idiomas?.es || {} },
+          filtros: { wa: (msg, d) => buildWaUrl(msg || '', d?.contacto?.whatsapp) },
+          onDespues: (d) => syncMonedaUI(localStorage.getItem(MONEDA_KEY) ? getMoneda() : (d.tarifas?.monedaPrincipal || MONEDA_DEFECTO))
+        });
+      };
+      if (cache) _pintarAppVivo(cache);
+      if (!window.__twVivoBc) window.__twVivoBc = escucharVivo('tw_vivo', { [STORAGE_KEY]: _pintarAppVivo });
+    })
+    .catch(() => {});
 }
 
 function getMoneda() {
@@ -216,7 +190,7 @@ function initPrincipal() {
   syncMonedaUI();
   syncSesionUI();
   syncScrollUI();
-  syncShellEnVivo();
+  activarVivoSiAplica();
   despacharModulo();
 }
 
@@ -227,7 +201,7 @@ if (typeof window !== 'undefined' && !window.__twPrincipalReady) {
 
   window.addEventListener('scroll', syncScrollUI, { passive: true });
   window.addEventListener('wi-auth-cambio', () => syncSesionUI());
-  window.addEventListener(EVENTO_APP_ACTUALIZADO, (e) => syncShellEnVivo(e?.detail || null));
+  window.addEventListener(EVENTO_APP_ACTUALIZADO, (e) => activarVivoSiAplica(e?.detail || null));
 
   document.addEventListener('click', (e) => {
     const langDrop = document.getElementById('sbLangDrop');
@@ -313,6 +287,7 @@ if (typeof window !== 'undefined' && !window.__twPrincipalReady) {
     syncTemaUI();
     syncMonedaUI();
     syncSesionUI();
+    activarVivoSiAplica();
   });
 
   document.addEventListener('astro:page-load', initPrincipal);

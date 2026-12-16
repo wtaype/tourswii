@@ -35,6 +35,7 @@ const getLabel = (id: string) => {
         target={isWa ? '_blank' : undefined}
         rel={isWa ? 'noopener noreferrer' : undefined}
         class={`${idx === 0 && esHome ? 'is-active' : ''} ${isWa ? 'is-wa' : ''}`}
+        data-wi-attr={isWa ? 'href:lang.contacto.waMsg|wa' : undefined}
         data-mob-anchor={!isWa ? item.href : undefined}
         data-astro-prefetch={!isWa && !esHome ? 'viewport' : undefined}
       >

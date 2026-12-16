@@ -3,12 +3,16 @@
   "name": "tourswii",
   "compatibility_date": "2026-10-28",
   "main": "worker.js",
+  "keep_vars": true,
   "assets": {
     "directory": "./dist",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/media/*"],
+    "not_found_handling": "404-page"
   },
   "vars": {
-    "FIREBASE_PROJECT_ID": "tourswii"
+    "FIREBASE_PROJECT_ID": "tourswii",
+    "FIREBASE_PROJECT_NUMBER": "357793021260"
   },
   "d1_databases": [
     {

@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "astro dev",
     "worker": "wrangler dev",
+    "d1:local": "wrangler d1 execute tourswii-db --local --file=./schema.sql",
+    "d1:remote": "wrangler d1 execute tourswii-db --remote --file=./schema.sql",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro"

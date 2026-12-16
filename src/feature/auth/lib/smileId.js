@@ -6,7 +6,7 @@ const BASE_SMILE_ID = 70000001;
 
 export async function generarSiguienteSmileId(db, coleccion = 'smiles') {
   try {
-    const { collection, query, orderBy, limit, getDocs } = await import('firebase/firestore');
+    const { collection, query, orderBy, limit, getDocs } = await import('firebase/firestore/lite');
     const q = query(collection(db, coleccion), orderBy('smileId', 'desc'), limit(1));
     const snap = await getDocs(q);
 

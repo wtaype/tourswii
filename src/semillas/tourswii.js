@@ -4,18 +4,29 @@
 // tarifas, portada, contacto, ajustes e idiomas (es..ko).
 // Cascada en web y panel: 1. Firebase/localStorage -> 2. Esta semilla -> 3. ""
 
-import { id, app, slogan, by, version, linkweb } from '@wii';
+import { id, app, slogan, by, version, linkweb } from '../wii.js';
 import {
   STORAGE_KEY,
   EVENTO_APP_ACTUALIZADO,
   WHATSAPP_DEFECTO,
   formatearTarifa,
   buildWaUrl
-} from '@semillas';
+} from './configurar.js';
 
 export const COLECCION_APP = 'tourswii';
 export const DOC_APP_ID = 'principal';
 export { STORAGE_KEY, EVENTO_APP_ACTUALIZADO, formatearTarifa, buildWaUrl };
+
+export const CATALOGO_REDES = [
+  { id: 'whatsapp', nombre: 'WhatsApp', icono: 'fa-brands fa-whatsapp', prefix: 'https://wa.me/', placeholder: 'https://wa.me/519...' },
+  { id: 'instagram', nombre: 'Instagram', icono: 'fa-brands fa-instagram', prefix: 'https://instagram.com/', placeholder: '@usuario o URL' },
+  { id: 'tiktok', nombre: 'TikTok', icono: 'fa-brands fa-tiktok', prefix: 'https://tiktok.com/@', placeholder: '@usuario o URL' },
+  { id: 'facebook', nombre: 'Facebook', icono: 'fa-brands fa-facebook-f', prefix: 'https://facebook.com/', placeholder: 'pagina o URL' },
+  { id: 'youtube', nombre: 'YouTube', icono: 'fa-brands fa-youtube', prefix: 'https://youtube.com/@', placeholder: '@canal o URL' },
+  { id: 'maps', nombre: 'Google Maps', icono: 'fa-solid fa-location-dot', prefix: 'https://', placeholder: 'https://maps.google.com/...' },
+  { id: 'web', nombre: 'Web Oficial', icono: 'fa-solid fa-globe', prefix: 'https://', placeholder: 'https://...' },
+  { id: 'email', nombre: 'Correo', icono: 'fa-solid fa-envelope', prefix: 'mailto:', placeholder: 'contacto@...' }
+];
 
 const WHATSAPP = WHATSAPP_DEFECTO;
 const CORREO = 'contacto@seowii.com';

@@ -2,7 +2,7 @@
 // 🛠️ Tablero Maestro de Configuración — tourswii-web
 // Solo estructura, rutas y claves de almacenamiento. Los textos viven en core/idioma/*.json.
 
-import { id, app, slogan, by, version, linkweb } from '@wii';
+import { id, app, slogan, by, version, linkweb } from '../wii.js';
 
 export const STORAGE_KEY = 'tw_app_cache';
 export const EVENTO_APP_ACTUALIZADO = 'wi:app-actualizado';

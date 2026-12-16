@@ -6,10 +6,10 @@ import { loadAuth } from '@feature/auth/firebaseLoader.js';
 const ENDPOINT_MEDIA = '/api/gestor/media';
 
 async function getAuthHeader() {
-  const { auth } = await loadAuth();
-  const token = await auth?.currentUser?.getIdToken?.();
-  if (!token) throw new Error('Inicia sesión como gestor para administrar imágenes R2.');
-  return { Authorization: `Bearer ${token}` };
+  const { obtenerHeadersGestor } = await loadAuth();
+  const headers = await obtenerHeadersGestor(false);
+  if (!headers) throw new Error('Inicia sesión como gestor para administrar imágenes R2.');
+  return headers;
 }
 
 /** Convierte imágenes a formato .webp en el navegador mediante Canvas HTML5 (max 1920px). */

@@ -1,11 +1,13 @@
 // src/core/servicios/actualizar.js
-// 🚀 Motor Local-First (0ms Fase 1) + Firestore Limpio + Smart Dock Cloudflare (Fase 2 view-source)
-// Cero barril @widev · 100% Lazy Firebase · Webhook desde Bóveda AES-GCM (seguridad/cloudflare)
+// 🚀 Motor Local-First (0ms Fase 1) + D1 Edge API + Smart Dock Cloudflare (Fase 2 view-source)
+// Firebase Auth/AppCheck Lazy · Secretos 100% en Worker (/api/gestor/redeploy)
 
 import { getls, savels } from '@widev/storage.js';
 import { Notificacion } from '@widev/mensajes.js';
-import { loadDb } from '@feature/auth/firebaseLoader.js';
-import { obtenerSecretoServicio } from '@feature/personal/modulos/perfil/boveda.js';
+import { emitirVivo } from '@widev/vivo.js';
+import { loadAuth, loadDb } from '@feature/auth/firebaseLoader.js';
+
+const RECURSOS_D1 = new Map([['app', 'app'], ['tourswii', 'app']]);
 
 const COOLDOWN_SEG = 30;
 const AUTO_DEPLOY_MS = 5 * 60 * 1000;
@@ -252,29 +254,30 @@ export function cancelarDeploy() {
   clearState();
   document.getElementById('twDeployDock')?.remove();
   if (!eraListo) {
-    Notificacion('Publicación cancelada. Tus cambios siguen vivos en caché y Firestore.', 'info');
+    Notificacion('Publicación cancelada. Tus cambios siguen guardados al instante.', 'info');
   }
 }
 
 export async function ejecutarDeploy(origen = 'manual') {
   if (typeof window === 'undefined' || _desplegando) return;
-  const hook = await obtenerSecretoServicio('cloudflare', import.meta.env.PUBLIC_CLOUDFLARE_DEPLOY_HOOK || '');
-  if (!hook) {
-    if (origen === 'manual') {
-      Notificacion('Configura tu Cloudflare Deploy Hook en Mi Perfil → Bóveda para publicar HTML estático.', 'warning');
-    }
-    cancelarDeploy();
-    return;
-  }
-
   _desplegando = true;
   try {
-    await fetch(hook, { method: 'POST', mode: 'no-cors' });
+    const { obtenerHeadersGestor } = await loadAuth();
+    const headers = await obtenerHeadersGestor(true);
+    if (!headers) {
+      if (origen === 'manual') Notificacion('Inicia sesión como gestor para publicar cambios.', 'warning');
+      cancelarDeploy();
+      return;
+    }
+    const res = await fetch('/api/gestor/redeploy', { method: 'POST', headers });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out?.ok) throw new Error(out?.error || `HTTP ${res.status}`);
     setState({ estado: 'publicando', inicioCompilacion: Date.now(), colapsado: false });
     iniciarTicker();
   } catch (err) {
     console.warn('[actualizar deploy]', err);
-    Notificacion('No se pudo contactar al webhook de Cloudflare.', 'error');
+    if (origen === 'manual') Notificacion(err?.message || 'No se pudo contactar al webhook de Cloudflare.', 'warning');
+    else cancelarDeploy();
   } finally {
     _desplegando = false;
   }
@@ -288,6 +291,7 @@ export function inicializarProgresoDeploy() {
 function emitirFase1({ storageKey, evento, paraCache, redeploy, motivo, mensajeExito }) {
   savels(storageKey, paraCache, null);
   savels(`${storageKey}_ts`, Date.now(), null);
+  emitirVivo('tw_vivo', storageKey, paraCache);
   if (typeof window !== 'undefined' && evento) {
     window.dispatchEvent(new CustomEvent(evento, { detail: paraCache }));
   }
@@ -329,7 +333,26 @@ export async function actualizarCentral({
   const paraCache = listaStorage !== undefined ? listaStorage : limpios;
   emitirFase1({ storageKey, evento, paraCache, redeploy, motivo: modulo, mensajeExito });
 
-  // 3. Escritura única en Firestore
+  // 3. Escritura en D1 Edge (módulos migrados) o Firestore (pendientes Fases 2-3)
+  const recursoD1 = RECURSOS_D1.get(coleccion) || RECURSOS_D1.get(modulo);
+  if (recursoD1) {
+    try {
+      const { obtenerHeadersGestor } = await loadAuth();
+      const headers = await obtenerHeadersGestor(true);
+      if (!headers) throw new Error('Sesión de gestor no disponible.');
+      const res = await fetch(`/api/gestor/${recursoD1}`, { method: 'POST', headers, body: JSON.stringify({ datos: limpios }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out?.ok) throw new Error(out?.error || `Error D1 (${res.status})`);
+      const datoFinal = out.datos || limpios;
+      if (listaStorage === undefined) emitirFase1({ storageKey, evento, paraCache: datoFinal, redeploy: false, motivo: modulo, mensajeExito: '' });
+      return { ok: true, modificado: true, datos: datoFinal };
+    } catch (err) {
+      console.error(`[actualizarCentral D1 ${recursoD1}]`, err);
+      Notificacion(`Activo local (0ms). Error al guardar en D1: ${err?.message || err}`, 'warning');
+      return { ok: false, error: err };
+    }
+  }
+
   const u = getls('wismile');
   const payload = { ...limpios, userId: limpios.userId || u?.uid || '', actualizado: null };
 

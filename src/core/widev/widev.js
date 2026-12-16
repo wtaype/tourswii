@@ -38,5 +38,5 @@ export { wiEditor } from './editor.js';
 export { iniciarGestosSwipe, obtenerRutasActivas, ejecutarSwipe } from './gestos.js';
 export { tituloPro, iniciarTituloPro, iniciarRelojTitulo } from './tituloPro.js';
 export { wiFirebaseUID, firebaseUID, esFirebaseUID, asegurarDocUID } from './firebaseuid.js';
-export { cifrar, descifrar, hashPin, saveSecure, getSecure } from './cifrar.js';
+export { leerRuta, pintarVivo, emitirVivo, escucharVivo } from './vivo.js';
 export { activarPegadoR2, procesarPegadoImagen } from './imgup.js';

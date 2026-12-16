@@ -22,7 +22,6 @@ import {
 } from '../dataProductos.js';
 import { obtenerSnapshotApp } from '@feature/personal/modulos/app/dataApp.js';
 import { traducirPaqueteTour } from '@core/servicios/traductor.js';
-import { obtenerSecretoServicio } from '@feature/personal/modulos/perfil/boveda.js';
 
 const $ = (id) => document.getElementById(id);
 const val = (id) => ($(id)?.value ?? '').trim();
@@ -41,7 +40,6 @@ let draft = null;
 let langActual = 'es';
 let onSavedCb = null;
 let slugManual = false;
-let credsR2 = null;
 
 export function inicializarModalTour({ onSaved } = {}) {
   onSavedCb = typeof onSaved === 'function' ? onSaved : null;
@@ -58,39 +56,30 @@ export function inicializarModalTour({ onSaved } = {}) {
     window.__twMtGaleria = wiGaleria('#mtGalList .pr-gal-thumb', { altFallback: 'Foto del tour' });
   }
 
-  // Upload R2 condicional para portada del modal
-  (async () => {
-    try {
-      const sec = await obtenerSecretoServicio('r2');
-      if (sec) {
-        const parsed = JSON.parse(sec);
-        if (parsed?.accountId && parsed?.accessKeyId && parsed?.secretAccessKey && parsed?.bucket) credsR2 = parsed;
+  // Upload R2 directo (Cloudflare Worker Binding MEDIA) para portada del modal
+  (() => {
+    const btn = $('mt_btn_r2');
+    const inp = $('mt_file_r2');
+    if (!btn || !inp) return;
+    btn.hidden = false;
+    btn.addEventListener('click', () => inp.click());
+    inp.addEventListener('change', async () => {
+      const file = inp.files?.[0];
+      if (!file) return;
+      wiSpin(btn, true, 'Subiendo...');
+      try {
+        const { subirImagenR2 } = await import('@core/servicios/r2Storage.js');
+        const res = await subirImagenR2(file, 'tours');
+        setVal('mt_imagen', res.url);
+        if ($('mt_prev_img')) $('mt_prev_img').src = res.url;
+        Notificacion(`WebP subido (${res.pesoKb} KB).`, 'success');
+      } catch (err) {
+        Notificacion(err?.message || 'Error subiendo a Cloudflare R2.', 'error');
+      } finally {
+        inp.value = '';
+        wiSpin(btn, false);
       }
-      const { tieneR2Env } = await import('@core/servicios/r2Storage.js');
-      if (!credsR2 && !tieneR2Env()) return;
-      const btn = $('mt_btn_r2');
-      const inp = $('mt_file_r2');
-      if (!btn || !inp) return;
-      btn.hidden = false;
-      btn.addEventListener('click', () => inp.click());
-      inp.addEventListener('change', async () => {
-        const file = inp.files?.[0];
-        if (!file) return;
-        wiSpin(btn, true, 'Subiendo...');
-        try {
-          const { subirImagenR2 } = await import('@core/servicios/r2Storage.js');
-          const res = await subirImagenR2(file, 'tours', { credenciales: credsR2 });
-          setVal('mt_imagen', res.url);
-          if ($('mt_prev_img')) $('mt_prev_img').src = res.url;
-          Notificacion(`WebP subido (${res.pesoKb} KB).`, 'success');
-        } catch (err) {
-          Notificacion(err?.message || 'Error subiendo a Cloudflare R2.', 'error');
-        } finally {
-          inp.value = '';
-          wiSpin(btn, false);
-        }
-      });
-    } catch {}
+    });
   })();
 
   // Eventos internos del modal
