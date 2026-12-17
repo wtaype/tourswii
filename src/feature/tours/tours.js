@@ -257,17 +257,26 @@ function initReviewsD1(slug) {
   const starChipEl = $('tpRevStarChip');
   const qEl = $('tpRevQ');
   const paisInp = $('tpRevPais');
-  const revCacheKey = `tw_rev_cache_${slug}`;
+  const revCacheKey = `tw_rev_v2_${slug}`;
   const filtro = { dias: 0, orden: 'recientes', estrella: 0, verificada: false, q: '' };
   let rawReviews = [];
   let revMods = null;
   let lastSnap = '';
+  let revSmartEnqueued = false;
 
   const getRevMods = () => (revMods ||= Promise.all([
     import('@widev/flags.js'),
     import('./lib/listaPais.js'),
-    import('@widev/imgwii.js')
-  ]).then(([f, p, img]) => ({ wiflags: f.wiflags, ...p, imgwii: img.imgwii })));
+    import('@widev/imgwii.js'),
+    import('@widev/wismart.js')
+  ]).then(([f, p, img, sm]) => ({ wiflags: f.wiflags, ...p, imgwii: img.imgwii, wiSmart: sm.wiSmart })));
+
+  const hidratarFotosRev = (imgwii) => {
+    imgwii?.ver(list);
+    if (!window.__twRevGaleria) {
+      window.__twRevGaleria = wiGaleria('.tw-tp-rev-foto', { altFallback: slug });
+    }
+  };
 
   if (paisInp) {
     paisInp.addEventListener('focus', async () => {
@@ -327,28 +336,29 @@ function initReviewsD1(slug) {
       list.innerHTML = `<p class="tw-tp-rev-empty">${escHtml(list.dataset.empty)}</p>`;
       return;
     }
-    const { wiflags, filtrarOrdenarReviews, PAISES_90, CIUDADES_ISO, imgwii } = await getRevMods();
+    const { wiflags, filtrarOrdenarReviews, renderFotosReview, PAISES_90, CIUDADES_ISO, imgwii, wiSmart } = await getRevMods();
     const numMap = new Map([...rawReviews].sort((a, b) => Number(a.id) - Number(b.id)).map((r, i) => [r.id, i + 1]));
     const items = filtrarOrdenarReviews(rawReviews, filtro);
     list.innerHTML = items.length
       ? items.map((r) => {
-        const num = Number(r.rev_num || numMap.get(r.id) || 1);
+        const num = Number(r.revNum || numMap.get(r.id) || 1);
         const stars = '<i class="fa-solid fa-star" aria-hidden="true"></i>'.repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));
         const ms = parseFechaD1(r.creado);
         const rel = ms ? wiTiempo(ms, lang) : '';
         const abs = ms ? formatearFechaHora(ms, lang) : '';
-        const flag = r.autor_pais ? wiflags(r.autor_pais, { lang, ciudades: CIUDADES_ISO, paises: PAISES_90 }) : { html: '' };
+        const flag = r.autorPais ? wiflags(r.autorPais, { lang, ciudades: CIUDADES_ISO, paises: PAISES_90 }) : { html: '' };
         const respMs = parseFechaD1(r.respondido);
         const respRel = respMs ? wiTiempo(respMs, lang) : '';
+        const fotosHtml = renderFotosReview(r.fotos, { alt: r.autorNombre || slug });
         return `<article class="tw-tp-rev-card">
           <div class="tw-tp-rev-card-top">
             <div class="tw-tp-rev-author">
-              <span class="tw-tp-rev-ava" aria-hidden="true">${escHtml(avatar(r.autor_nombre || 'V'))}</span>
+              <span class="tw-tp-rev-ava" aria-hidden="true">${escHtml(avatar(r.autorNombre || 'V'))}</span>
               <div>
                 <div class="tw-tp-rev-who">
                   <span class="tw-tp-rev-num ${num === 1 ? 'is-first' : ''}">#${num}</span>
-                  <strong>${escHtml(r.autor_nombre)}</strong>
-                  ${r.autor_pais ? `<span class="tw-tp-rev-pais">${flag.html || ''}${escHtml(r.autor_pais)}</span>` : ''}
+                  <strong>${escHtml(r.autorNombre)}</strong>
+                  ${r.autorPais ? `<span class="tw-tp-rev-pais">${flag.html || ''}${escHtml(r.autorPais)}</span>` : ''}
                   ${Number(r.verificada) === 1 ? `<span class="tw-tp-rev-ver"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escHtml(list.dataset.verified)}</span>` : ''}
                 </div>
                 ${rel ? `<span class="tw-tp-rev-time" data-witip="${escHtml(abs)}"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${escHtml(rel)} · ${escHtml(abs)}</span>` : ''}
@@ -357,17 +367,26 @@ function initReviewsD1(slug) {
             <span class="tw-tp-rev-score" aria-label="${Number(r.rating || 5)}/5">${stars}</span>
           </div>
           <p class="tw-tp-rev-bubble">${escHtml(r.comentario)}</p>
-          ${r.respuesta_gestor ? `<div class="tw-tp-rev-reply">
+          ${fotosHtml}
+          ${r.respuestaGestor ? `<div class="tw-tp-rev-reply">
             <div class="tw-tp-rev-replyhead">
               <strong><i class="fa-solid fa-compass" aria-hidden="true"></i> ${escHtml(list.dataset.reply)}</strong>
               ${respRel ? `<span>${escHtml(respRel)}</span>` : ''}
             </div>
-            <div>${escHtml(r.respuesta_gestor)}</div>
+            <div>${escHtml(r.respuestaGestor)}</div>
           </div>` : ''}
         </article>`;
       }).join('')
       : `<p class="tw-tp-rev-empty">${escHtml(list.dataset.empty)}</p>`;
-    imgwii?.ver(list);
+
+    if (items.some((r) => Array.isArray(r.fotos) && r.fotos.length)) {
+      if (getls('wiSmart')) {
+        hidratarFotosRev(imgwii);
+      } else if (!revSmartEnqueued) {
+        revSmartEnqueued = true;
+        wiSmart?.({ fn: [async () => { hidratarFotosRev(imgwii); }] });
+      }
+    }
   };
 
   let visibleEnViewport = !('IntersectionObserver' in window);
@@ -492,31 +511,77 @@ function initReviewsD1(slug) {
     aplicarFiltro();
   });
 
+  const fotosInp = $('tpRevFotos');
+  const fotosPrev = $('tpRevFPrev');
+  const fotosTxt = $('tpRevFotosTxt');
+  let selectedFotos = [];
+
+  const syncFotosUI = () => {
+    if (fotosTxt) fotosTxt.textContent = `${fotosTxt.dataset.lbl || 'Fotos'} (${selectedFotos.length}/3)`;
+    if (fotosInp instanceof HTMLInputElement) fotosInp.disabled = selectedFotos.length >= 3;
+    if (!fotosPrev) return;
+    fotosPrev.hidden = !selectedFotos.length;
+    fotosPrev.innerHTML = selectedFotos.map((item, i) =>
+      `<div class="tw-tp-rev-fchip"><img src="${item.url}" alt="" /><button type="button" class="tw-tp-rev-fdel" data-fidx="${i}" aria-label="×">&times;</button></div>`
+    ).join('');
+  };
+
+  fotosPrev?.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-fidx]') : null;
+    if (!btn) return;
+    const idx = Number(btn.getAttribute('data-fidx') ?? -1);
+    const [removed] = selectedFotos.splice(idx, 1);
+    if (removed?.url) URL.revokeObjectURL(removed.url);
+    syncFotosUI();
+  });
+
+  fotosInp?.addEventListener('change', async () => {
+    if (!(fotosInp instanceof HTMLInputElement)) return;
+    const libres = 3 - selectedFotos.length;
+    const picked = Array.from(fotosInp.files || []).filter((f) => f.type?.startsWith('image/')).slice(0, libres);
+    fotosInp.value = '';
+    if (!picked.length) return;
+    const { convertirAWebP } = await import('@servicios/r2Storage.js');
+    for (const f of picked) {
+      const opt = await convertirAWebP(f, 1280, 0.82).catch(() => ({ file: f }));
+      selectedFotos.push({ file: opt.file, url: URL.createObjectURL(opt.file) });
+    }
+    syncFotosUI();
+  });
+
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('tpRevSend');
     if (!(btn instanceof HTMLButtonElement) || btn.disabled) return;
     const fd = new FormData(form);
     const payload = {
-      slug,
+      tourSlug: slug,
       website: String(fd.get('website') || ''),
-      nombre: String(fd.get('nombre') || '').trim(),
-      pais: String(fd.get('pais') || '').trim(),
-      email: String(fd.get('email') || '').trim(),
+      autorNombre: String(fd.get('nombre') || '').trim(),
+      autorPais: String(fd.get('pais') || '').trim(),
+      autorEmail: String(fd.get('email') || '').trim(),
       rating: Number(fd.get('rating') || 5),
       comentario: String(fd.get('comentario') || '').trim()
     };
     btn.disabled = true;
     setMsg(msgEl?.dataset.hint || '');
     try {
-      const res = await fetch('/api/reviews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      let fetchOpts;
+      if (selectedFotos.length) {
+        const bodyForm = new FormData();
+        bodyForm.append('payload', JSON.stringify(payload));
+        selectedFotos.forEach((x) => bodyForm.append('fotos', x.file));
+        fetchOpts = { method: 'POST', body: bodyForm };
+      } else {
+        fetchOpts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
+      }
+      const res = await fetch('/api/reviews', fetchOpts);
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.ok) throw new Error(json.error || 'Error al enviar reseña');
       removels(draftKey);
+      selectedFotos.forEach((x) => URL.revokeObjectURL(x.url));
+      selectedFotos = [];
+      syncFotosUI();
       form.reset();
       syncStars(5);
       setMsg(list.dataset.sent || 'Enviado', 'ok');

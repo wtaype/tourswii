@@ -7,7 +7,8 @@ import { Notificacion } from '@widev/mensajes.js';
 import { wiTiempo, formatearFechaHora, parseFechaD1 } from '@widev/fecha.js';
 import { wiflags } from '@widev/flags.js';
 import { imgwii } from '@widev/imgwii.js';
-import { filtrarOrdenarReviews, PAISES_90, CIUDADES_ISO } from '@feature/tours/lib/listaPais.js';
+import { wiGaleria } from '@widev/galeria.js';
+import { filtrarOrdenarReviews, renderFotosReview, PAISES_90, CIUDADES_ISO } from '@feature/tours/lib/listaPais.js';
 import { loadAuth } from '@feature/auth/firebaseLoader.js';
 
 const $ = (id) => document.getElementById(id);
@@ -59,7 +60,7 @@ export function inicializarClientes() {
 
   const renderLista = () => {
     if (!listEl) return;
-    const porTour = items.filter((r) => (!slugFiltro || r.tour_slug === slugFiltro));
+    const porTour = items.filter((r) => (!slugFiltro || r.tourSlug === slugFiltro));
     const filtradas = filtrarOrdenarReviews(porTour, { dias: diasFiltro, orden: ordenFiltro, q: queryFiltro });
     if (!filtradas.length) {
       listEl.innerHTML = `<p class="cl-empty">No hay reseñas que coincidan en "${esc(estadoFiltro)}".</p>`;
@@ -69,27 +70,29 @@ export function inicializarClientes() {
     listEl.innerHTML = filtradas.map((r) => {
       const stars = '<i class="fa-solid fa-star" aria-hidden="true"></i>'.repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));
       const verOn = Number(r.verificada) === 1;
-      const flag = r.autor_pais ? wiflags(r.autor_pais, { lang: 'es', ciudades: CIUDADES_ISO, paises: PAISES_90 }) : { html: '' };
+      const flag = r.autorPais ? wiflags(r.autorPais, { lang: 'es', ciudades: CIUDADES_ISO, paises: PAISES_90 }) : { html: '' };
       const ms = parseFechaD1(r.creado);
       const fechaTxt = ms ? `${wiTiempo(ms, 'es')} · ${formatearFechaHora(ms, 'es')}` : '';
+      const fotosHtml = renderFotosReview(r.fotos, { wrapCls: 'cl-fotos', imgCls: 'cl-rev-foto', alt: r.autorNombre || 'Viajero', size: 64 });
       return `
       <article class="cl-card" data-rev-id="${Number(r.id)}">
         <div class="cl-card-top">
           <div class="cl-meta">
-            <strong>${esc(r.autor_nombre)}</strong>
-            ${r.autor_pais ? `<span class="cl-chip">${flag.html || ''}${esc(r.autor_pais)}</span>` : ''}
-            ${r.autor_email ? `<span class="cl-chip">${esc(r.autor_email)}</span>` : ''}
+            <strong>${esc(r.autorNombre)}</strong>
+            ${r.autorPais ? `<span class="cl-chip">${flag.html || ''}${esc(r.autorPais)}</span>` : ''}
+            ${r.autorEmail ? `<span class="cl-chip">${esc(r.autorEmail)}</span>` : ''}
             <span class="cl-chip is-${esc(r.estado)}">${esc(r.estado.toUpperCase())}</span>
-            <span class="cl-chip">${esc(r.tour_slug)}</span>
+            <span class="cl-chip">${esc(r.tourSlug)}</span>
             ${fechaTxt ? `<span class="cl-chip"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${esc(fechaTxt)}</span>` : ''}
           </div>
           <span class="cl-stars" aria-label="${Number(r.rating)}/5">${stars}</span>
         </div>
 
         <p class="cl-comment">${esc(r.comentario)}</p>
+        ${fotosHtml}
 
         <div class="cl-reply-box">
-          <input type="text" class="cl-reply-inp" data-cl-reply value="${esc(r.respuesta_gestor || '')}" placeholder="Escribe una respuesta oficial del equipo..." />
+          <input type="text" class="cl-reply-inp" data-cl-reply value="${esc(r.respuestaGestor || '')}" placeholder="Escribe una respuesta oficial del equipo..." />
           <button type="button" class="cl-btn" data-cl-act="responder" data-id="${Number(r.id)}">
             <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Responder
           </button>
@@ -108,6 +111,9 @@ export function inicializarClientes() {
       </article>`;
     }).join('');
     imgwii.ver(listEl);
+    if (!window.__twClientesGaleria) {
+      window.__twClientesGaleria = wiGaleria('.cl-rev-foto', { altFallback: 'Reseña' });
+    }
   };
 
   const cargar = async () => {

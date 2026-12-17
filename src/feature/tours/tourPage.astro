@@ -64,6 +64,10 @@ const waInicial = construirUrlWhatsAppTour({
   detalle: true
 });
 
+const FOTO_LBL: Record<string, string> = {
+  es: 'Fotos', en: 'Photos', pt: 'Fotos', fr: 'Photos', de: 'Fotos', nl: "Foto's", it: 'Foto', ja: '写真', zh: '照片', ko: '사진'
+};
+const fotoLbl = FOTO_LBL[idioma] || 'Photos';
 const otrosTours = ordenarTours((datosTours || []).filter((x: any) => x?.activo !== false && x.docId !== tour.docId && x.slug !== tour.slug)).slice(0, 2);
 const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias : [];
 const chipEntries = [
@@ -345,6 +349,14 @@ const chipEntries = [
               <input type="email" name="email" id="tpRevEmail" class="tw-tp-inp" placeholder={ui.emailOptLbl} maxlength="120" />
             </div>
             <textarea name="comentario" class="tw-tp-inp tw-tp-rev-txt" rows="3" placeholder={ui.commentLbl} minlength="10" maxlength="1000" required></textarea>
+            <div class="tw-tp-rev-fotosrow">
+              <label class="tw-tp-rev-fbtn" for="tpRevFotos">
+                <i class="fa-regular fa-images" aria-hidden="true"></i>
+                <span id="tpRevFotosTxt" data-lbl={fotoLbl}>{fotoLbl} (0/3)</span>
+              </label>
+              <input type="file" id="tpRevFotos" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden />
+              <div class="tw-tp-rev-fprev" id="tpRevFPrev" hidden></div>
+            </div>
             <div class="tw-tp-rev-foot">
               <p class="tw-tp-rev-hint" id="tpRevMsg" role="status" data-hint={ui.reviewHint}>
                 <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>

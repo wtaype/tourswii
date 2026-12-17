@@ -56,3 +56,15 @@ export async function batchUpsert(db, tabla, columnas, filas = [], pk = 'id') {
   );
   return db.batch(stmts);
 }
+
+export const esErrorSinTabla = (err) => /no such table/i.test(String(err?.message || err || ''));
+
+export async function conTablaD1(db, ddlStmts = [], fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (!esErrorSinTabla(err) || !Array.isArray(ddlStmts) || !ddlStmts.length) throw err;
+    await db.batch(ddlStmts.map((sql) => db.prepare(sql)));
+    return await fn();
+  }
+}

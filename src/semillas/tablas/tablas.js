@@ -3,3 +3,4 @@
 
 export * from './tablaBase.js';
 export * from './tourswiiTabla.js';
+export * from './reviewsTabla.js';

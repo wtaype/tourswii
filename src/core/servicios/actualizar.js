@@ -288,15 +288,28 @@ export function inicializarProgresoDeploy() {
   iniciarTicker();
 }
 
-function emitirFase1({ storageKey, evento, paraCache, redeploy, motivo, mensajeExito }) {
+function emitirVistaLocal(storageKey, evento, paraCache) {
   savels(storageKey, paraCache, null);
   savels(`${storageKey}_ts`, Date.now(), null);
   emitirVivo('tw_vivo', storageKey, paraCache);
   if (typeof window !== 'undefined' && evento) {
     window.dispatchEvent(new CustomEvent(evento, { detail: paraCache }));
   }
-  if (mensajeExito) Notificacion(mensajeExito, 'success');
-  if (redeploy) activarSmartDock({ motivo });
+}
+
+async function ejecutarSync({ storageKey, evento, paraCache, redeploy, motivo, mensajeExito, persistir }) {
+  emitirVistaLocal(storageKey, evento, paraCache);
+  try {
+    const out = await persistir();
+    if (out?.emitir !== undefined) emitirVistaLocal(storageKey, evento, out.emitir);
+    if (mensajeExito) Notificacion(mensajeExito, 'success');
+    if (redeploy) activarSmartDock({ motivo });
+    return { ok: true, modificado: true, ...(out?.extra || {}) };
+  } catch (err) {
+    console.error(`[actualizar ${motivo}]`, err);
+    Notificacion(`Activo en vista local (0ms). Error al sincronizar: ${err?.message || err}`, 'warning');
+    return { ok: false, error: err };
+  }
 }
 
 export async function actualizarCentral({
@@ -314,58 +327,45 @@ export async function actualizarCentral({
 } = {}) {
   const limpios = limpiarFirestore(datos);
 
-  // 1. Dirty Checking real (cubre objeto único y listas en array)
+  // Dirty Checking (cubre objeto único y listas en array)
   if (!forzarWrite) {
     const prev = getls(storageKey);
-    if (prev && Array.isArray(prev) && listaStorage !== undefined) {
-      const hit = prev.find((x) => x && (x.docId === docId || x.id === docId || x.slug === docId));
-      if (hit && JSON.stringify(hit) === JSON.stringify(limpios)) {
-        Notificacion('No hay cambios nuevos para guardar.', 'info');
-        return { ok: true, modificado: false, datos: limpios };
-      }
-    } else if (prev && !Array.isArray(prev) && JSON.stringify(prev) === JSON.stringify(limpios)) {
+    const hit = Array.isArray(prev) && listaStorage !== undefined
+      ? prev.find((x) => x && (x.docId === docId || x.id === docId || x.slug === docId))
+      : !Array.isArray(prev) ? prev : null;
+    if (hit && JSON.stringify(hit) === JSON.stringify(limpios)) {
       Notificacion('No hay cambios nuevos para guardar.', 'info');
       return { ok: true, modificado: false, datos: limpios };
     }
   }
 
-  // 2. Fase 1: Caché local 0ms + evento instantáneo en vivo
   const paraCache = listaStorage !== undefined ? listaStorage : limpios;
-  emitirFase1({ storageKey, evento, paraCache, redeploy, motivo: modulo, mensajeExito });
-
-  // 3. Escritura en D1 Edge (módulos migrados) o Firestore (pendientes Fases 2-3)
   const recursoD1 = RECURSOS_D1.get(coleccion) || RECURSOS_D1.get(modulo);
-  if (recursoD1) {
-    try {
-      const { obtenerHeadersGestor } = await loadAuth();
-      const headers = await obtenerHeadersGestor(true);
-      if (!headers) throw new Error('Sesión de gestor no disponible.');
-      const res = await fetch(`/api/gestor/${recursoD1}`, { method: 'POST', headers, body: JSON.stringify({ datos: limpios }) });
-      const out = await res.json().catch(() => ({}));
-      if (!res.ok || !out?.ok) throw new Error(out?.error || `Error D1 (${res.status})`);
-      const datoFinal = out.datos || limpios;
-      if (listaStorage === undefined) emitirFase1({ storageKey, evento, paraCache: datoFinal, redeploy: false, motivo: modulo, mensajeExito: '' });
-      return { ok: true, modificado: true, datos: datoFinal };
-    } catch (err) {
-      console.error(`[actualizarCentral D1 ${recursoD1}]`, err);
-      Notificacion(`Activo local (0ms). Error al guardar en D1: ${err?.message || err}`, 'warning');
-      return { ok: false, error: err };
+
+  return ejecutarSync({
+    storageKey, evento, paraCache, redeploy, motivo: modulo, mensajeExito,
+    persistir: async () => {
+      if (recursoD1) {
+        const { obtenerHeadersGestor } = await loadAuth();
+        const headers = await obtenerHeadersGestor(true);
+        if (!headers) throw new Error('Sesión de gestor no disponible.');
+        const res = await fetch(`/api/gestor/${recursoD1}`, { method: 'POST', headers, body: JSON.stringify({ datos: limpios }) });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok || !out?.ok) throw new Error(out?.error || `Error D1 (${res.status})`);
+        const datoFinal = out.datos || limpios;
+        return { emitir: listaStorage === undefined ? datoFinal : undefined, extra: { datos: datoFinal } };
+      }
+
+      const u = getls('wismile');
+      const { db, doc, setDoc, serverTimestamp } = await loadDb();
+      await setDoc(
+        doc(db, coleccion, docId),
+        { ...limpios, userId: limpios.userId || u?.uid || '', actualizado: serverTimestamp() },
+        reemplazar ? undefined : { merge: true }
+      );
+      return { extra: { datos: limpios } };
     }
-  }
-
-  const u = getls('wismile');
-  const payload = { ...limpios, userId: limpios.userId || u?.uid || '', actualizado: null };
-
-  try {
-    const { db, doc, setDoc, serverTimestamp } = await loadDb();
-    payload.actualizado = serverTimestamp();
-    await setDoc(doc(db, coleccion, docId), payload, reemplazar ? undefined : { merge: true });
-    return { ok: true, modificado: true, datos: limpios };
-  } catch (err) {
-    console.error(`[actualizarCentral ${coleccion}/${docId}]`, err);
-    Notificacion('Guardado local activo. Error al sincronizar Firestore.', 'warning');
-    return { ok: false, error: err };
-  }
+  });
 }
 
 export async function eliminarCentral({
@@ -379,16 +379,12 @@ export async function eliminarCentral({
   mensajeExito = 'Elemento eliminado correctamente.'
 } = {}) {
   if (!docId) return { ok: false, error: new Error('docId requerido para eliminar') };
-
-  emitirFase1({ storageKey, evento, paraCache: listaStorage, redeploy, motivo: modulo, mensajeExito });
-
-  try {
-    const { db, doc, deleteDoc } = await loadDb();
-    await deleteDoc(doc(db, coleccion, docId));
-    return { ok: true };
-  } catch (err) {
-    console.error(`[eliminarCentral ${coleccion}/${docId}]`, err);
-    Notificacion('Eliminado localmente. Error al borrar en Firestore.', 'warning');
-    return { ok: false, error: err };
-  }
+  return ejecutarSync({
+    storageKey, evento, paraCache: listaStorage, redeploy, motivo: modulo, mensajeExito,
+    persistir: async () => {
+      const { db, doc, deleteDoc } = await loadDb();
+      await deleteDoc(doc(db, coleccion, docId));
+      return {};
+    }
+  });
 }

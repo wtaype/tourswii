@@ -1,11 +1,10 @@
 // src/core/servicios/r2Storage.js
 // ☁️ Conector R2 Nativo vía Cloudflare Worker Binding (env.MEDIA) + Compresión WebP Canvas
 // 0 claves S3 en navegador · 0 SigV4 · Auth automático con Firebase ID Token
-import { loadAuth } from '@feature/auth/firebaseLoader.js';
-
 const ENDPOINT_MEDIA = '/api/gestor/media';
 
 async function getAuthHeader() {
+  const { loadAuth } = await import('@feature/auth/firebaseLoader.js');
   const { obtenerHeadersGestor } = await loadAuth();
   const headers = await obtenerHeadersGestor(false);
   if (!headers) throw new Error('Inicia sesión como gestor para administrar imágenes R2.');

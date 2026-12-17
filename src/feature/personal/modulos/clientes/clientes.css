@@ -244,6 +244,22 @@
   color: var(--tx1);
 }
 
+.cl-fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.cl-rev-foto {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--r_m);
+  border: 1px solid var(--border);
+  background: var(--bg1);
+  cursor: zoom-in;
+}
+
 .cl-reply-box {
   display: flex;
   gap: 8px;

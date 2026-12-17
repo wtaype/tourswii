@@ -83,7 +83,7 @@ export function filtrarOrdenarReviews(
       if (!ms || ms < minMs) return false;
     }
     if (query) {
-      const hay = `${r.autor_nombre || ''} ${r.autor_pais || ''} ${r.comentario || ''}`.toLowerCase();
+      const hay = `${r.autorNombre || ''} ${r.autorPais || ''} ${r.comentario || ''}`.toLowerCase();
       if (!hay.includes(query)) return false;
     }
     return true;
@@ -94,4 +94,15 @@ export function filtrarOrdenarReviews(
     if (orden === 'antiguas') return Number(a.id) - Number(b.id);
     return Number(b.id) - Number(a.id);
   });
+}
+
+const escAttr = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Renderiza tira compartida de miniaturas (/img.svg + data-src para imgwii.ver y wiGaleria). */
+export function renderFotosReview(fotos = [], { wrapCls = 'tw-tp-rev-fotos', imgCls = 'tw-tp-rev-foto', alt = 'Foto', size = 72 } = {}) {
+  const list = Array.isArray(fotos) ? fotos.filter((u) => typeof u === 'string' && u.startsWith('/media/')) : [];
+  if (!list.length) return '';
+  return `<div class="${wrapCls}">${list.map((src, i) =>
+    `<img src="/img.svg" data-src="${escAttr(src)}" alt="${escAttr(`${alt} #${i + 1}`)}" class="${imgCls}" width="${size}" height="${size}" loading="lazy" decoding="async" />`
+  ).join('')}</div>`;
 }

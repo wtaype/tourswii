@@ -3,7 +3,7 @@
 // Fuente única de esquema, normalización, hidratación D1 <-> DTO y auto-siembra sin duplicación
 
 import tourswiiSeed, { DOC_APP_ID, CATALOGO_REDES } from '../tourswii.js';
-import { ahoraUtc, safeJson, leerRuta, escribirRuta, batchUpsert } from './tablaBase.js';
+import { ahoraUtc, safeJson, leerRuta, escribirRuta, batchUpsert, esErrorSinTabla, conTablaD1 } from './tablaBase.js';
 
 export const TABLA_TOURSWII = 'tourswii';
 export const ID_PRINCIPAL = DOC_APP_ID || 'principal';
@@ -34,6 +34,18 @@ export const TOURSWII_COLS = [
   ...IDIOMA_STR_MAP.map(([col]) => col),
   'heroPerks', 'heroTarjetas',
   'userId', 'creado', 'actualizado'
+];
+
+export const DDL_TOURSWII = [
+  `CREATE TABLE IF NOT EXISTS ${TABLA_TOURSWII} (${TOURSWII_COLS.map((c) => {
+    if (c === 'id') return 'id TEXT PRIMARY KEY';
+    if (c === 'tipo') return "tipo TEXT NOT NULL DEFAULT 'idioma'";
+    if (c === 'orden') return 'orden INTEGER NOT NULL DEFAULT 10';
+    if (c === 'creado' || c === 'actualizado') return `${c} TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP`;
+    const def = c === 'redes' ? "'[]'" : COLS_GLOBALES.includes(c) || c === 'heroPerks' || c === 'heroTarjetas' ? "'{}'" : "''";
+    return `${c} TEXT NOT NULL DEFAULT ${def}`;
+  }).join(', ')})`,
+  `CREATE INDEX IF NOT EXISTS idx_tourswii_tipo_orden ON ${TABLA_TOURSWII}(tipo, orden ASC)`
 ];
 
 const txt = (a, b) => a ?? b ?? '';
@@ -198,7 +210,7 @@ export function tourswiiAFilas(appData = {}, userId = '', ts = ahoraUtc()) {
 export async function autoSembrarTourswii(db, userId = '') {
   const ts = ahoraUtc();
   const filas = tourswiiAFilas(tourswiiSeed, userId, ts);
-  await batchUpsert(db, TABLA_TOURSWII, TOURSWII_COLS, filas);
+  await conTablaD1(db, DDL_TOURSWII, () => batchUpsert(db, TABLA_TOURSWII, TOURSWII_COLS, filas));
   return { datos: normalizarTourswii(tourswiiSeed), actualizado: ts, filas: filas.length };
 }
 
@@ -206,7 +218,15 @@ export async function leerTourswiiD1(db, lang = '') {
   const stmt = lang
     ? db.prepare(`SELECT * FROM ${TABLA_TOURSWII} WHERE id IN (?, ?) ORDER BY orden ASC`).bind(ID_PRINCIPAL, lang)
     : db.prepare(`SELECT * FROM ${TABLA_TOURSWII} ORDER BY orden ASC`);
-  const { results = [] } = await stmt.all();
+  let results = [];
+  try {
+    ({ results = [] } = await stmt.all());
+  } catch (err) {
+    if (esErrorSinTabla(err)) {
+      return { datos: normalizarTourswii(tourswiiSeed), enD1: false, actualizado: '', filas: 0 };
+    }
+    throw err;
+  }
   const hasPrincipal = results.some((r) => r?.id === ID_PRINCIPAL || r?.tipo === 'principal');
   if (!hasPrincipal) {
     return { datos: normalizarTourswii(tourswiiSeed), enD1: false, actualizado: '', filas: 0 };
@@ -219,6 +239,6 @@ export async function leerTourswiiD1(db, lang = '') {
 export async function guardarTourswiiD1(db, payload = {}, { userId = '' } = {}) {
   const ts = ahoraUtc();
   const filas = tourswiiAFilas(payload, userId, ts);
-  await batchUpsert(db, TABLA_TOURSWII, TOURSWII_COLS, filas);
+  await conTablaD1(db, DDL_TOURSWII, () => batchUpsert(db, TABLA_TOURSWII, TOURSWII_COLS, filas));
   return { datos: normalizarTourswii(payload), actualizado: ts, filas: filas.length };
 }
