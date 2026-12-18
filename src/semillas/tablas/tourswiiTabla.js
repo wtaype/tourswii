@@ -2,13 +2,13 @@
 // Capa canónica de Mi Negocio (negocio + tourswii · 10 idiomas planos · 0% JSON · 0 fallbacks)
 
 import tourswiiSeed, { DOC_APP_ID, CATALOGO_REDES } from '../tourswii.js';
-import { ahoraUtc, leerRuta, escribirRuta, objetoAFila, filaAObjeto, upsertStmts } from './tablaBase.js';
+import { ahoraUtc, leerRuta, escribirRuta, objetoAFila, filaAObjeto, upsertStmts, defsDesdeMapa } from './tablaBase.js';
 import { TABLA_NEGOCIO, ID_NEGOCIO, NEGOCIO_COLS, negocioAFila, filaANegocio } from './negocioTabla.js';
 
 export const TABLA_TOURSWII = 'tourswii';
 export const ID_PRINCIPAL = DOC_APP_ID || 'principal';
 
-const IDIOMA_MAP = [
+export const IDIOMA_MAP = [
   ['slogan', ['marca', 'slogan']],
   ['horario', ['contacto', 'horario']],
   ['waMsg', ['contacto', 'waMsg']],
@@ -41,6 +41,19 @@ const IDIOMA_MAP = [
 ];
 
 export const TOURSWII_COLS = ['id', 'orden', ...IDIOMA_MAP.map(([c]) => c), 'userId', 'creado', 'actualizado'];
+
+export const DEF_TOURSWII = {
+  nombre: TABLA_TOURSWII,
+  columnas: {
+    id: 'TEXT PRIMARY KEY',
+    orden: 'INTEGER NOT NULL DEFAULT 1',
+    ...defsDesdeMapa(IDIOMA_MAP),
+    userId: "TEXT NOT NULL DEFAULT ''",
+    creado: 'TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP',
+    actualizado: 'TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP'
+  },
+  indices: [`CREATE INDEX IF NOT EXISTS idx_tourswii_orden ON ${TABLA_TOURSWII}(orden ASC)`]
+};
 
 const num = (a, b) => Number(a ?? b ?? 0) || 0;
 

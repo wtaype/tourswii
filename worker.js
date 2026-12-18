@@ -1,5 +1,6 @@
-// worker.js — Cloudflare Worker Edge API (D1 Sessions 2026 + App Check + Edge Cache ETag + R2 MEDIA + AI/Deploy Proxy)
+// worker.js — Cloudflare Worker Edge API (Auto-Esquema D1 + D1 Sessions 2026 + App Check + Edge Cache ETag + R2 MEDIA + AI/Deploy Proxy)
 import {
+  prepararBaseD1,
   leerTourswiiD1,
   guardarTourswiiD1,
   autoSembrarTourswii,
@@ -33,6 +34,11 @@ const cleanMediaKey = (raw = '') =>
 
 const getEdgeCache = () => (typeof caches !== 'undefined' && caches?.default ? caches.default : null);
 const getDb = (request, env) => (env.DB?.withSession ? env.DB.withSession(request.headers.get('x-d1-bookmark') || undefined) : env.DB);
+
+async function getDbLista(request, env) {
+  await prepararBaseD1(env.DB);
+  return getDb(request, env);
+}
 
 const json = (data, status = 200, extraHeaders = {}, db = null) => {
   const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extraHeaders };
@@ -138,7 +144,7 @@ async function conGestor(request, env, handler, { reqDb = false, reqMedia = fals
   if (reqMedia && !env.MEDIA) return json({ ok: false, error: 'Bucket R2 MEDIA no configurado' }, 500);
   const auth = await verificarGestorFirebase(request, env);
   if (auth?.error) return json({ ok: false, error: auth.error }, auth.status);
-  return handler({ auth, db: reqDb ? getDb(request, env) : null });
+  return handler({ auth, db: reqDb ? await getDbLista(request, env) : null });
 }
 
 const extDesdeMime = (mime) =>
@@ -221,7 +227,7 @@ async function handlePublicTourswii(request, env, url, ctx) {
     }
   }
 
-  const db = getDb(request, env);
+  const db = await getDbLista(request, env);
   const [{ datos, enD1, actualizado }, reviewsResumen] = await Promise.all([
     leerTourswiiD1(db, lang),
     leerResumenReviewsD1(db)
@@ -361,7 +367,6 @@ async function parseReviewPost(request) {
 
 async function handlePublicReviews(request, env, url, ctx) {
   if (!env.DB) return json({ ok: false, error: 'D1 binding DB no configurado' }, 503);
-  const db = getDb(request, env);
 
   if (request.method === 'GET') {
     const slug = (url.searchParams.get('slug') || '').trim().toLowerCase();
@@ -377,6 +382,7 @@ async function handlePublicReviews(request, env, url, ctx) {
       }
     }
 
+    const db = await getDbLista(request, env);
     const payloadData = slug
       ? { ok: true, ...(await leerReviewsTourD1(db, slug)) }
       : { ok: true, resumen: await leerResumenReviewsD1(db) };
@@ -418,6 +424,7 @@ async function handlePublicReviews(request, env, url, ctx) {
       if (check.error) return json({ ok: false, error: check.error }, check.status || 400);
     }
 
+    const db = await getDbLista(request, env);
     const ip = request.headers.get('CF-Connecting-IP') || 'local';
     const ipHash = await sha256Hex(`${ip}:${tourSlug}`);
     const permitido = await validarLimiteReviewD1(db, tourSlug, ipHash);

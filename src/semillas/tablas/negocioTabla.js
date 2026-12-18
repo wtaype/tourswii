@@ -2,12 +2,12 @@
 // Capa D1 plana para 'negocio' (1 fila id = 'tourswii' · 43 columnas · 0% JSON · 0 vacíos)
 
 import { CATALOGO_REDES } from '../tourswii.js';
-import { ahoraUtc, objetoAFila, filaAObjeto } from './tablaBase.js';
+import { ahoraUtc, objetoAFila, filaAObjeto, defsDesdeMapa } from './tablaBase.js';
 
 export const TABLA_NEGOCIO = 'negocio';
 export const ID_NEGOCIO = 'tourswii';
 
-const NEGOCIO_MAP = [
+export const NEGOCIO_MAP = [
   ['nombreComercial', ['marca', 'nombreComercial']],
   ['sede', ['marca', 'sede']],
   ['nombreHeader', ['marca', 'nombreHeader']],
@@ -63,6 +63,25 @@ export const NEGOCIO_COLS = [
   'creado',
   'actualizado'
 ];
+
+export const DEF_NEGOCIO = {
+  nombre: TABLA_NEGOCIO,
+  columnas: {
+    id: 'TEXT PRIMARY KEY',
+    ...defsDesdeMapa(NEGOCIO_MAP, {
+      favicon: "TEXT NOT NULL DEFAULT '/favicon.ico'",
+      monedaPrincipal: "TEXT NOT NULL DEFAULT 'usd'",
+      usarIconoHeader: 'INTEGER NOT NULL DEFAULT 1',
+      langPrincipal: "TEXT NOT NULL DEFAULT 'es'"
+    }),
+    redesOrden: "TEXT NOT NULL DEFAULT ''",
+    ...Object.fromEntries(REDES_COLS.map(([, c]) => [c, "TEXT NOT NULL DEFAULT ''"])),
+    langs: "TEXT NOT NULL DEFAULT 'es'",
+    userId: "TEXT NOT NULL DEFAULT ''",
+    creado: 'TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP',
+    actualizado: 'TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP'
+  }
+};
 
 export function negocioAFila(appData = {}, userId = '', ts = ahoraUtc()) {
   const fila = objetoAFila(appData, NEGOCIO_MAP, {

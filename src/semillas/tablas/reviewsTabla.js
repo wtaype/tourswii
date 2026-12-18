@@ -1,11 +1,36 @@
 // src/semillas/tablas/reviewsTabla.js
-// Capa D1 directa para reseñas + fotos WebP R2 (100% camelCase · Sin AUTOINCREMENT · Sin DDL en JS)
+// Capa D1 directa + definición auto-migrable para reseñas con fotos WebP R2 (100% camelCase · Sin AUTOINCREMENT)
 
 import { safeJson } from './tablaBase.js';
 
 export const TABLA_REVIEWS = 'reviews';
 export const ESTADOS_REV = new Set(['pendiente', 'aprobada', 'rechazada']);
 export const MAX_FOTOS_REVIEW = 3;
+
+export const DEF_REVIEWS = {
+  nombre: TABLA_REVIEWS,
+  columnas: {
+    id: 'INTEGER PRIMARY KEY',
+    tourSlug: 'TEXT NOT NULL',
+    autorNombre: 'TEXT NOT NULL',
+    autorPais: "TEXT NOT NULL DEFAULT ''",
+    autorEmail: "TEXT NOT NULL DEFAULT ''",
+    rating: 'INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5)',
+    comentario: 'TEXT NOT NULL',
+    fotos: "TEXT NOT NULL DEFAULT '[]'",
+    respuestaGestor: "TEXT NOT NULL DEFAULT ''",
+    respondido: "TEXT NOT NULL DEFAULT ''",
+    verificada: 'INTEGER NOT NULL DEFAULT 0',
+    estado: "TEXT NOT NULL DEFAULT 'pendiente'",
+    ipHash: "TEXT NOT NULL DEFAULT ''",
+    creado: 'TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP',
+    actualizado: 'TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP'
+  },
+  indices: [
+    `CREATE INDEX IF NOT EXISTS idx_reviews_slug_estado ON ${TABLA_REVIEWS}(tourSlug, estado, creado DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_reviews_estado_fecha ON ${TABLA_REVIEWS}(estado, creado DESC)`
+  ]
+};
 
 const parseFotos = (raw) => {
   const arr = safeJson(raw, []);

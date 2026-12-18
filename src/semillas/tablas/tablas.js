@@ -1,5 +1,13 @@
 // src/semillas/tablas/tablas.js
-// Índice unificado de capas D1 por módulo (1 archivo *Tabla.js = 1 tabla D1 · sin DDL duplicado)
+// Índice unificado de capas D1 + esquema auto-migrable sin DDL duplicado
+
+import { asegurarEsquemaD1 } from './tablaBase.js';
+import { DEF_NEGOCIO } from './negocioTabla.js';
+import { DEF_TOURSWII } from './tourswiiTabla.js';
+import { DEF_REVIEWS } from './reviewsTabla.js';
+
+export const ESQUEMA_D1 = [DEF_NEGOCIO, DEF_TOURSWII, DEF_REVIEWS];
+export const prepararBaseD1 = (db) => asegurarEsquemaD1(db, ESQUEMA_D1);
 
 export * from './tablaBase.js';
 export * from './negocioTabla.js';

@@ -2,8 +2,25 @@
 // Utilidades D1 compartidas: UTC ISO-8601, JSON seguro, mapeador plano <-> DTO y UPSERT batch
 
 const _sqlCache = new Map();
+const _dbsListas = new WeakSet();
+const _esquemaPromesas = new WeakMap();
+
+const TIPO_SQL = {
+  num: 'REAL NOT NULL DEFAULT 0',
+  int: 'INTEGER NOT NULL DEFAULT 0',
+  bool: 'INTEGER NOT NULL DEFAULT 0',
+  json: "TEXT NOT NULL DEFAULT '[]'"
+};
 
 export const ahoraUtc = (d = new Date()) => d.toISOString().slice(0, 19) + 'Z';
+
+export const toLines = (v) =>
+  Array.isArray(v)
+    ? v.map((s) => String(s ?? '').trim()).filter(Boolean).join('\n')
+    : String(v ?? '').trim();
+
+export const fromLines = (s = '') =>
+  String(s ?? '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 
 export const safeJson = (raw, fallback) => {
   if (raw && typeof raw === 'object') return raw;
@@ -40,6 +57,8 @@ export function objetoAFila(obj = {}, mapa = [], extra = {}) {
     fila[col] = tipo === 'num' ? (Number(raw ?? 0) || 0)
       : tipo === 'int' ? Math.trunc(Number(raw ?? 0) || 0)
       : tipo === 'bool' ? (raw ? 1 : 0)
+      : tipo === 'lines' ? toLines(raw)
+      : tipo === 'json' ? JSON.stringify(raw ?? [])
       : String(raw ?? '');
   }
   return fila;
@@ -52,6 +71,8 @@ export function filaAObjeto(row = {}, mapa = [], base = {}) {
     if (raw === undefined || raw === null) continue;
     const val = tipo === 'bool' ? Boolean(Number(raw))
       : tipo === 'num' || tipo === 'int' ? (Number(raw) || 0)
+      : tipo === 'lines' ? fromLines(raw)
+      : tipo === 'json' ? safeJson(raw, [])
       : String(raw);
     escribirRuta(out, path, val);
   }
@@ -80,4 +101,62 @@ export function upsertStmts(db, tabla, columnas, filas = [], pk = 'id') {
 export async function batchUpsert(db, tabla, columnas, filas = [], pk = 'id') {
   const stmts = upsertStmts(db, tabla, columnas, filas, pk);
   return stmts.length ? db.batch(stmts) : [];
+}
+
+/** Genera definiciones SQLite por columna reutilizando un MAP existente. */
+export function defsDesdeMapa(mapa = [], overrides = {}) {
+  const cols = {};
+  for (const [col, , tipo = 'str'] of mapa) {
+    cols[col] = overrides[col] || TIPO_SQL[tipo] || "TEXT NOT NULL DEFAULT ''";
+  }
+  return cols;
+}
+
+const tieneColumnaDdl = (ddl = '', col = '') =>
+  new RegExp(`(?:\\(|,)\\s*["'\`]?${col}["'\`]?\\s+(?:TEXT|INTEGER|REAL|BLOB|NUMERIC)`, 'i').test(ddl);
+
+/** Auto-crea tablas, columnas nuevas e índices en D1 desde ESQUEMA_D1 (fast-path RAM por isolate). */
+export async function asegurarEsquemaD1(db, definiciones = []) {
+  if (!db || !definiciones.length || _dbsListas.has(db)) return;
+  if (_esquemaPromesas.has(db)) return _esquemaPromesas.get(db);
+
+  const tarea = (async () => {
+    const { results = [] } = await db
+      .prepare("SELECT type, name, sql FROM sqlite_master WHERE type IN ('table', 'index')")
+      .all();
+    const tablas = new Map();
+    const indices = new Set();
+    for (const r of results) {
+      if (r?.type === 'table') tablas.set(r.name, r.sql || '');
+      else if (r?.type === 'index') indices.add(r.name);
+    }
+
+    const stmts = [];
+    for (const def of definiciones) {
+      const ddl = tablas.get(def.nombre) || '';
+      if (!ddl) {
+        const defs = Object.entries(def.columnas || {}).map(([c, t]) => `${c} ${t}`);
+        if (def.fks?.length) defs.push(...def.fks);
+        stmts.push(db.prepare(`CREATE TABLE IF NOT EXISTS ${def.nombre} (${defs.join(', ')})`));
+      } else {
+        for (const [col, tipoDef] of Object.entries(def.columnas || {})) {
+          if (!tieneColumnaDdl(ddl, col)) {
+            const safeDef = tipoDef.replace(/\bDEFAULT\s+CURRENT_TIMESTAMP\b/gi, "DEFAULT ''").replace(/\b(PRIMARY\s+KEY|UNIQUE)\b/gi, '').trim();
+            stmts.push(db.prepare(`ALTER TABLE ${def.nombre} ADD COLUMN ${col} ${safeDef}`));
+          }
+        }
+      }
+      for (const idxSql of def.indices || []) {
+        const idxName = idxSql.match(/INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?["'`]?([a-zA-Z0-9_]+)/i)?.[1];
+        if (!idxName || !indices.has(idxName)) stmts.push(db.prepare(idxSql));
+      }
+    }
+    if (stmts.length) await db.batch(stmts);
+    _dbsListas.add(db);
+  })().finally(() => {
+    _esquemaPromesas.delete(db);
+  });
+
+  _esquemaPromesas.set(db, tarea);
+  return tarea;
 }
