@@ -1,5 +1,5 @@
 // src/semillas/tablas/tablaBase.js
-// Utilidades D1 compartidas: JSON seguro, UTC ISO-8601, rutas anidadas y UPSERT batch sin SQL repetido
+// Utilidades D1 compartidas: UTC ISO-8601, JSON seguro, mapeador plano <-> DTO y UPSERT batch
 
 const _sqlCache = new Map();
 
@@ -25,11 +25,38 @@ export const leerRuta = (obj, path) => {
 export const escribirRuta = (obj, path, value) => {
   let cur = obj;
   for (let i = 0; i < path.length - 1; i++) {
-    if (!cur[path[i]] || typeof cur[path[i]] !== 'object') cur[path[i]] = {};
+    if (!cur[path[i]] || typeof cur[path[i]] !== 'object') {
+      cur[path[i]] = typeof path[i + 1] === 'number' ? [] : {};
+    }
     cur = cur[path[i]];
   }
   cur[path[path.length - 1]] = value;
 };
+
+export function objetoAFila(obj = {}, mapa = [], extra = {}) {
+  const fila = { ...extra };
+  for (const [col, path, tipo] of mapa) {
+    const raw = leerRuta(obj, path);
+    fila[col] = tipo === 'num' ? (Number(raw ?? 0) || 0)
+      : tipo === 'int' ? Math.trunc(Number(raw ?? 0) || 0)
+      : tipo === 'bool' ? (raw ? 1 : 0)
+      : String(raw ?? '');
+  }
+  return fila;
+}
+
+export function filaAObjeto(row = {}, mapa = [], base = {}) {
+  const out = structuredClone ? structuredClone(base) : { ...base };
+  for (const [col, path, tipo] of mapa) {
+    const raw = row[col];
+    if (raw === undefined || raw === null) continue;
+    const val = tipo === 'bool' ? Boolean(Number(raw))
+      : tipo === 'num' || tipo === 'int' ? (Number(raw) || 0)
+      : String(raw);
+    escribirRuta(out, path, val);
+  }
+  return out;
+}
 
 export function upsertSql(tabla, columnas, pk = 'id') {
   const key = `${tabla}:${pk}:${columnas.join(',')}`;
@@ -38,33 +65,19 @@ export function upsertSql(tabla, columnas, pk = 'id') {
 
   const colsSql = columnas.join(', ');
   const marksSql = columnas.map(() => '?').join(', ');
-  const updatesSql = columnas
-    .filter((c) => c !== pk && c !== 'creado')
-    .map((c) => `${c} = excluded.${c}`)
-    .join(', ');
-
+  const updatesSql = columnas.filter((c) => c !== pk && c !== 'creado').map((c) => `${c} = excluded.${c}`).join(', ');
   const sql = `INSERT INTO ${tabla} (${colsSql}) VALUES (${marksSql}) ON CONFLICT(${pk}) DO UPDATE SET ${updatesSql}`;
   _sqlCache.set(key, sql);
   return sql;
 }
 
-export async function batchUpsert(db, tabla, columnas, filas = [], pk = 'id') {
+export function upsertStmts(db, tabla, columnas, filas = [], pk = 'id') {
   if (!db || !Array.isArray(filas) || !filas.length) return [];
   const sql = upsertSql(tabla, columnas, pk);
-  const stmts = filas.map((fila) =>
-    db.prepare(sql).bind(...columnas.map((col) => (fila[col] === undefined ? '' : fila[col])))
-  );
-  return db.batch(stmts);
+  return filas.map((fila) => db.prepare(sql).bind(...columnas.map((c) => (fila[c] === undefined ? '' : fila[c]))));
 }
 
-export const esErrorSinTabla = (err) => /no such table/i.test(String(err?.message || err || ''));
-
-export async function conTablaD1(db, ddlStmts = [], fn) {
-  try {
-    return await fn();
-  } catch (err) {
-    if (!esErrorSinTabla(err) || !Array.isArray(ddlStmts) || !ddlStmts.length) throw err;
-    await db.batch(ddlStmts.map((sql) => db.prepare(sql)));
-    return await fn();
-  }
+export async function batchUpsert(db, tabla, columnas, filas = [], pk = 'id') {
+  const stmts = upsertStmts(db, tabla, columnas, filas, pk);
+  return stmts.length ? db.batch(stmts) : [];
 }
