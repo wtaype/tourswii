@@ -9,5 +9,10 @@
   "tarifaLabel": "최저가 기준",
   "verMas": "자세히 보기",
   "reservar": "예약하기",
-  "masBeneficios": "자세히 보기에서 +{n}개 혜택 확인"
+  "masBeneficios": "자세히 보기에서 +{n}개 혜택 확인",
+  "directSave": "직영 할인",
+  "cancelGratis": "24시간 전 무료 취소 · 수수료 0원",
+  "faqBadge": "자주 묻는 질문",
+  "faqTitle": "예약 전 빠른 Q&A",
+  "faqSub": "와카치나 현지 공식 운영사의 직접 답변입니다."
 }

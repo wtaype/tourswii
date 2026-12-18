@@ -9,5 +9,10 @@
   "tarifaLabel": "料金（目安）",
   "verMas": "詳細を見る",
   "reservar": "予約する",
-  "masBeneficios": "ほか+{n}つの特典は詳細ページへ"
+  "masBeneficios": "ほか+{n}つの特典は詳細ページへ",
+  "directSave": "直営割引",
+  "cancelGratis": "24時間前まで無料キャンセル・手数料ゼロ",
+  "faqBadge": "よくあるご質問",
+  "faqTitle": "ご予約前のQ&A",
+  "faqSub": "ワカチナ現地公式オペレーターによる直接回答です。"
 }

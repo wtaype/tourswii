@@ -1,6 +1,6 @@
 // src/feature/personal/modulos/productos/dataProductos.js
-// 🏜️ Capa Canónica de Tours (tours/{uid20} + tours/ajustes) — White-Label 1 -> 2 -> ""
-// Zero CSS en Firestore · SSG REST 1 fetch/build · 0 reads en visitantes PROD · TTL 10m en DEV
+// Capa Canónica de Tours (1. D1 Edge / localStorage -> 2. semillas/tours.js -> 3. "")
+// Reutiliza esquema único de toursTabla.js (0 Firestore público · 0 duplicación · guardado 100% manual)
 
 import tourswiiSeed, { buildWaUrl, formatearTarifa } from '@semillas/tourswii.js';
 import {
@@ -17,12 +17,22 @@ import {
   AJUSTES_TOURS_SEED,
   TOURS_SEMILLA
 } from '@semillas/tours.js';
+import {
+  SLUG_MIN_LEN,
+  normalizarFechaIntl,
+  slugifyTour,
+  resolverPlataformaMeta,
+  normalizarPlataformaTour,
+  normalizarIdiomaTour,
+  normalizarTour,
+  ordenarTours
+} from '@semillas/tablas/toursTabla.js';
+import { normalizarAjustesTours } from '@semillas/tablas/tourswiiTabla.js';
 import { LISTA_IDIOMAS } from '@idioma';
-import { asegurarDocUID, esFirebaseUID } from '@widev/firebaseuid.js';
 import { getls, savels } from '@widev/storage.js';
-import { loadDb } from '@feature/auth/firebaseLoader.js';
+import { leerTourswiiBuild, leerTourswiiPublico } from '@servicios/apiPublic.js';
+import { loadAuth } from '@feature/auth/firebaseLoader.js';
 import { actualizarCentral, eliminarCentral } from '@core/servicios/actualizar.js';
-import { parseFirestoreDoc } from '@feature/personal/modulos/app/dataApp.js';
 
 export {
   COLECCION_TOURS,
@@ -34,7 +44,16 @@ export {
   CATEGORIAS_TOUR,
   HORARIOS_SUGERIDOS,
   PLATAFORMAS_RESERVA,
-  TOURS_UI
+  TOURS_UI,
+  SLUG_MIN_LEN,
+  normalizarFechaIntl,
+  slugifyTour,
+  resolverPlataformaMeta,
+  normalizarPlataformaTour,
+  normalizarIdiomaTour,
+  normalizarTour,
+  ordenarTours,
+  normalizarAjustesTours
 };
 export const IDIOMAS_DISPONIBLES = LISTA_IDIOMAS;
 
@@ -43,229 +62,31 @@ const STORAGE_TS_AJUSTES = `${STORAGE_KEY_TOURS_AJUSTES}_ts`;
 const STORAGE_DEL_SEEDS = `${STORAGE_KEY_TOURS}_del_seeds`;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
-export const SLUG_MIN_LEN = 5;
-
-const txt = (a, b) => a ?? b ?? '';
-const arrTxt = (a, b) => (Array.isArray(a) ? a : Array.isArray(b) ? b : []).map((x) => String(x || '').trim()).filter(Boolean);
-
-export function fechaHoyIntl() {
-  const h = new Date();
-  return `${h.getFullYear()}/${String(h.getMonth() + 1).padStart(2, '0')}/${String(h.getDate()).padStart(2, '0')}`;
-}
-
-export function normalizarFechaIntl(raw = '') {
-  const clean = String(raw || '').trim().replace(/-/g, '/');
-  return /^\d{4}\/\d{2}\/\d{2}$/.test(clean) ? clean : fechaHoyIntl();
-}
-
-function aIsoFecha(v) {
-  if (!v) return '';
-  if (typeof v === 'string') return v;
-  if (typeof v?.toDate === 'function') return v.toDate().toISOString();
-  if (typeof v?.seconds === 'number') return new Date(v.seconds * 1000).toISOString();
-  return '';
-}
+export const fechaHoyIntl = () => normalizarFechaIntl('');
+export const esTourEnD1 = (tour) => Boolean(tour?.actualizado);
 
 export function formatearActualizado(iso = '') {
-  if (!iso) return 'Sin guardar en Firebase';
+  if (!iso) return 'Sin guardar en D1';
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return 'Sin guardar en Firebase';
-  return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-export function slugifyTour(texto = '') {
-  return String(texto || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 96);
+  if (Number.isNaN(d.getTime())) return 'Sin guardar en D1';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 export function asegurarSlugValido(rawSlug = '', fallback = 'tour', ocupados = new Set()) {
   let base = slugifyTour(rawSlug) || slugifyTour(fallback) || `tour-${Date.now().toString(36)}`;
   if (base.length < SLUG_MIN_LEN) base = `tour-${base}`;
-  if (base.length < SLUG_MIN_LEN) base = `${base}-huacachina`;
   let cand = base;
   let n = 2;
-  while (ocupados.has(cand)) {
-    cand = `${base}-${n++}`;
-  }
+  while (ocupados.has(cand)) cand = `${base}-${n++}`;
   return cand;
-}
-
-export function ordenarTours(lista = []) {
-  return [...lista].sort((a, b) => {
-    if (Boolean(a.pin) !== Boolean(b.pin)) return a.pin ? -1 : 1;
-    const diff = (Number(a.orden) || 99) - (Number(b.orden) || 99);
-    if (diff !== 0) return diff;
-    return String(a.id || '').localeCompare(String(b.id || ''));
-  });
-}
-
-function normalizarPasoItinerario(p = {}, s = {}) {
-  return {
-    hora: txt(p.hora, s.hora),
-    fase: txt(p.fase, s.fase),
-    titulo: txt(p.titulo, s.titulo),
-    desc: txt(p.desc, s.desc)
-  };
-}
-
-function normalizarFaq(f = {}, s = {}) {
-  return {
-    q: txt(f.q, s.q),
-    a: txt(f.a, s.a)
-  };
-}
-
-export function normalizarIdiomaTour(over = {}, seed = {}) {
-  const od = over?.detalle || {};
-  const sd = seed?.detalle || {};
-  const itinRaw = Array.isArray(od.itinerario) ? od.itinerario : (Array.isArray(sd.itinerario) ? sd.itinerario : []);
-  const faqsRaw = Array.isArray(od.faqs) ? od.faqs : (Array.isArray(sd.faqs) ? sd.faqs : []);
-
-  return {
-    tag: txt(over?.tag, seed?.tag),
-    badgeIzq: txt(over?.badgeIzq, seed?.badgeIzq),
-    badgeDer: txt(over?.badgeDer, seed?.badgeDer),
-    titulo: txt(over?.titulo, seed?.titulo),
-    resumen: txt(over?.resumen, seed?.resumen),
-    incluye: arrTxt(over?.incluye, seed?.incluye),
-    detalle: {
-      tituloLargo: txt(od.tituloLargo, sd.tituloLargo),
-      sobreExperiencia: arrTxt(od.sobreExperiencia, sd.sobreExperiencia),
-      chips: {
-        duracion: txt(od.chips?.duracion, sd.chips?.duracion),
-        modalidad: txt(od.chips?.modalidad, sd.chips?.modalidad),
-        transporte: txt(od.chips?.transporte, sd.chips?.transporte),
-        edad: txt(od.chips?.edad, sd.chips?.edad)
-      },
-      itinerario: itinRaw.map((p, i) => normalizarPasoItinerario(p, sd.itinerario?.[i])).filter((p) => p.titulo || p.hora || p.desc),
-      noIncluye: arrTxt(od.noIncluye, sd.noIncluye),
-      faqs: faqsRaw.map((f, i) => normalizarFaq(f, sd.faqs?.[i])).filter((f) => f.q || f.a),
-      seo: {
-        titulo: txt(od.seo?.titulo, sd.seo?.titulo),
-        descripcion: txt(od.seo?.descripcion, sd.seo?.descripcion),
-        keywords: txt(od.seo?.keywords, sd.seo?.keywords)
-      }
-    }
-  };
-}
-
-export function resolverPlataformaMeta(id = 'otra') {
-  const key = String(id || 'otra').toLowerCase().trim();
-  return PLATAFORMAS_RESERVA.find((p) => p.id === key) || PLATAFORMAS_RESERVA[PLATAFORMAS_RESERVA.length - 1];
-}
-
-export function normalizarPlataformaTour(raw = {}) {
-  const d = raw && typeof raw === 'object' ? raw : {};
-  const meta = resolverPlataformaMeta(d.id);
-  return {
-    id: meta.id,
-    nombre: String(d.nombre || meta.nombre).trim() || meta.nombre,
-    url: String(d.url || '').trim(),
-    precioRef: Math.max(0, Number(d.precioRef || 0) || 0),
-    iconoUrl: d.iconoUrl !== undefined ? String(d.iconoUrl || '').trim() : meta.img,
-    activo: d.activo !== false
-  };
-}
-
-export function normalizarTour(raw = {}) {
-  const d = raw && typeof raw === 'object' ? raw : {};
-  const docId = esFirebaseUID(d.docId) ? d.docId.trim() : '';
-  const seedMatch = TOURS_SEMILLA.find((s) => (docId && s.docId === docId) || (d.id && s.id === d.id) || (d.slug && s.slug === d.slug)) || {};
-
-  const tituloBase = d.idiomas?.es?.titulo || seedMatch.idiomas?.es?.titulo || '';
-  const slug = asegurarSlugValido(d.slug || seedMatch.slug || tituloBase, d.id || 'tour');
-  const id = slugifyTour(d.id || seedMatch.id || slug) || slug;
-
-  const galSrc = Array.isArray(d.galeria) ? d.galeria : (Array.isArray(seedMatch.galeria) ? seedMatch.galeria : []);
-  const galeria = galSrc
-    .map((g) => (typeof g === 'string' ? { src: g.trim(), alt: '' } : { src: String(g?.src || '').trim(), alt: String(g?.alt || '').trim() }))
-    .filter((g) => g.src);
-
-  const platSrc = Array.isArray(d.plataformas)
-    ? d.plataformas
-    : (Array.isArray(seedMatch.plataformas) ? seedMatch.plataformas : []);
-  const plataformas = platSrc.map(normalizarPlataformaTour).filter((p) => p.url);
-
-  /** @type {Record<string, any>} */
-  const idiomas = {};
-  for (const l of IDIOMAS_DISPONIBLES) {
-    idiomas[l.code] = normalizarIdiomaTour(d.idiomas?.[l.code], seedMatch.idiomas?.[l.code]);
-  }
-
-  return {
-    docId: docId || seedMatch.docId || '',
-    id,
-    slug,
-    categoria: String(d.categoria || seedMatch.categoria || 'grupal'),
-    activo: d.activo !== false,
-    pin: Boolean(d.pin ?? d.destacado ?? seedMatch.pin ?? false),
-    orden: Number(d.orden ?? seedMatch.orden ?? 1) || 1,
-    imagen: String(d.imagen ?? seedMatch.imagen ?? ''),
-    galeria,
-    plataformas,
-    precios: {
-      usd: Number(d.precios?.usd ?? seedMatch.precios?.usd ?? 0) || 0,
-      pen: Number(d.precios?.pen ?? seedMatch.precios?.pen ?? 0) || 0
-    },
-    rating: Number(d.rating ?? seedMatch.rating ?? 4.9) || 0,
-    reservasQ: Number(d.reservasQ ?? seedMatch.reservasQ ?? 0) || 0,
-    duracion: String(d.duracion ?? seedMatch.duracion ?? ''),
-    horaSalida: String(d.horaSalida ?? seedMatch.horaSalida ?? ''),
-    fecha: normalizarFechaIntl(d.fecha ?? seedMatch.fecha ?? ''),
-    horarios: arrTxt(d.horarios, seedMatch.horarios),
-    actualizado: aIsoFecha(d.actualizado),
-    idiomas
-  };
-}
-
-export function serializarTourFirestore(tourRaw = {}) {
-  const n = normalizarTour(tourRaw);
-  // Firestore NUNCA almacena docId interno (va como UID del doc) y actualizarCentral inyecta actualizado: serverTimestamp()
-  const { docId: _skip, actualizado: _skipTs, ...payload } = n;
-  return payload;
-}
-
-export function normalizarAjustesTours(raw = {}) {
-  const d = raw && typeof raw === 'object' ? raw : {};
-  const b = AJUSTES_TOURS_SEED;
-  /** @type {Record<string, any>} */
-  const idiomas = {};
-  for (const l of IDIOMAS_DISPONIBLES) {
-    const o = d.idiomas?.[l.code] || {};
-    const s = b.idiomas?.[l.code] || b.idiomas.es;
-    idiomas[l.code] = {
-      btnReservar: txt(o.btnReservar, s.btnReservar),
-      btnVerMas: txt(o.btnVerMas, s.btnVerMas),
-      btnDetalleWa: txt(o.btnDetalleWa, s.btnDetalleWa),
-      waPlantillaCard: txt(o.waPlantillaCard, s.waPlantillaCard),
-      waPlantillaDetalle: txt(o.waPlantillaDetalle, s.waPlantillaDetalle),
-      tasaAcrNota: txt(o.tasaAcrNota, s.tasaAcrNota),
-      garantias: arrTxt(o.garantias, s.garantias)
-    };
-  }
-
-  return {
-    id: DOC_AJUSTES_ID,
-    whatsappOverride: String(d.whatsappOverride ?? b.whatsappOverride ?? '').replace(/\D/g, ''),
-    horariosDefecto: arrTxt(d.horariosDefecto, b.horariosDefecto),
-    mostrarVerMas: Boolean(d.mostrarVerMas ?? b.mostrarVerMas ?? true),
-    mostrarReservaRapida: Boolean(d.mostrarReservaRapida ?? b.mostrarReservaRapida ?? true),
-    idiomas
-  };
 }
 
 export function getTourLang(tour, lang = 'es', conFallback = true) {
   const norm = tour?.idiomas ? tour : normalizarTour(tour);
   const actual = norm.idiomas?.[lang];
   if (!conFallback) return actual || norm.idiomas?.es || {};
-  if (actual?.titulo) return actual;
-  if (norm.idiomas?.en?.titulo) return norm.idiomas.en;
-  return norm.idiomas?.es || actual || {};
+  return actual?.titulo ? actual : (norm.idiomas?.en?.titulo ? norm.idiomas.en : (norm.idiomas?.es || actual || {}));
 }
 
 /** @param {{ tour?: any; ajustes?: any; appContacto?: any; lang?: string; moneda?: string; pax?: number; fecha?: string; horario?: string; detalle?: boolean }} [opts] */
@@ -286,7 +107,6 @@ export function construirUrlWhatsAppTour({
   const precioUnit = formatearTarifa(tour?.precios?.pen || 0, tour?.precios?.usd || 0, moneda, 1);
   const totalFmt = formatearTarifa(tour?.precios?.pen || 0, tour?.precios?.usd || 0, moneda, pax);
   const tituloTour = (detalle ? tLang.detalle?.tituloLargo : '') || tLang.titulo || tour?.slug || 'Tour Huacachina';
-
   const tpl = (detalle ? ajLang.waPlantillaDetalle : ajLang.waPlantillaCard) || 'Hola, quiero reservar "{tour}" ({precio}).';
   const msg = tpl
     .replace(/\{tour\}/g, tituloTour)
@@ -295,44 +115,22 @@ export function construirUrlWhatsAppTour({
     .replace(/\{pax\}/g, String(Math.max(1, Number(pax) || 1)))
     .replace(/\{horario\}/g, horario || tour?.horaSalida || '3:00 PM')
     .replace(/\{total\}/g, totalFmt);
-
-  const tel = aj.whatsappOverride || appContacto?.whatsapp || tourswiiSeed.contacto?.whatsapp || '';
-  return buildWaUrl(msg, tel);
+  return buildWaUrl(msg, aj.whatsappOverride || appContacto?.whatsapp || tourswiiSeed.contacto?.whatsapp || '');
 }
 
-// ── Build-Time SSG REST (PROD) -> 1 lectura de colección al compilar, 0 reads en visitantes ──
-let _toursBuild = null;
-let _ajustesBuild = null;
+// ── Build-Time SSG: comparte el único HTTP fetch /api/public/tourswii con dataApp.js ──
+const _apiBuild = await leerTourswiiBuild();
+export const datosTours = Array.isArray(_apiBuild?.tours) && _apiBuild.tours.length
+  ? ordenarTours(_apiBuild.tours.map(normalizarTour))
+  : ordenarTours(TOURS_SEMILLA.map(normalizarTour));
+export const datosAjustesTours = _apiBuild?.ajustesTours
+  ? normalizarAjustesTours(_apiBuild.ajustesTours)
+  : normalizarAjustesTours(AJUSTES_TOURS_SEED);
+export const datosReviewsResumen = _apiBuild?.reviewsResumen || {};
+export const datosReviewsPublicas = _apiBuild?.reviewsPublicas || {};
 
-if (typeof window === 'undefined' && import.meta.env.PROD) {
-  const projectId = import.meta.env.PUBLIC_FIREBASE_PROJECT_ID || tourswiiSeed.appId;
-  if (projectId) {
-    try {
-      const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 3500);
-      const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${COLECCION_TOURS}?pageSize=100`;
-      const res = await fetch(url, { signal: ctrl.signal });
-      clearTimeout(tid);
-      if (res.ok) {
-        const json = await res.json();
-        const remotos = [];
-        for (const docObj of json.documents || []) {
-          const docId = String(docObj.name || '').split('/').pop() || '';
-          const data = parseFirestoreDoc(docObj.fields || {});
-          if (docId === DOC_AJUSTES_ID) {
-            _ajustesBuild = normalizarAjustesTours(data);
-          } else if (esFirebaseUID(docId) || data?.slug) {
-            remotos.push(normalizarTour({ ...data, docId }));
-          }
-        }
-        if (remotos.length) _toursBuild = ordenarTours(remotos);
-      }
-    } catch {}
-  }
-}
-
-export const datosTours = _toursBuild || ordenarTours(TOURS_SEMILLA.map(normalizarTour));
-export const datosAjustesTours = _ajustesBuild || normalizarAjustesTours(AJUSTES_TOURS_SEED);
+export let toursEnD1 = null;
+export let ajustesToursEnD1 = null;
 
 export function obtenerToursLocal() {
   if (typeof localStorage === 'undefined') return datosTours;
@@ -351,9 +149,9 @@ export function combinarSemillasEnAdmin(lista = []) {
     const raw = getls(STORAGE_DEL_SEEDS);
     if (Array.isArray(raw)) ocultas = new Set(raw);
   } catch {}
-  const presentes = new Set(base.map((t) => t.docId || t.id));
+  const presentes = new Set(base.flatMap((t) => [t.id, t.docId, t.slug].filter(Boolean)));
   for (const s of TOURS_SEMILLA) {
-    if (!presentes.has(s.docId) && !presentes.has(s.id) && !ocultas.has(s.docId)) {
+    if (!presentes.has(s.id) && !presentes.has(s.slug) && !ocultas.has(s.id) && !ocultas.has(s.docId)) {
       base.push(normalizarTour(s));
     }
   }
@@ -369,13 +167,13 @@ export function obtenerAjustesToursLocal() {
   return datosAjustesTours;
 }
 
-// ── Sincronización Firestore (0ms en PROD caché / TTL 10m en DEV salvo forzar=true) ──
-export async function sincronizarToursFirestore(forzar = false) {
+// ── Sincronización D1 (solo lectura · NUNCA escribe semillas automáticamente en D1) ──
+export async function sincronizarToursD1(forzar = false) {
   const localTours = obtenerToursLocal();
   const localAjustes = obtenerAjustesToursLocal();
 
   if (!forzar) {
-    if (import.meta.env.PROD) return { tours: localTours, ajustes: localAjustes, hayRemotos: true };
+    if (import.meta.env.PROD) return { tours: localTours, ajustes: localAjustes, hayRemotos: toursEnD1 !== false };
     try {
       const ts = Number(getls(STORAGE_TS_TOURS) || 0);
       if (localTours.length && ts && Date.now() - ts < CACHE_TTL_MS) {
@@ -385,113 +183,177 @@ export async function sincronizarToursFirestore(forzar = false) {
   }
 
   try {
-    const { db, collection, getDocs } = await loadDb();
-    const snap = await getDocs(collection(db, COLECCION_TOURS));
-    const remotos = [];
-    let ajRemoto = null;
-
-    snap.forEach((d) => {
-      if (d.id === DOC_AJUSTES_ID) {
-        ajRemoto = normalizarAjustesTours(d.data());
-      } else {
-        remotos.push(normalizarTour({ ...d.data(), docId: d.id }));
+    let payload = null;
+    try {
+      const { obtenerHeadersGestor } = await loadAuth();
+      const hdrs = await obtenerHeadersGestor(false).catch(() => null);
+      if (hdrs) {
+        const res = await fetch('/api/gestor/tours', { headers: hdrs });
+        const j = await res.json().catch(() => null);
+        if (res.ok && j?.ok) payload = j;
       }
-    });
+    } catch {}
+    if (!payload) payload = await leerTourswiiPublico({ fresh: forzar });
 
-    if (ajRemoto) {
-      savels(STORAGE_KEY_TOURS_AJUSTES, ajRemoto, null);
-      savels(STORAGE_TS_AJUSTES, Date.now(), null);
+    if (payload) {
+      if (typeof payload.enD1 === 'boolean') toursEnD1 = payload.enD1;
+      if (typeof payload.enD1Tours === 'boolean') toursEnD1 = payload.enD1Tours;
+      if (typeof payload.enD1Ajustes === 'boolean') ajustesToursEnD1 = payload.enD1Ajustes;
+
+      const ajNorm = payload.ajustesTours ? normalizarAjustesTours(payload.ajustesTours) : localAjustes;
+      if (ajustesToursEnD1) {
+        savels(STORAGE_KEY_TOURS_AJUSTES, ajNorm, null);
+        savels(STORAGE_TS_AJUSTES, Date.now(), null);
+      }
+
+      if (toursEnD1 && Array.isArray(payload.tours)) {
+        const ordenados = ordenarTours(payload.tours.map(normalizarTour));
+        savels(STORAGE_KEY_TOURS, ordenados, null);
+        savels(STORAGE_TS_TOURS, Date.now(), null);
+        return { tours: ordenados, ajustes: ajNorm, hayRemotos: true };
+      }
+      return { tours: localTours, ajustes: ajNorm, hayRemotos: false };
     }
-
-    if (remotos.length) {
-      const ordenados = ordenarTours(remotos);
-      savels(STORAGE_KEY_TOURS, ordenados, null);
-      savels(STORAGE_TS_TOURS, Date.now(), null);
-      return { tours: ordenados, ajustes: ajRemoto || localAjustes, hayRemotos: true };
-    }
-
-    return { tours: localTours, ajustes: ajRemoto || localAjustes, hayRemotos: false };
   } catch (err) {
-    console.warn('[dataProductos sync]', err?.message || err);
-    return { tours: localTours, ajustes: localAjustes, hayRemotos: false };
+    console.warn('[dataProductos sync D1]', err?.message || err);
   }
+  return { tours: localTours, ajustes: localAjustes, hayRemotos: false };
 }
 
-export async function guardarTourCentral(tourRaw = {}, opciones = {}) {
-  const actuales = obtenerToursLocal();
-  const targetUid = asegurarDocUID(tourRaw.docId);
+export const sincronizarToursFirestore = sincronizarToursD1;
 
-  const ocupados = new Set(
-    actuales
-      .filter((t) => t.docId !== targetUid && t.id !== tourRaw.id)
-      .map((t) => t.slug)
-  );
+export async function guardarTourCentral(tourRaw = {}, opciones = {}) {
+  const actuales = combinarSemillasEnAdmin(obtenerToursLocal());
+  const idBase = slugifyTour(tourRaw.id || tourRaw.docId || tourRaw.slug || tourRaw.idiomas?.es?.titulo) || 'tour';
+  const ocupados = new Set(actuales.filter((t) => t.id !== idBase).map((t) => t.slug));
   const norm = normalizarTour({
     ...tourRaw,
-    docId: targetUid,
+    id: idBase,
+    docId: idBase,
     fecha: normalizarFechaIntl(tourRaw.fecha),
-    actualizado: new Date().toISOString(),
-    slug: asegurarSlugValido(tourRaw.slug || tourRaw.idiomas?.es?.titulo, tourRaw.id || 'tour', ocupados)
+    slug: asegurarSlugValido(tourRaw.slug || tourRaw.idiomas?.es?.titulo, idBase, ocupados)
   });
 
-  const idx = actuales.findIndex((t) => t.docId === targetUid || (!esFirebaseUID(tourRaw.docId) && t.id === norm.id));
-  const listaNueva = [...actuales];
-  if (idx >= 0) listaNueva[idx] = norm;
-  else listaNueva.push(norm);
-  const ordenados = ordenarTours(listaNueva);
+  const guardadosPrev = obtenerToursLocal().filter((t) => esTourEnD1(t) && t.id !== norm.id);
+  const ordenadosLocal = ordenarTours([...guardadosPrev, norm]);
 
-  const firestorePayload = serializarTourFirestore(norm);
   const res = await actualizarCentral({
     modulo: 'productos',
     coleccion: COLECCION_TOURS,
-    docId: targetUid,
+    docId: norm.id,
     storageKey: STORAGE_KEY_TOURS,
     evento: EVENTO_TOURS_ACTUALIZADO,
-    datos: firestorePayload,
-    listaStorage: ordenados,
+    datos: norm,
+    listaStorage: ordenadosLocal,
     redeploy: opciones.redeploy !== false,
     reemplazar: true,
     forzarWrite: Boolean(opciones.forzarWrite ?? true),
-    mensajeExito: opciones.mensajeExito || `Tour "${norm.idiomas.es.titulo || norm.slug}" guardado.`
+    mensajeExito: opciones.mensajeExito || `Tour "${norm.idiomas.es.titulo || norm.slug}" guardado en D1.`
   });
 
-  return { ...res, tour: norm, tours: ordenados };
+  const finalTour = res?.datos ? normalizarTour(res.datos) : norm;
+  const ordenados = ordenarTours([...guardadosPrev, finalTour]);
+  if (res?.ok) {
+    toursEnD1 = true;
+    savels(STORAGE_KEY_TOURS, ordenados, null);
+  }
+  return { ...res, tour: finalTour, tours: ordenados };
 }
 
-export async function eliminarTourCentral(docId) {
-  const actuales = obtenerToursLocal();
-  const filtrados = actuales.filter((t) => t.docId !== docId && t.id !== docId);
-  if (typeof localStorage !== 'undefined' && TOURS_SEMILLA.some((s) => s.docId === docId || s.id === docId)) {
-    try {
-      const prev = getls(STORAGE_DEL_SEEDS);
-      const next = Array.from(new Set([...(Array.isArray(prev) ? prev : []), docId]));
-      savels(STORAGE_DEL_SEEDS, next, null);
-    } catch {}
+export async function eliminarTourCentral(tourId) {
+  const cleanId = String(tourId || '').trim();
+  const todos = combinarSemillasEnAdmin(obtenerToursLocal());
+  const target = todos.find((t) => t.id === cleanId || t.docId === cleanId);
+  const filtrados = obtenerToursLocal().filter((t) => t.id !== cleanId && t.docId !== cleanId && esTourEnD1(t));
+
+  if (typeof localStorage !== 'undefined') {
+    const seedHit = TOURS_SEMILLA.find((s) => s.id === cleanId || s.docId === cleanId);
+    if (seedHit) {
+      try {
+        const prev = getls(STORAGE_DEL_SEEDS);
+        savels(STORAGE_DEL_SEEDS, Array.from(new Set([...(Array.isArray(prev) ? prev : []), seedHit.id, seedHit.docId])), null);
+      } catch {}
+    }
   }
+
+  // Si aún era semilla no guardada en D1, solo se oculta localmente sin tocar D1
+  if (!target || !esTourEnD1(target)) {
+    savels(STORAGE_KEY_TOURS, filtrados, null);
+    return { ok: true, tours: combinarSemillasEnAdmin(filtrados) };
+  }
+
   const res = await eliminarCentral({
     modulo: 'productos',
     coleccion: COLECCION_TOURS,
-    docId,
+    docId: target.id || cleanId,
     storageKey: STORAGE_KEY_TOURS,
     evento: EVENTO_TOURS_ACTUALIZADO,
     listaStorage: filtrados,
     redeploy: true,
-    mensajeExito: 'Tour eliminado de tu catálogo.'
+    mensajeExito: 'Tour eliminado de D1.'
   });
   return { ...res, tours: combinarSemillasEnAdmin(filtrados) };
 }
 
 export async function guardarAjustesToursCentral(ajustesRaw = {}) {
   const norm = normalizarAjustesTours(ajustesRaw);
-  return actualizarCentral({
-    modulo: 'productos',
-    coleccion: COLECCION_TOURS,
+  const res = await actualizarCentral({
+    modulo: 'ajustesTours',
+    coleccion: 'ajustesTours',
     docId: DOC_AJUSTES_ID,
     storageKey: STORAGE_KEY_TOURS_AJUSTES,
     evento: EVENTO_TOURS_AJUSTES_ACTUALIZADO,
     datos: norm,
     redeploy: true,
     reemplazar: true,
-    mensajeExito: 'Ajustes globales de Tours guardados (0ms).'
+    forzarWrite: Boolean(ajustesToursEnD1 === false),
+    mensajeExito: 'Ajustes de Tours guardados en D1 (0ms).'
   });
+  if (res?.ok) ajustesToursEnD1 = true;
+  return res;
+}
+
+/** Extrae FAQs únicas desde los tours activos para Home FAQPage JSON-LD y acordeón SSR 1:1. */
+export function obtenerFaqsCatalogo(idioma = 'es', limite = 5) {
+  const vistos = new Set();
+  const out = [];
+  for (const tour of ordenarTours(datosTours)) {
+    if (tour?.activo === false) continue;
+    const faqs = getTourLang(tour, idioma, true)?.detalle?.faqs;
+    if (!Array.isArray(faqs)) continue;
+    for (const f of faqs) {
+      const q = String(f?.q || '').trim();
+      const a = String(f?.a || '').trim();
+      const key = q.toLowerCase();
+      if (!q || !a || vistos.has(key)) continue;
+      vistos.add(key);
+      out.push({ q, a, slug: tour.slug });
+      if (out.length >= limite) return out;
+    }
+  }
+  return out;
+}
+
+/** Calcula referencia máxima OTA vs tarifa directa del tour para badge SEO / UI sin duplicar lógica. */
+export function obtenerMaxOtaRef(tour = {}) {
+  const usd = Number(tour?.precios?.usd || 0);
+  const pen = Number(tour?.precios?.pen || 0);
+  if (usd <= 0) return null;
+  let top = null;
+  for (const p of Array.isArray(tour?.plataformas) ? tour.plataformas : []) {
+    const refUsd = Number(p?.precioRef || 0);
+    if (!p || p.activo === false || !p.url || refUsd <= usd) continue;
+    if (!top || refUsd > top.refUsd) {
+      const refPen = pen > 0 ? Math.round((refUsd * pen) / usd) : Math.round(refUsd * 3.5);
+      top = {
+        id: p.id || '',
+        nombre: p.nombre || resolverPlataformaMeta(p.id).nombre || '',
+        refUsd,
+        refPen,
+        ahorroUsd: Math.round(refUsd - usd),
+        ahorroPct: Math.round(((refUsd - usd) / refUsd) * 100)
+      };
+    }
+  }
+  return top;
 }

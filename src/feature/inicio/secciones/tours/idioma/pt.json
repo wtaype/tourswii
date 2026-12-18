@@ -9,5 +9,10 @@
   "tarifaLabel": "A PARTIR DE",
   "verMas": "Ver mais",
   "reservar": "Reservar",
-  "masBeneficios": "+{n} benefícios em Ver mais"
+  "masBeneficios": "+{n} benefícios em Ver mais",
+  "directSave": "Direto",
+  "cancelGratis": "Cancelamento grátis 24h · Sem taxas",
+  "faqBadge": "PERGUNTAS FREQUENTES",
+  "faqTitle": "Dúvidas rápidas antes de reservar",
+  "faqSub": "Respostas diretas do operador local oficial em Huacachina."
 }

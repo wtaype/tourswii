@@ -1,10 +1,23 @@
 // worker.js — Cloudflare Worker Edge API (Auto-Esquema D1 + D1 Sessions 2026 + App Check + Edge Cache ETag + R2 MEDIA + AI/Deploy Proxy)
 import {
   prepararBaseD1,
+  tourswiiStmtsRead,
+  armarTourswiiDesdeFilas,
   leerTourswiiD1,
   guardarTourswiiD1,
   autoSembrarTourswii,
+  toursStmtsRead,
+  armarToursDesdeFilas,
+  leerToursD1,
+  guardarTourD1,
+  eliminarTourD1,
+  guardarAjustesToursD1,
+  autoSembrarTours,
+  stmtResumenReviewsD1,
+  mapearResumenReviews,
   leerResumenReviewsD1,
+  stmtTopReviewsPublicasD1,
+  agruparReviewsPublicas,
   leerReviewsTourD1,
   validarLimiteReviewD1,
   crearReviewD1,
@@ -160,6 +173,12 @@ function validarArchivoImagen(file, { mimeSet = MIME_MEDIA_OK, maxBytes = MAX_ME
   return { mime, ext: extDesdeMime(mime) };
 }
 
+async function purgeEdgePaths(origin, paths = []) {
+  const cache = getEdgeCache();
+  if (!cache || !origin || !paths.length) return;
+  await Promise.allSettled(paths.map((p) => cache.delete(new Request(`${origin}${p}`, { method: 'GET' }))));
+}
+
 async function subirMediaR2(env, origin, file, key, opts = {}) {
   const check = validarArchivoImagen(file, opts);
   if (check.error) return check;
@@ -168,8 +187,7 @@ async function subirMediaR2(env, origin, file, key, opts = {}) {
   await env.MEDIA.put(finalKey, await file.arrayBuffer(), {
     httpMetadata: { contentType: check.mime, cacheControl: MEDIA_CACHE_CC }
   });
-  const cache = getEdgeCache();
-  if (cache && origin) await cache.delete(new Request(`${origin}/media/${finalKey}`, { method: 'GET' }));
+  await purgeEdgePaths(origin, [`/media/${finalKey}`]);
   return { ok: true, key: finalKey, url: `/media/${finalKey}`, size: file.size };
 }
 
@@ -178,32 +196,17 @@ async function borrarMediaR2(env, origin, pathsOrKeys = []) {
   const keys = pathsOrKeys.map((p) => cleanMediaKey(String(p || '').replace(/^\/media\//, ''))).filter(Boolean);
   if (!keys.length) return;
   await Promise.allSettled(keys.map((k) => env.MEDIA.delete(k)));
-  const cache = getEdgeCache();
-  if (cache && origin) {
-    await Promise.allSettled(keys.map((k) => cache.delete(new Request(`${origin}/media/${k}`, { method: 'GET' }))));
-  }
+  await purgeEdgePaths(origin, keys.map((k) => `/media/${k}`));
 }
 
 const buildRevCacheReq = (origin, slug = '') =>
   new Request(slug ? `${origin}/api/reviews?slug=${encodeURIComponent(slug)}` : `${origin}/api/reviews`, { method: 'GET' });
 
-async function purgeRevCache(origin, slug = '') {
-  const cache = getEdgeCache();
-  if (!cache || !origin) return;
-  const tasks = [cache.delete(buildRevCacheReq(origin))];
-  if (slug) tasks.push(cache.delete(buildRevCacheReq(origin, slug)));
-  await Promise.allSettled(tasks);
-}
+const purgeRevCache = (origin, slug = '') =>
+  purgeEdgePaths(origin, ['/api/reviews', ...(slug ? [`/api/reviews?slug=${encodeURIComponent(slug)}`] : [])]);
 
-async function purgeTourswiiCache(origin) {
-  const cache = getEdgeCache();
-  if (!cache || !origin) return;
-  const reqs = [
-    new Request(`${origin}/api/public/tourswii`, { method: 'GET' }),
-    ...LOCALES_VALIDOS.map((l) => new Request(`${origin}/api/public/tourswii?lang=${l}`, { method: 'GET' }))
-  ];
-  await Promise.allSettled(reqs.map((r) => cache.delete(r)));
-}
+const purgeTourswiiCache = (origin) =>
+  purgeEdgePaths(origin, ['/api/public/tourswii', ...LOCALES_VALIDOS.map((l) => `/api/public/tourswii?lang=${l}`)]);
 
 async function handlePublicTourswii(request, env, url, ctx) {
   if (request.method !== 'GET') return json({ ok: false, error: 'Método no permitido' }, 405);
@@ -228,17 +231,37 @@ async function handlePublicTourswii(request, env, url, ctx) {
   }
 
   const db = await getDbLista(request, env);
-  const [{ datos, enD1, actualizado }, reviewsResumen] = await Promise.all([
-    leerTourswiiD1(db, lang),
-    leerResumenReviewsD1(db)
+  const batchRes = await db.batch([
+    ...tourswiiStmtsRead(db, lang),
+    ...toursStmtsRead(db, lang),
+    stmtResumenReviewsD1(db),
+    stmtTopReviewsPublicasD1(db, 3)
   ]);
 
-  const etag = `W/"tw-${actualizado || 'seed'}"`;
+  const appRes = armarTourswiiDesdeFilas(batchRes[0]?.results?.[0], batchRes[1]?.results || []);
+  const toursRes = armarToursDesdeFilas(batchRes[2]?.results || [], batchRes[3]?.results || []);
+  const reviewsResumen = mapearResumenReviews(batchRes[4]?.results || []);
+  const reviewsPublicas = agruparReviewsPublicas(batchRes[5]?.results || []);
+  const revTotal = Object.values(reviewsResumen).reduce((s, r) => s + Number(r?.total || 0), 0);
+  const actualizado = [appRes.actualizado, toursRes.actualizado].filter(Boolean).sort().pop() || '';
+
+  const etag = `W/"tw-${actualizado || 'seed'}-${revTotal}"`;
   if (!fresh && request.headers.get('If-None-Match') === etag) {
     return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': PUB_CACHE_CC, 'X-TW-Cache': 'MISS' } });
   }
 
-  const out = json({ ok: true, tourswii: datos, enD1, reviewsResumen, actualizado }, 200, {
+  const out = json({
+    ok: true,
+    tourswii: appRes.datos,
+    ajustesTours: appRes.ajustesTours,
+    enD1: appRes.enD1,
+    enD1Ajustes: appRes.enD1Ajustes,
+    tours: toursRes.tours,
+    enD1Tours: toursRes.enD1,
+    reviewsResumen,
+    reviewsPublicas,
+    actualizado
+  }, 200, {
     'Cache-Control': fresh ? 'no-store' : PUB_CACHE_CC,
     ETag: etag,
     'X-TW-Cache': fresh ? 'BYPASS' : 'MISS'
@@ -252,98 +275,200 @@ async function handlePublicTourswii(request, env, url, ctx) {
   return out;
 }
 
-function handleGestorApp(request, env, url) {
-  return conGestor(request, env, async ({ auth, db }) => {
-    if (request.method === 'GET') {
-      const res = await leerTourswiiD1(db);
-      return json({ ok: true, datos: res.datos, enD1: res.enD1, actualizado: res.actualizado }, 200, {}, db);
-    }
-    if (request.method === 'POST') {
-      const body = await request.json().catch(() => null);
-      const payload = body?.datos && typeof body.datos === 'object' ? body.datos : body;
-      if (!payload || typeof payload !== 'object') return json({ ok: false, error: 'JSON inválido' }, 400);
+async function leerJsonReq(request, unwrap = true) {
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== 'object') return null;
+  return unwrap && body.datos && typeof body.datos === 'object' ? body.datos : body;
+}
 
+const GESTOR_RUTAS = {
+  app: {
+    reqDb: true,
+    purge: true,
+    GET: async ({ db }) => {
+      const r = await leerTourswiiD1(db);
+      return json({ ok: true, datos: r.datos, enD1: r.enD1, actualizado: r.actualizado }, 200, {}, db);
+    },
+    POST: async ({ request, auth, db }) => {
+      const payload = await leerJsonReq(request);
+      if (!payload) return json({ ok: false, error: 'JSON inválido' }, 400);
       const saved = await guardarTourswiiD1(db, payload, { userId: auth.uid });
-      await purgeTourswiiCache(url.origin);
       return json({ ok: true, datos: saved.datos, actualizado: saved.actualizado, filas: saved.filas }, 200, {}, db);
     }
-    return json({ ok: false, error: 'Método no permitido' }, 405);
-  }, { reqDb: true });
-}
-
-function handleGestorSembrar(request, env, url) {
-  if (request.method !== 'POST') return json({ ok: false, error: 'Método no permitido' }, 405);
-  return conGestor(request, env, async ({ auth, db }) => {
-    const seeded = await autoSembrarTourswii(db, auth.uid);
-    await purgeTourswiiCache(url.origin);
-    return json({ ok: true, recurso: 'tourswii', filas: seeded.filas, actualizado: seeded.actualizado }, 200, {}, db);
-  }, { reqDb: true });
-}
-
-function handleAiProxy(request, env) {
-  if (request.method !== 'POST') return json({ ok: false, error: 'Método no permitido' }, 405);
-  return conGestor(request, env, async () => {
-    const apiKey = String(env.GEMINI_API_KEY || '').trim();
-    if (!apiKey) return json({ ok: false, error: 'Secret GEMINI_API_KEY no configurado en Cloudflare Worker.' }, 503);
-
-    const body = await request.json().catch(() => null);
-    const prompt = String(body?.prompt || '').trim();
-    if (!prompt) return json({ ok: false, error: 'El prompt enviado a Gemini no puede estar vacío.' }, 400);
-
-    const generationConfig = {
-      temperature: 0.2,
-      responseMimeType: String(body?.responseMimeType || 'text/plain'),
-      ...(body?.responseSchema ? { responseSchema: body.responseSchema } : {}),
-      ...(body?.thinkingLevel ? { thinkingConfig: { thinkingLevel: body.thinkingLevel } } : {})
-    };
-    const payload = {
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig,
-      ...(String(body?.systemInstruction || '').trim() ? { systemInstruction: { parts: [{ text: String(body.systemInstruction).trim() }] } } : {})
-    };
-
-    let ultimoError = '';
-    for (const modelo of MODELOS_GEMINI) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
-      const runFetch = (p) => fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, body: JSON.stringify(p) });
-
-      let res = await runFetch(payload);
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        const msg = errJson?.error?.message || res.statusText || `HTTP ${res.status}`;
-        if (res.status === 400 && payload.generationConfig.thinkingConfig && /thinking|budget|level/i.test(msg)) {
-          const { thinkingConfig: _, ...genNoThink } = payload.generationConfig;
-          res = await runFetch({ ...payload, generationConfig: genNoThink });
-        }
-        if (!res.ok) {
-          if (res.status === 401 || res.status === 403 || /api_key_invalid|api key not valid/i.test(msg)) {
-            return json({ ok: false, error: `GEMINI_API_KEY inválida o sin permisos (HTTP ${res.status}).` }, 401);
-          }
-          ultimoError = `${modelo}: ${msg}`;
-          continue;
-        }
+  },
+  tours: {
+    reqDb: true,
+    purge: true,
+    GET: async ({ db }) => {
+      const [toursRes, appRes] = await Promise.all([leerToursD1(db), leerTourswiiD1(db)]);
+      return json({ ok: true, tours: toursRes.tours, enD1: toursRes.enD1, ajustesTours: appRes.ajustesTours, enD1Ajustes: appRes.enD1Ajustes, actualizado: toursRes.actualizado }, 200, {}, db);
+    },
+    POST: async ({ request, auth, db }) => {
+      const payload = await leerJsonReq(request);
+      if (!payload) return json({ ok: false, error: 'JSON inválido' }, 400);
+      const saved = await guardarTourD1(db, payload, { userId: auth.uid });
+      return saved.ok
+        ? json({ ok: true, tour: saved.tour, docId: saved.tour.id, actualizado: saved.actualizado, filas: saved.filas }, 200, {}, db)
+        : json({ ok: false, error: saved.error }, saved.status || 400, {}, db);
+    },
+    DELETE: async ({ request, env, url, db }) => {
+      const body = await leerJsonReq(request, false);
+      const id = String(url.searchParams.get('id') || body?.id || body?.docId || '').trim();
+      const del = await eliminarTourD1(db, id);
+      if (!del.ok) return json({ ok: false, error: del.error }, del.status || 400, {}, db);
+      if (del.fotosR2?.length) await borrarMediaR2(env, url.origin, del.fotosR2);
+      return json({ ok: true, id: del.id }, 200, {}, db);
+    }
+  },
+  'ajustes-tours': {
+    reqDb: true,
+    purge: true,
+    GET: async ({ db }) => {
+      const r = await leerTourswiiD1(db);
+      return json({ ok: true, datos: r.ajustesTours, enD1: r.enD1Ajustes, actualizado: r.actualizado }, 200, {}, db);
+    },
+    POST: async ({ request, auth, db }) => {
+      const payload = await leerJsonReq(request);
+      if (!payload) return json({ ok: false, error: 'JSON inválido' }, 400);
+      const saved = await guardarAjustesToursD1(db, payload, { userId: auth.uid });
+      return json({ ok: true, datos: saved.ajustesTours, actualizado: saved.actualizado, filas: saved.filas }, 200, {}, db);
+    }
+  },
+  sembrar: {
+    reqDb: true,
+    purge: true,
+    POST: async ({ request, auth, db }) => {
+      const body = await leerJsonReq(request, false);
+      const recurso = String(body?.recurso || 'tourswii').trim().toLowerCase();
+      if (recurso === 'tours') {
+        const res = await autoSembrarTours(db, auth.uid);
+        return json({ ok: true, recurso, filas: res.filas + res.ajustesFilas, actualizado: res.actualizado }, 200, {}, db);
       }
+      if (recurso === 'todos') {
+        const [r1, r2] = await Promise.all([autoSembrarTourswii(db, auth.uid), autoSembrarTours(db, auth.uid)]);
+        return json({ ok: true, recurso, filas: r1.filas + r2.filas + r2.ajustesFilas, actualizado: r2.actualizado }, 200, {}, db);
+      }
+      const res = await autoSembrarTourswii(db, auth.uid);
+      return json({ ok: true, recurso, filas: res.filas, actualizado: res.actualizado }, 200, {}, db);
+    }
+  },
+  ai: { POST: async ({ request, env }) => runAiProxy(request, env) },
+  redeploy: {
+    POST: async ({ env }) => {
+      const hook = String(env.DEPLOY_HOOK_URL || '').trim();
+      if (!hook) return json({ ok: false, error: 'Secret DEPLOY_HOOK_URL no configurado en Cloudflare Worker.' }, 503);
+      const res = await fetch(hook, { method: 'POST' });
+      return res.ok ? json({ ok: true }) : json({ ok: false, error: `Cloudflare Build Hook respondió HTTP ${res.status}` }, 502);
+    }
+  },
+  reviews: {
+    reqDb: true,
+    GET: async ({ url, db }) => {
+      const estado = (url.searchParams.get('estado') || 'todas').trim().toLowerCase();
+      return json({ ok: true, ...(await listarReviewsGestorD1(db, estado)) }, 200, {}, db);
+    },
+    POST: async ({ request, env, url, db }) => {
+      const body = await leerJsonReq(request, false);
+      const id = Number(body?.id || 0);
+      const accion = String(body?.accion || '').trim().toLowerCase();
+      if (!id || !accion) return json({ ok: false, error: 'Parámetros inválidos' }, 400);
+      const res = await gestionarReviewD1(db, { id, accion, respuesta: body?.respuesta, verificada: Boolean(body?.verificada) });
+      if (!res.ok) return json({ ok: false, error: res.error || 'Acción no válida' }, res.status || 400);
+      if (res.fotosEliminadas?.length) await borrarMediaR2(env, url.origin, res.fotosEliminadas);
+      await purgeRevCache(url.origin, res.tourSlug || '');
+      if (['aprobar', 'declinar', 'eliminar'].includes(accion)) await purgeTourswiiCache(url.origin);
+      return json({ ok: true, ...res.body }, 200, {}, db);
+    }
+  },
+  media: {
+    reqMedia: true,
+    GET: async ({ env, url }) => {
+      const prefix = cleanMediaKey(url.searchParams.get('prefix') || '');
+      const list = await env.MEDIA.list({ prefix, limit: 200 });
+      return json({ ok: true, objetos: (list.objects || []).map((o) => ({ key: o.key, url: `/media/${o.key}`, size: o.size, uploaded: o.uploaded })) });
+    },
+    POST: async ({ request, env, url }) => {
+      const form = await request.formData().catch(() => null);
+      const file = form?.get('file');
+      const check = validarArchivoImagen(file);
+      if (check.error) return json({ ok: false, error: check.error }, check.status);
+      const rawKey = String(form?.get('key') || '').trim();
+      const carpeta = cleanMediaKey(String(form?.get('carpeta') || 'general')) || 'general';
+      const baseName = cleanMediaKey(String(form?.get('nombre') || '')).replace(/\//g, '-').slice(0, 48);
+      const uid = `${Date.now().toString(36).slice(-4)}${Math.random().toString(36).slice(2, 6)}`;
+      const up = await subirMediaR2(env, url.origin, file, rawKey || `${carpeta}/${baseName ? `${baseName}-` : ''}${uid}.${check.ext}`);
+      return json(up, up.error ? up.status : 200);
+    },
+    DELETE: async ({ env, url }) => {
+      const key = cleanMediaKey(url.searchParams.get('key') || '');
+      if (!key) return json({ ok: false, error: 'Parámetro key requerido' }, 400);
+      await borrarMediaR2(env, url.origin, [key]);
+      return json({ ok: true, key });
+    }
+  }
+};
 
-      const data = await res.json().catch(() => ({}));
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-      if (text) return json({ ok: true, modelo, text });
-      ultimoError = `${modelo}: sin contenido válido`;
+function handleGestorRuta(rutaKey, request, env, url) {
+  const cfg = GESTOR_RUTAS[rutaKey];
+  if (!cfg) return json({ ok: false, error: 'Not found' }, 404);
+  const fn = cfg[request.method];
+  if (!fn) return json({ ok: false, error: 'Método no permitido' }, 405);
+  return conGestor(request, env, async ({ auth, db }) => {
+    const res = await fn({ request, env, url, auth, db });
+    if (cfg.purge && request.method !== 'GET' && res.ok) await purgeTourswiiCache(url.origin);
+    return res;
+  }, { reqDb: Boolean(cfg.reqDb), reqMedia: Boolean(cfg.reqMedia) });
+}
+
+async function runAiProxy(request, env) {
+  const apiKey = String(env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) return json({ ok: false, error: 'Secret GEMINI_API_KEY no configurado en Cloudflare Worker.' }, 503);
+
+  const body = await request.json().catch(() => null);
+  const prompt = String(body?.prompt || '').trim();
+  if (!prompt) return json({ ok: false, error: 'El prompt enviado a Gemini no puede estar vacío.' }, 400);
+
+  const generationConfig = {
+    temperature: 0.2,
+    responseMimeType: String(body?.responseMimeType || 'text/plain'),
+    ...(body?.responseSchema ? { responseSchema: body.responseSchema } : {}),
+    ...(body?.thinkingLevel ? { thinkingConfig: { thinkingLevel: body.thinkingLevel } } : {})
+  };
+  const payload = {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig,
+    ...(String(body?.systemInstruction || '').trim() ? { systemInstruction: { parts: [{ text: String(body.systemInstruction).trim() }] } } : {})
+  };
+
+  let ultimoError = '';
+  for (const modelo of MODELOS_GEMINI) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
+    const runFetch = (p) => fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, body: JSON.stringify(p) });
+
+    let res = await runFetch(payload);
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      const msg = errJson?.error?.message || res.statusText || `HTTP ${res.status}`;
+      if (res.status === 400 && payload.generationConfig.thinkingConfig && /thinking|budget|level/i.test(msg)) {
+        const { thinkingConfig: _, ...genNoThink } = payload.generationConfig;
+        res = await runFetch({ ...payload, generationConfig: genNoThink });
+      }
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403 || /api_key_invalid|api key not valid/i.test(msg)) {
+          return json({ ok: false, error: `GEMINI_API_KEY inválida o sin permisos (HTTP ${res.status}).` }, 401);
+        }
+        ultimoError = `${modelo}: ${msg}`;
+        continue;
+      }
     }
 
-    return json({ ok: false, error: `Todos los modelos Gemini fallaron (${ultimoError || 'sin respuesta'}).` }, 502);
-  });
-}
+    const data = await res.json().catch(() => ({}));
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (text) return json({ ok: true, modelo, text });
+    ultimoError = `${modelo}: sin contenido válido`;
+  }
 
-function handleGestorRedeploy(request, env) {
-  if (request.method !== 'POST') return json({ ok: false, error: 'Método no permitido' }, 405);
-  return conGestor(request, env, async () => {
-    const hook = String(env.DEPLOY_HOOK_URL || '').trim();
-    if (!hook) return json({ ok: false, error: 'Secret DEPLOY_HOOK_URL no configurado en Cloudflare Worker.' }, 503);
-
-    const res = await fetch(hook, { method: 'POST' });
-    if (!res.ok) return json({ ok: false, error: `Cloudflare Build Hook respondió HTTP ${res.status}` }, 502);
-    return json({ ok: true });
-  });
+  return json({ ok: false, error: `Todos los modelos Gemini fallaron (${ultimoError || 'sin respuesta'}).` }, 502);
 }
 
 async function parseReviewPost(request) {
@@ -457,31 +582,6 @@ async function handlePublicReviews(request, env, url, ctx) {
   return json({ ok: false, error: 'Método no permitido' }, 405);
 }
 
-function handleGestorReviews(request, env, url) {
-  return conGestor(request, env, async ({ db }) => {
-    if (request.method === 'GET') {
-      const estado = (url.searchParams.get('estado') || 'todas').trim().toLowerCase();
-      const data = await listarReviewsGestorD1(db, estado);
-      return json({ ok: true, ...data }, 200, {}, db);
-    }
-    if (request.method === 'POST') {
-      const body = await request.json().catch(() => null);
-      const id = Number(body?.id || 0);
-      const accion = String(body?.accion || '').trim().toLowerCase();
-      if (!id || !accion) return json({ ok: false, error: 'Parámetros inválidos' }, 400);
-
-      const res = await gestionarReviewD1(db, { id, accion, respuesta: body?.respuesta, verificada: Boolean(body?.verificada) });
-      if (!res.ok) return json({ ok: false, error: res.error || 'Acción no válida' }, res.status || 400);
-
-      if (res.fotosEliminadas?.length) await borrarMediaR2(env, url.origin, res.fotosEliminadas);
-      await purgeRevCache(url.origin, res.tourSlug || '');
-      if (['aprobar', 'declinar', 'eliminar'].includes(accion)) await purgeTourswiiCache(url.origin);
-      return json({ ok: true, ...res.body }, 200, {}, db);
-    }
-    return json({ ok: false, error: 'Método no permitido' }, 405);
-  }, { reqDb: true });
-}
-
 async function handlePublicMedia(request, env, url, ctx) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method Not Allowed', { status: 405 });
   const key = cleanMediaKey(url.pathname.slice('/media/'.length));
@@ -508,39 +608,6 @@ async function handlePublicMedia(request, env, url, ctx) {
   return res;
 }
 
-function handleGestorMedia(request, env, url) {
-  return conGestor(request, env, async () => {
-    if (request.method === 'GET') {
-      const prefix = cleanMediaKey(url.searchParams.get('prefix') || '');
-      const list = await env.MEDIA.list({ prefix, limit: 200 });
-      return json({ ok: true, objetos: (list.objects || []).map((o) => ({ key: o.key, url: `/media/${o.key}`, size: o.size, uploaded: o.uploaded })) });
-    }
-    if (request.method === 'POST') {
-      const form = await request.formData().catch(() => null);
-      const file = form?.get('file');
-      const check = validarArchivoImagen(file);
-      if (check.error) return json({ ok: false, error: check.error }, check.status);
-
-      const rawKey = String(form?.get('key') || '').trim();
-      const carpeta = cleanMediaKey(String(form?.get('carpeta') || 'general')) || 'general';
-      const baseName = cleanMediaKey(String(form?.get('nombre') || '')).replace(/\//g, '-').slice(0, 48);
-      const uid = `${Date.now().toString(36).slice(-4)}${Math.random().toString(36).slice(2, 6)}`;
-      const key = rawKey || `${carpeta}/${baseName ? `${baseName}-` : ''}${uid}.${check.ext}`;
-
-      const up = await subirMediaR2(env, url.origin, file, key);
-      if (up.error) return json({ ok: false, error: up.error }, up.status);
-      return json(up);
-    }
-    if (request.method === 'DELETE') {
-      const key = cleanMediaKey(url.searchParams.get('key') || '');
-      if (!key) return json({ ok: false, error: 'Parámetro key requerido' }, 400);
-      await borrarMediaR2(env, url.origin, [key]);
-      return json({ ok: true, key });
-    }
-    return json({ ok: false, error: 'Método no permitido' }, 405);
-  }, { reqMedia: true });
-}
-
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -548,12 +615,8 @@ export default {
       if (url.pathname.startsWith('/media/')) return await handlePublicMedia(request, env, url, ctx);
       if (url.pathname === '/api/public/tourswii') return await handlePublicTourswii(request, env, url, ctx);
       if (url.pathname === '/api/reviews') return await handlePublicReviews(request, env, url, ctx);
-      if (url.pathname === '/api/ai') return await handleAiProxy(request, env);
-      if (url.pathname === '/api/gestor/app') return await handleGestorApp(request, env, url);
-      if (url.pathname === '/api/gestor/sembrar') return await handleGestorSembrar(request, env, url);
-      if (url.pathname === '/api/gestor/redeploy') return await handleGestorRedeploy(request, env);
-      if (url.pathname === '/api/gestor/reviews') return await handleGestorReviews(request, env, url);
-      if (url.pathname === '/api/gestor/media') return await handleGestorMedia(request, env, url);
+      if (url.pathname === '/api/ai') return handleGestorRuta('ai', request, env, url);
+      if (url.pathname.startsWith('/api/gestor/')) return await handleGestorRuta(url.pathname.slice('/api/gestor/'.length), request, env, url);
       if (url.pathname.startsWith('/api/')) return json({ ok: false, error: 'Not found' }, 404);
       return env.ASSETS.fetch(request);
     } catch (err) {

@@ -6,12 +6,16 @@ import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
 import {
   datosTours,
   datosAjustesTours,
+  datosReviewsResumen,
+  datosReviewsPublicas,
   ordenarTours,
   TOURS_UI,
   getTourLang,
+  obtenerMaxOtaRef,
   construirUrlWhatsAppTour,
   resolverPlataformaMeta
 } from '@feature/personal/modulos/productos/dataProductos.js';
+import { renderFotosReview } from './lib/listaPais.js';
 import { getFeatureLang, langPrincipal, buildRuta, type Idioma } from '@idioma';
 
 interface Props {
@@ -52,6 +56,12 @@ const horarios: string[] = Array.isArray(tour.horarios) && tour.horarios.length
 const pen = Number(tour.precios?.pen || 0);
 const usd = Number(tour.precios?.usd || 0);
 const precioInicial = formatearTarifa(pen, usd, monedaDef, 1);
+const ssrRev = datosReviewsResumen?.[tour.slug] || null;
+const ssrTotal = Number(ssrRev?.total || 0);
+const ssrProm = ssrTotal > 0 ? Number(ssrRev?.promedio || 5).toFixed(1) : '';
+const ssrLista = Array.isArray(datosReviewsPublicas?.[tour.slug]) ? datosReviewsPublicas[tour.slug] : [];
+const ssrExacto = ssrTotal > 0 && ssrLista.length >= ssrTotal;
+const otaRef = obtenerMaxOtaRef(tour);
 const waInicial = construirUrlWhatsAppTour({
   tour,
   ajustes: aj,
@@ -133,7 +143,7 @@ const chipEntries = [
             <a href="#tpReviews" class="tw-tp-rate" id="tpTopRate">
               <span>{ui.reviewsBadgeLbl}</span>
               <i class="fa-solid fa-star" aria-hidden="true"></i>
-              <b id="tpTopRateTxt">· {ui.reviewsFirstCta}</b>
+              <b id="tpTopRateTxt">{ssrTotal > 0 ? `${ssrProm} (${ssrTotal})` : `· ${ui.reviewsFirstCta}`}</b>
             </a>
             <span class="tw-tp-direct">
               <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
@@ -313,7 +323,9 @@ const chipEntries = [
               <h2 class="tw-tp-h2">
                 <i class="fa-solid fa-star" aria-hidden="true"></i>
                 <span>{ui.reviewsTitle}</span>
-                <span class="tw-tp-rev-stat" id="tpRevStat" hidden></span>
+                <span class="tw-tp-rev-stat" id="tpRevStat" hidden={!(ssrTotal > 0)}>
+                  {ssrTotal > 0 && (<><i class="fa-solid fa-star" aria-hidden="true"></i> {ssrProm} ({ssrTotal})</>)}
+                </span>
               </h2>
               <p class="tw-tp-rsub">{ui.reviewsSub}</p>
             </div>
@@ -369,26 +381,30 @@ const chipEntries = [
             </div>
           </form>
 
-          <div class="tw-tp-rev-summary" id="tpRevSummary" hidden>
+          <div class="tw-tp-rev-summary" id="tpRevSummary" hidden={!(ssrTotal > 0)}>
             <div class="tw-tp-rev-big">
-              <strong class="tw-tp-rev-bignum" id="tpRevBigScore">5.0</strong>
+              <strong class="tw-tp-rev-bignum" id="tpRevBigScore">{ssrTotal > 0 ? ssrProm : '5.0'}</strong>
               <div class="tw-tp-rev-bigstars" aria-hidden="true">
                 {[1, 2, 3, 4, 5].map(() => <i class="fa-solid fa-star"></i>)}
               </div>
-              <span class="tw-tp-rev-bigcnt" id="tpRevBigCount" data-lbl={ui.opinionsCount}>0 {ui.opinionsCount}</span>
+              <span class="tw-tp-rev-bigcnt" id="tpRevBigCount" data-lbl={ui.opinionsCount}>{ssrTotal} {ui.opinionsCount}</span>
             </div>
             <div class="tw-tp-rev-bars" id="tpRevBars">
-              {[5, 4, 3, 2, 1].map((n) => (
-                <button type="button" class="tw-tp-rev-barrow" data-rstar={n} aria-label={`${n}/5`}>
-                  <span class="tw-tp-rev-barlbl">{n} <i class="fa-solid fa-star" aria-hidden="true"></i></span>
-                  <span class="tw-tp-rev-bartrack"><i class="tw-tp-rev-barfill"></i></span>
-                  <span class="tw-tp-rev-barcnt">0</span>
-                </button>
-              ))}
+              {[5, 4, 3, 2, 1].map((n) => {
+                const qBar = ssrExacto ? ssrLista.filter((r: any) => Math.round(Number(r?.rating || 5)) === n).length : 0;
+                const pctBar = ssrExacto && ssrTotal > 0 ? Math.round((qBar / ssrTotal) * 100) : 0;
+                return (
+                  <button type="button" class="tw-tp-rev-barrow" data-rstar={n} aria-label={`${n}/5`}>
+                    <span class="tw-tp-rev-barlbl">{n} <i class="fa-solid fa-star" aria-hidden="true"></i></span>
+                    <span class="tw-tp-rev-bartrack"><i class="tw-tp-rev-barfill" style={ssrExacto ? `width:${pctBar}%` : undefined}></i></span>
+                    <span class="tw-tp-rev-barcnt">{qBar}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div class="tw-tp-rev-tools" id="tpRevTools" hidden>
+          <div class="tw-tp-rev-tools" id="tpRevTools" hidden={!(ssrTotal > 1)}>
             <div class="tw-tp-rev-pills" id="tpRevPills">
               <button type="button" class="tw-tp-rev-pill is-on" data-rev-reset="1">{ui.pillAll}</button>
               <button type="button" class="tw-tp-rev-pill" data-rev-dias="7">{ui.filter7d}</button>
@@ -410,11 +426,54 @@ const chipEntries = [
           <div
             class="tw-tp-rev-list"
             id="tpRevList"
+            data-ssr-total={ssrTotal}
             data-empty={ui.noReviews}
             data-verified={ui.verifiedClient}
             data-reply={ui.operatorReply}
             data-sent={ui.reviewSent}
-          ></div>
+          >
+            {ssrLista.map((r: any, idx: number) => {
+              const ini = String(r?.autorNombre || 'V').trim().slice(0, 2).toUpperCase();
+              const est = Math.max(1, Math.min(5, Math.round(Number(r?.rating || 5))));
+              const fotosHtml = renderFotosReview(r?.fotos, { alt: r?.autorNombre || tour.slug });
+              return (
+                <article class="tw-tp-rev-card">
+                  <div class="tw-tp-rev-card-top">
+                    <div class="tw-tp-rev-author">
+                      <span class="tw-tp-rev-ava" aria-hidden="true">{ini}</span>
+                      <div>
+                        <div class="tw-tp-rev-who">
+                          <span class={`tw-tp-rev-num ${idx === 0 ? 'is-first' : ''}`}>#{idx + 1}</span>
+                          <strong>{r.autorNombre}</strong>
+                          {r.autorPais && <span class="tw-tp-rev-pais">{r.autorPais}</span>}
+                          {Number(r.verificada) === 1 && (
+                            <span class="tw-tp-rev-ver">
+                              <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {ui.verifiedClient}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <span class="tw-tp-rev-score" aria-label={`${est}/5`}>
+                      {Array.from({ length: est }).map(() => (
+                        <i class="fa-solid fa-star" aria-hidden="true"></i>
+                      ))}
+                    </span>
+                  </div>
+                  <p class="tw-tp-rev-bubble">{r.comentario}</p>
+                  {fotosHtml && <Fragment set:html={fotosHtml} />}
+                  {r.respuestaGestor && (
+                    <div class="tw-tp-rev-reply">
+                      <div class="tw-tp-rev-replyhead">
+                        <strong><i class="fa-solid fa-compass" aria-hidden="true"></i> {ui.operatorReply}</strong>
+                      </div>
+                      <p>{r.respuestaGestor}</p>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
         </article>
       </div>
 
@@ -422,17 +481,33 @@ const chipEntries = [
       <aside class="tw-tp-sidebar" aria-label={ui.bookWaBtn}>
         <div class="tw-tp-book-card" id="tpBookCard">
           <div class="tw-tp-book-head">
-            <span class="tw-tp-book-lbl">{ui.bookFrom}</span>
+            <div class="tw-tp-book-top">
+              <span class="tw-tp-book-lbl">{ui.bookFrom}</span>
+              {otaRef && (
+                <span class="tw-tp-book-save">-{otaRef.ahorroPct}% {ui.directSave}</span>
+              )}
+            </div>
             <div class="tw-tp-book-price-row">
               <div>
-                <strong
-                  class="tw-tp-unit-price"
-                  id="tpUnitPrice"
-                  data-price-pen={pen}
-                  data-price-usd={usd}
-                >
-                  {precioInicial}
-                </strong>
+                <div class="tw-tp-unit-wrap">
+                  <strong
+                    class="tw-tp-unit-price"
+                    id="tpUnitPrice"
+                    data-price-pen={pen}
+                    data-price-usd={usd}
+                  >
+                    {precioInicial}
+                  </strong>
+                  {otaRef && (
+                    <s
+                      class="tw-tp-unit-ref"
+                      data-price-pen={otaRef.refPen}
+                      data-price-usd={otaRef.refUsd}
+                    >
+                      {formatearTarifa(otaRef.refPen, otaRef.refUsd, monedaDef, 1)}
+                    </s>
+                  )}
+                </div>
                 <small class="tw-tp-unit-sub">{ui.perPerson}</small>
               </div>
               <div class="sb-curr tw-tp-curr" role="group" aria-label="USD / PEN">
@@ -446,6 +521,12 @@ const chipEntries = [
                 })}
               </div>
             </div>
+            {ui.cancelGratis && (
+              <div class="tw-tp-book-cancel">
+                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                <span>{ui.cancelGratis}</span>
+              </div>
+            )}
           </div>
 
           <div class="tw-tp-form">

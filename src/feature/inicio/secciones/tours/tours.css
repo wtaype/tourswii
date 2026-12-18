@@ -342,7 +342,19 @@
 .sb-tc-price-box {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
+}
+
+.sb-tc-price-top,
+.sb-tc-price-vals {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sb-tc-price-vals {
+  align-items: baseline;
 }
 
 .sb-tc-price-box small {
@@ -353,12 +365,47 @@
   text-transform: uppercase;
 }
 
+.sb-tc-save {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--r_pill);
+  background: rgba(37, 211, 102, 0.14);
+  color: var(--btn-wa);
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 .sb-tc-price {
   font-size: 19px;
   font-weight: 900;
   line-height: 1.1;
   color: var(--color-primary);
   white-space: nowrap;
+}
+
+.sb-tc-ref {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tx3);
+  text-decoration: line-through;
+  white-space: nowrap;
+}
+
+.sb-tc-cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--tx2);
+  margin-top: 1px;
+}
+
+.sb-tc-cancel i {
+  color: var(--btn-wa);
+  font-size: 10.5px;
 }
 
 .sb-tc-actions {
@@ -401,6 +448,86 @@
 
 .sb-btn-plat img.wi_loaded {
   opacity: 1;
+}
+
+.sb-tours-faq {
+  margin: 46px auto 0;
+  max-width: 860px;
+}
+
+.sb-faq-head {
+  text-align: center;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.sb-faq-head h3 {
+  margin: 0;
+  font-size: var(--fz_l);
+  font-weight: 800;
+  color: var(--tx1);
+}
+
+.sb-faq-head p {
+  margin: 0;
+  font-size: var(--fz_m);
+  color: var(--tx2);
+}
+
+.sb-faq-list {
+  display: grid;
+  gap: 10px;
+}
+
+.sb-faq-item {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r_m);
+  overflow: hidden;
+  transition: border-color var(--tr_f);
+}
+
+.sb-faq-item[open] {
+  border-color: rgba(217, 119, 6, 0.45);
+}
+
+.sb-faq-item summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  font-size: var(--fz_m);
+  font-weight: 700;
+  color: var(--tx1);
+}
+
+.sb-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.sb-faq-item summary i {
+  font-size: 12px;
+  color: var(--color-primary);
+  transition: transform var(--tr_f);
+  flex-shrink: 0;
+}
+
+.sb-faq-item[open] summary i {
+  transform: rotate(180deg);
+}
+
+.sb-faq-item p {
+  margin: 0;
+  padding: 0 18px 15px;
+  font-size: var(--fz_m);
+  line-height: 1.6;
+  color: var(--tx2);
 }
 
 @media (max-width: 1080px) {

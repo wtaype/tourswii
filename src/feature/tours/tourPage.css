@@ -621,6 +621,25 @@
   margin-top: 6px;
 }
 
+.tw-tp-book-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tw-tp-book-save {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--r_pill);
+  background: rgba(37, 211, 102, 0.14);
+  color: var(--btn-wa);
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
 .tw-tp-unit-price {
   display: block;
   font-size: 26px;
@@ -629,9 +648,38 @@
   color: var(--color-primary);
 }
 
+.tw-tp-unit-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tw-tp-unit-ref {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tx3);
+  text-decoration: line-through;
+}
+
 .tw-tp-unit-sub {
   font-size: 11.5px;
   color: var(--tx3);
+}
+
+.tw-tp-book-cancel {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--tx2);
+}
+
+.tw-tp-book-cancel i {
+  color: var(--btn-wa);
+  font-size: 12px;
 }
 
 .tw-tp-curr {

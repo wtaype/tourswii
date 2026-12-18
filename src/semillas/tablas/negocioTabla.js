@@ -39,6 +39,15 @@ export const NEGOCIO_MAP = [
   ['langPrincipal', ['ajustes', 'langPrincipal']]
 ];
 
+export const AJUSTES_NEGOCIO_MAP = [
+  ['toursWhatsapp', ['whatsappOverride']],
+  ['toursHorarios', ['horariosDefecto'], 'lines'],
+  ['toursVerMas', ['mostrarVerMas'], 'bool'],
+  ['toursReservaRapida', ['mostrarReservaRapida'], 'bool']
+];
+
+export const AJUSTES_NEGOCIO_COLS = AJUSTES_NEGOCIO_MAP.map(([c]) => c);
+
 const REDES_COLS = [
   ['whatsapp', 'redWhatsapp'],
   ['instagram', 'redInstagram'],
@@ -73,6 +82,10 @@ export const DEF_NEGOCIO = {
       monedaPrincipal: "TEXT NOT NULL DEFAULT 'usd'",
       usarIconoHeader: 'INTEGER NOT NULL DEFAULT 1',
       langPrincipal: "TEXT NOT NULL DEFAULT 'es'"
+    }),
+    ...defsDesdeMapa(AJUSTES_NEGOCIO_MAP, {
+      toursVerMas: 'INTEGER NOT NULL DEFAULT 1',
+      toursReservaRapida: 'INTEGER NOT NULL DEFAULT 1'
     }),
     redesOrden: "TEXT NOT NULL DEFAULT ''",
     ...Object.fromEntries(REDES_COLS.map(([, c]) => [c, "TEXT NOT NULL DEFAULT ''"])),

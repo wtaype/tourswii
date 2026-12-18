@@ -435,6 +435,7 @@ function initReviewsD1(slug) {
     pintar(cachedRev);
   }
 
+  const ssrBaked = Number(list.dataset.ssrTotal || 0) > 0;
   let revPedido = false;
   const revalidarReviews = () => {
     if (revPedido) return;
@@ -444,7 +445,7 @@ function initReviewsD1(slug) {
       .then((json) => {
         const data = json?.ok ? json : null;
         if (!data) {
-          if (!lastSnap) pintar({ reviews: [] });
+          if (!lastSnap && !ssrBaked) pintar({ reviews: [] });
           return;
         }
         const snap = JSON.stringify(data);
@@ -453,7 +454,7 @@ function initReviewsD1(slug) {
         savels(revCacheKey, data, 1 / 6);
         pintar(data);
       })
-      .catch(() => { if (!lastSnap) pintar({ reviews: [] }); });
+      .catch(() => { if (!lastSnap && !ssrBaked) pintar({ reviews: [] }); });
   };
 
   if ('IntersectionObserver' in window) {
@@ -462,7 +463,8 @@ function initReviewsD1(slug) {
         visibleEnViewport = true;
         io.disconnect();
         revalidarReviews();
-        renderCards();
+        if (rawReviews.length || !ssrBaked) renderCards();
+        else if (list.querySelector('.tw-tp-rev-foto')) getRevMods().then(({ imgwii }) => hidratarFotosRev(imgwii)).catch(() => {});
       }
     }, { rootMargin: '350px' });
     io.observe(box);

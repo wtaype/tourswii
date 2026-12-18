@@ -69,8 +69,8 @@ export function initInicio() {
       import('@feature/personal/modulos/app/dataApp.js'),
       import('@feature/personal/modulos/productos/dataProductos.js')
     ]).then(([a, p]) => {
-      a.sincronizarAppFirestore(false).catch(() => {});
-      p.sincronizarToursFirestore(false).catch(() => {});
+      a.sincronizarAppD1(false).catch(() => {});
+      p.sincronizarToursD1(false).catch(() => {});
       if (!window.__twDevSyncEvt) {
         window.__twDevSyncEvt = true;
         [a.EVENTO_APP_ACTUALIZADO, p.EVENTO_TOURS_ACTUALIZADO, p.EVENTO_TOURS_AJUSTES_ACTUALIZADO]

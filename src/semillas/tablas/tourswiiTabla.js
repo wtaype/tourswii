@@ -2,8 +2,9 @@
 // Capa canónica de Mi Negocio (negocio + tourswii · 10 idiomas planos · 0% JSON · 0 fallbacks)
 
 import tourswiiSeed, { DOC_APP_ID, CATALOGO_REDES } from '../tourswii.js';
+import { AJUSTES_TOURS_SEED, DOC_AJUSTES_ID } from '../tours.js';
 import { ahoraUtc, leerRuta, escribirRuta, objetoAFila, filaAObjeto, upsertStmts, defsDesdeMapa } from './tablaBase.js';
-import { TABLA_NEGOCIO, ID_NEGOCIO, NEGOCIO_COLS, negocioAFila, filaANegocio } from './negocioTabla.js';
+import { TABLA_NEGOCIO, ID_NEGOCIO, NEGOCIO_COLS, AJUSTES_NEGOCIO_MAP, negocioAFila, filaANegocio } from './negocioTabla.js';
 
 export const TABLA_TOURSWII = 'tourswii';
 export const ID_PRINCIPAL = DOC_APP_ID || 'principal';
@@ -40,6 +41,18 @@ export const IDIOMA_MAP = [
   ['vipWaMsg', ['hero', 'tarjetas', 'vip', 'waMsg']]
 ];
 
+export const AJUSTES_IDIOMA_MAP = [
+  ['btnReservar', ['btnReservar']],
+  ['btnVerMas', ['btnVerMas']],
+  ['btnDetalleWa', ['btnDetalleWa']],
+  ['waPlantillaCard', ['waPlantillaCard']],
+  ['waPlantillaDetalle', ['waPlantillaDetalle']],
+  ['tasaAcrNota', ['tasaAcrNota']],
+  ['garantias', ['garantias'], 'lines']
+];
+
+export const AJUSTES_IDIOMA_COLS = AJUSTES_IDIOMA_MAP.map(([c]) => c);
+
 export const TOURSWII_COLS = ['id', 'orden', ...IDIOMA_MAP.map(([c]) => c), 'userId', 'creado', 'actualizado'];
 
 export const DEF_TOURSWII = {
@@ -48,6 +61,7 @@ export const DEF_TOURSWII = {
     id: 'TEXT PRIMARY KEY',
     orden: 'INTEGER NOT NULL DEFAULT 1',
     ...defsDesdeMapa(IDIOMA_MAP),
+    ...defsDesdeMapa(AJUSTES_IDIOMA_MAP),
     userId: "TEXT NOT NULL DEFAULT ''",
     creado: 'TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP',
     actualizado: 'TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP'
@@ -137,24 +151,78 @@ export function tourswiiAFilas(appData = {}, userId = '', ts = ahoraUtc()) {
   );
 }
 
-export async function leerTourswiiD1(db, lang = '') {
-  const [negBatch, langBatch] = await db.batch([
+export function normalizarAjustesTours(raw = {}, seed = AJUSTES_TOURS_SEED) {
+  const d = raw && typeof raw === 'object' ? raw : {};
+  const langs = Object.keys(seed.idiomas || tourswiiSeed.langs || { es: 1 });
+  const idiomas = {};
+  for (const code of langs) {
+    const o = d.idiomas?.[code] || {};
+    const s = seed.idiomas?.[code] || seed.idiomas?.es || {};
+    const gArr = Array.isArray(o.garantias) && o.garantias.length ? o.garantias : (s.garantias || []);
+    idiomas[code] = {
+      btnReservar: String(o.btnReservar || s.btnReservar || ''),
+      btnVerMas: String(o.btnVerMas || s.btnVerMas || ''),
+      btnDetalleWa: String(o.btnDetalleWa || s.btnDetalleWa || ''),
+      waPlantillaCard: String(o.waPlantillaCard || s.waPlantillaCard || ''),
+      waPlantillaDetalle: String(o.waPlantillaDetalle || s.waPlantillaDetalle || ''),
+      tasaAcrNota: String(o.tasaAcrNota || s.tasaAcrNota || ''),
+      garantias: gArr.map((x) => String(x || '').trim()).filter(Boolean)
+    };
+  }
+  const horRaw = Array.isArray(d.horariosDefecto) && d.horariosDefecto.length ? d.horariosDefecto : (seed.horariosDefecto || []);
+  return {
+    id: DOC_AJUSTES_ID || 'ajustes',
+    whatsappOverride: String(d.whatsappOverride ?? seed.whatsappOverride ?? '').replace(/\D/g, ''),
+    horariosDefecto: horRaw.map((x) => String(x || '').trim()).filter(Boolean),
+    mostrarVerMas: Boolean(d.mostrarVerMas ?? seed.mostrarVerMas ?? true),
+    mostrarReservaRapida: Boolean(d.mostrarReservaRapida ?? seed.mostrarReservaRapida ?? true),
+    idiomas
+  };
+}
+
+export function extraerAjustesTours(negRow = null, langRows = []) {
+  if (!negRow && !langRows.length) return normalizarAjustesTours(AJUSTES_TOURS_SEED);
+  const raw = negRow ? filaAObjeto(negRow, AJUSTES_NEGOCIO_MAP) : {};
+  raw.idiomas = Object.fromEntries(langRows.filter((r) => r?.id).map((r) => [r.id, filaAObjeto(r, AJUSTES_IDIOMA_MAP)]));
+  return normalizarAjustesTours(raw);
+}
+
+export function tourswiiStmtsRead(db, lang = '') {
+  return [
     db.prepare(`SELECT * FROM ${TABLA_NEGOCIO} WHERE id = ? LIMIT 1`).bind(ID_NEGOCIO),
     lang
       ? db.prepare(`SELECT * FROM ${TABLA_TOURSWII} WHERE id = ? LIMIT 1`).bind(lang)
       : db.prepare(`SELECT * FROM ${TABLA_TOURSWII} ORDER BY orden ASC`)
-  ]);
+  ];
+}
 
-  const negRow = negBatch?.results?.[0];
-  const langRows = langBatch?.results || [];
+export function armarTourswiiDesdeFilas(negRow = null, langRows = []) {
   if (!negRow || !langRows.length) {
-    return { datos: normalizarTourswii(tourswiiSeed), enD1: false, actualizado: '', filas: 0 };
+    return {
+      datos: normalizarTourswii(tourswiiSeed),
+      ajustesTours: normalizarAjustesTours(AJUSTES_TOURS_SEED),
+      enD1: false,
+      enD1Ajustes: false,
+      actualizado: '',
+      filas: 0
+    };
   }
-
   const raw = filaANegocio(negRow);
   raw.idiomas = Object.fromEntries(langRows.filter((r) => r?.id).map((r) => [r.id, filaAObjeto(r, IDIOMA_MAP)]));
   const actualizado = [negRow, ...langRows].reduce((max, r) => (r?.actualizado && r.actualizado > max ? r.actualizado : max), '');
-  return { datos: normalizarTourswii(raw), enD1: true, actualizado: actualizado || ahoraUtc(), filas: langRows.length + 1 };
+  return {
+    datos: normalizarTourswii(raw),
+    ajustesTours: extraerAjustesTours(negRow, langRows),
+    enD1: true,
+    enD1Ajustes: langRows.some((r) => Boolean(String(r?.btnReservar || '').trim())),
+    actualizado: actualizado || ahoraUtc(),
+    filas: langRows.length + 1
+  };
+}
+
+export async function leerTourswiiD1(db, lang = '') {
+  const [negBatch, langBatch] = await db.batch(tourswiiStmtsRead(db, lang));
+  return armarTourswiiDesdeFilas(negBatch?.results?.[0], langBatch?.results || []);
 }
 
 export async function guardarTourswiiD1(db, payload = {}, { userId = '' } = {}) {

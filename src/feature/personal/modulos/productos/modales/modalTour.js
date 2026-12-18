@@ -16,30 +16,88 @@ import {
   SLUG_MIN_LEN,
   normalizarFechaIntl,
   formatearActualizado,
+  esTourEnD1,
   HORARIOS_SUGERIDOS,
   PLATAFORMAS_RESERVA,
   resolverPlataformaMeta
 } from '../dataProductos.js';
+import { leerRuta, escribirRuta, toLines, fromLines } from '@semillas/tablas/tablaBase.js';
 import { obtenerSnapshotApp } from '@feature/personal/modulos/app/dataApp.js';
 import { traducirPaqueteTour } from '@core/servicios/traductor.js';
 
 const $ = (id) => document.getElementById(id);
 const val = (id) => ($(id)?.value ?? '').trim();
-const setVal = (id, v) => {
-  const el = $(id);
-  if (el) el.value = v ?? '';
-};
-const esc = (s = '') =>
-  String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+const setVal = (id, v) => { const el = $(id); if (el) el.value = v ?? ''; };
+const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const CAMPOS_FIJOS_TOUR = [
+  ['mt_id', ['id'], 'slug'],
+  ['mt_fecha', ['fecha'], 'date'],
+  ['mt_slug', ['slug'], 'slug'],
+  ['mt_orden', ['orden'], 'num'],
+  ['mt_imagen', ['imagen']],
+  ['mt_usd', ['precios', 'usd'], 'num0'],
+  ['mt_pen', ['precios', 'pen'], 'num0'],
+  ['mt_cat', ['categoria'], 'cat'],
+  ['mt_dur', ['duracion']],
+  ['mt_hora', ['horaSalida']],
+  ['mt_rating', ['rating'], 'num0'],
+  ['mt_reservas', ['reservasQ'], 'num0'],
+  ['mt_activo', ['activo'], 'bool'],
+  ['mt_pin', ['pin'], 'bool'],
+  ['mt_horarios', ['horarios'], 'lines']
+];
+
+const CAMPOS_IDIOMA_TOUR = [
+  ['mt_tag', ['tag']],
+  ['mt_badge_izq', ['badgeIzq']],
+  ['mt_badge_der', ['badgeDer']],
+  ['mt_titulo', ['titulo']],
+  ['mt_resumen', ['resumen']],
+  ['mt_det_titulo', ['detalle', 'tituloLargo']],
+  ['mt_chip_dur', ['detalle', 'chips', 'duracion']],
+  ['mt_chip_mod', ['detalle', 'chips', 'modalidad']],
+  ['mt_chip_trans', ['detalle', 'chips', 'transporte']],
+  ['mt_chip_edad', ['detalle', 'chips', 'edad']],
+  ['mt_seo_tit', ['detalle', 'seo', 'titulo']],
+  ['mt_seo_desc', ['detalle', 'seo', 'descripcion']],
+  ['mt_seo_kw', ['detalle', 'seo', 'keywords']]
+];
+
+function aplicarCamposDOM(obj, mapa) {
+  for (const [id, path, tipo] of mapa) {
+    const el = $(id);
+    if (!el) continue;
+    const raw = leerRuta(obj, path);
+    if (tipo === 'bool') el.checked = Boolean(raw);
+    else if (tipo === 'lines') el.value = toLines(raw);
+    else if (tipo === 'date') el.value = normalizarFechaIntl(raw);
+    else el.value = raw ?? '';
+  }
+}
+
+function recogerCamposDOM(obj, mapa) {
+  for (const [id, path, tipo] of mapa) {
+    const el = $(id);
+    if (!el) continue;
+    const v = tipo === 'bool' ? Boolean(el.checked)
+      : tipo === 'lines' ? fromLines(el.value)
+      : tipo === 'num' ? (Number(el.value || 1) || 1)
+      : tipo === 'num0' ? (Number(el.value || 0) || 0)
+      : tipo === 'date' ? normalizarFechaIntl(el.value)
+      : tipo === 'slug' ? slugifyTour(el.value)
+      : tipo === 'cat' ? (String(el.value || '').trim() || 'grupal')
+      : String(el.value || '').trim();
+    escribirRuta(obj, path, v);
+  }
+}
 
 let draft = null;
 let langActual = 'es';
 let onSavedCb = null;
 let slugManual = false;
+let idManual = false;
+let esNuevoDraft = false;
 
 export function inicializarModalTour({ onSaved } = {}) {
   onSavedCb = typeof onSaved === 'function' ? onSaved : null;
@@ -82,6 +140,43 @@ export function inicializarModalTour({ onSaved } = {}) {
     });
   })();
 
+  const getListaDin = (tipo) => {
+    const l = (draft.idiomas[langActual] ||= { incluye: [], detalle: {} });
+    const d = (l.detalle ||= {});
+    return tipo === 'inc' ? (l.incluye ||= [])
+      : tipo === 'gal' ? (draft.galeria ||= [])
+      : tipo === 'plat' ? (draft.plataformas ||= [])
+      : tipo === 'sobre' ? (d.sobreExperiencia ||= [])
+      : tipo === 'itin' ? (d.itinerario ||= [])
+      : tipo === 'noinc' ? (d.noIncluye ||= [])
+      : (d.faqs ||= []);
+  };
+  const ACC_DIN = {
+    inc: { addId: 'mtAddIncluye', def: () => '', render: renderIncluye },
+    gal: { addId: 'mtAddGal', def: () => ({ src: '/repowii/01_portada_bodyboarding.webp', alt: '' }), render: renderGaleria },
+    plat: {
+      addId: 'mtAddPlat',
+      def: () => {
+        const m = resolverPlataformaMeta('getyourguide');
+        return { id: m.id, nombre: m.nombre, url: '', precioRef: 0, iconoUrl: m.img, activo: true };
+      },
+      render: renderPlataformas
+    },
+    sobre: { addId: 'mtAddSobre', def: () => '', render: renderSobre },
+    itin: { addId: 'mtAddItin', def: (len) => ({ hora: '3:30 PM', fase: `Paso 0${len + 1}`, titulo: '', desc: '' }), render: renderItinerario },
+    noinc: { addId: 'mtAddNoInc', def: () => '', render: renderNoIncluye },
+    faq: { addId: 'mtAddFaq', def: () => ({ q: '', a: '' }), render: renderFaqs }
+  };
+
+  for (const cfg of Object.values(ACC_DIN)) {
+    $(cfg.addId)?.addEventListener('click', () => {
+      leerListasDinamicasADraft();
+      const arr = getListaDin(Object.keys(ACC_DIN).find((k) => ACC_DIN[k] === cfg));
+      arr.push(cfg.def(arr.length));
+      cfg.render();
+    });
+  }
+
   // Eventos internos del modal
   modal.addEventListener('click', (e) => {
     const el = e.target instanceof Element ? e.target : null;
@@ -106,38 +201,12 @@ export function inicializarModalTour({ onSaved } = {}) {
     }
 
     const delAct = el.closest('[data-mt-del]');
-    if (delAct) {
+    const tipo = delAct?.getAttribute('data-mt-del');
+    if (delAct && ACC_DIN[tipo]) {
       leerListasDinamicasADraft();
-      const tipo = delAct.getAttribute('data-mt-del');
-      const idx = Number(delAct.getAttribute('data-idx'));
-      if (tipo === 'inc') draft.idiomas[langActual].incluye.splice(idx, 1), renderIncluye();
-      else if (tipo === 'gal') draft.galeria.splice(idx, 1), renderGaleria();
-      else if (tipo === 'sobre') draft.idiomas[langActual].detalle.sobreExperiencia.splice(idx, 1), renderSobre();
-      else if (tipo === 'itin') draft.idiomas[langActual].detalle.itinerario.splice(idx, 1), renderItinerario();
-      else if (tipo === 'noinc') draft.idiomas[langActual].detalle.noIncluye.splice(idx, 1), renderNoIncluye();
-      else if (tipo === 'faq') draft.idiomas[langActual].detalle.faqs.splice(idx, 1), renderFaqs();
-      else if (tipo === 'plat') draft.plataformas.splice(idx, 1), renderPlataformas();
+      getListaDin(tipo).splice(Number(delAct.getAttribute('data-idx')), 1);
+      ACC_DIN[tipo].render();
     }
-  });
-
-  $('mtAddIncluye')?.addEventListener('click', () => {
-    leerListasDinamicasADraft();
-    draft.idiomas[langActual].incluye.push('');
-    renderIncluye();
-  });
-
-  $('mtAddPlat')?.addEventListener('click', () => {
-    leerListasDinamicasADraft();
-    const def = resolverPlataformaMeta('getyourguide');
-    draft.plataformas.push({
-      id: def.id,
-      nombre: def.nombre,
-      url: '',
-      precioRef: 0,
-      iconoUrl: def.img,
-      activo: true
-    });
-    renderPlataformas();
   });
 
   modal.addEventListener('change', (e) => {
@@ -152,12 +221,6 @@ export function inicializarModalTour({ onSaved } = {}) {
     if (imgInp) imgInp.value = meta.img;
     leerPlataformasDOM();
     renderPlataformas();
-  });
-
-  $('mtAddGal')?.addEventListener('click', () => {
-    leerListasDinamicasADraft();
-    draft.galeria.push({ src: '/repowii/01_portada_bodyboarding.webp', alt: '' });
-    renderGaleria();
   });
 
   $('mtBtnVerGal')?.addEventListener('click', () => {
@@ -176,31 +239,6 @@ export function inicializarModalTour({ onSaved } = {}) {
     }
   });
 
-  $('mtAddSobre')?.addEventListener('click', () => {
-    leerListasDinamicasADraft();
-    (draft.idiomas[langActual].detalle ||= { sobreExperiencia: [] }).sobreExperiencia.push('');
-    renderSobre();
-  });
-
-  $('mtAddItin')?.addEventListener('click', () => {
-    leerListasDinamicasADraft();
-    const list = draft.idiomas[langActual].detalle.itinerario;
-    list.push({ hora: '3:30 PM', fase: `Paso 0${list.length + 1}`, titulo: '', desc: '' });
-    renderItinerario();
-  });
-
-  $('mtAddNoInc')?.addEventListener('click', () => {
-    leerListasDinamicasADraft();
-    (draft.idiomas[langActual].detalle ||= { noIncluye: [] }).noIncluye.push('');
-    renderNoIncluye();
-  });
-
-  $('mtAddFaq')?.addEventListener('click', () => {
-    leerListasDinamicasADraft();
-    draft.idiomas[langActual].detalle.faqs.push({ q: '', a: '' });
-    renderFaqs();
-  });
-
   $('mt_btn_slug')?.addEventListener('click', () => {
     const gen = slugifyTour(val('mt_titulo') || draft.idiomas?.es?.titulo || val('mt_id'));
     setVal('mt_slug', gen);
@@ -211,9 +249,15 @@ export function inicializarModalTour({ onSaved } = {}) {
   modal.addEventListener('input', (e) => {
     const tgt = e.target;
     if (!(tgt instanceof HTMLInputElement || tgt instanceof HTMLTextAreaElement)) return;
-    if (tgt.id === 'mt_slug') slugManual = true;
-    if (tgt.id === 'mt_titulo' && langActual === 'es' && !slugManual && !draft?.docId) {
-      setVal('mt_slug', slugifyTour(tgt.value));
+    if (tgt.id === 'mt_id') idManual = true;
+    if (tgt.id === 'mt_slug') {
+      slugManual = true;
+      if (esNuevoDraft && !idManual) setVal('mt_id', slugifyTour(tgt.value));
+    }
+    if (tgt.id === 'mt_titulo' && langActual === 'es' && !slugManual && !esTourEnD1(draft)) {
+      const s = slugifyTour(tgt.value);
+      setVal('mt_slug', s);
+      if (esNuevoDraft && !idManual) setVal('mt_id', s);
     }
     if (tgt.id === 'mt_imagen' && $('mt_prev_img')) {
       $('mt_prev_img').src = tgt.value.trim() || '/repowii/01_portada_bodyboarding.webp';
@@ -304,7 +348,7 @@ export function inicializarModalTour({ onSaved } = {}) {
 }
 
 export function abrirModalTour(tour = null, opts = {}) {
-  const esNuevo = !tour;
+  esNuevoDraft = !tour;
   draft = normalizarTour(
     tour || {
       orden: opts.ordenNext || 1,
@@ -313,34 +357,27 @@ export function abrirModalTour(tour = null, opts = {}) {
       precios: { usd: 20, pen: 70 }
     }
   );
+  if (esNuevoDraft) {
+    draft.id = '';
+    draft.slug = '';
+  }
   slugManual = Boolean(tour?.slug);
+  idManual = Boolean(tour?.id);
   langActual = 'es';
 
   if ($('mtHeaderTitle')) {
-    $('mtHeaderTitle').textContent = esNuevo
+    $('mtHeaderTitle').textContent = esNuevoDraft
       ? 'Nuevo Tour'
       : `Editar: ${draft.idiomas?.es?.titulo || draft.slug}`;
   }
   if ($('mtUidBadge')) {
-    $('mtUidBadge').textContent = draft.docId ? `UID: ${draft.docId}` : 'UID: Automático (20 chars)';
+    $('mtUidBadge').textContent = esNuevoDraft
+      ? 'Nuevo Tour (sin guardar)'
+      : esTourEnD1(draft) ? `D1: ${draft.id}` : `Semilla local: ${draft.id}`;
   }
 
-  setVal('mt_id', draft.id);
-  setVal('mt_fecha', normalizarFechaIntl(draft.fecha));
-  setVal('mt_slug', draft.slug);
-  setVal('mt_orden', draft.orden);
-  setVal('mt_imagen', draft.imagen);
+  aplicarCamposDOM(draft, CAMPOS_FIJOS_TOUR);
   if ($('mt_prev_img')) $('mt_prev_img').src = draft.imagen || '/repowii/01_portada_bodyboarding.webp';
-  setVal('mt_usd', draft.precios?.usd ?? 0);
-  setVal('mt_pen', draft.precios?.pen ?? 0);
-  setVal('mt_cat', draft.categoria || 'grupal');
-  setVal('mt_dur', draft.duracion || '');
-  setVal('mt_hora', draft.horaSalida || '');
-  setVal('mt_rating', draft.rating ?? 4.9);
-  setVal('mt_reservas', draft.reservasQ ?? 0);
-  if ($('mt_activo')) $('mt_activo').checked = draft.activo !== false;
-  if ($('mt_pin')) $('mt_pin').checked = Boolean(draft.pin);
-  setVal('mt_horarios', (draft.horarios || []).join('\n'));
   const actEl = $('mtActualizadoTxt')?.querySelector('strong');
   if (actEl) actEl.textContent = formatearActualizado(draft.actualizado);
 
@@ -351,20 +388,9 @@ export function abrirModalTour(tour = null, opts = {}) {
 }
 
 function leerFijoModalADraft() {
-  draft.id = slugifyTour(val('mt_id') || val('mt_slug')) || 'tour';
-  draft.fecha = normalizarFechaIntl(val('mt_fecha'));
-  draft.slug = slugifyTour(val('mt_slug') || val('mt_titulo'));
-  draft.orden = Number(val('mt_orden') || 1) || 1;
-  draft.imagen = val('mt_imagen');
-  draft.precios = { usd: Number(val('mt_usd') || 0) || 0, pen: Number(val('mt_pen') || 0) || 0 };
-  draft.categoria = val('mt_cat') || 'grupal';
-  draft.duracion = val('mt_dur');
-  draft.horaSalida = val('mt_hora');
-  draft.rating = Number(val('mt_rating') || 0) || 0;
-  draft.reservasQ = Number(val('mt_reservas') || 0) || 0;
-  draft.activo = Boolean($('mt_activo')?.checked);
-  draft.pin = Boolean($('mt_pin')?.checked);
-  draft.horarios = val('mt_horarios').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  recogerCamposDOM(draft, CAMPOS_FIJOS_TOUR);
+  draft.id = draft.id || draft.slug || 'tour';
+  draft.slug = draft.slug || slugifyTour(val('mt_titulo'));
   leerGaleriaDOM();
   leerPlataformasDOM();
 }
@@ -439,54 +465,13 @@ function leerIdiomaListasDOM(lang) {
 
 function leerIdiomaModalADraft(lang = langActual) {
   leerIdiomaListasDOM(lang);
-  const cur = draft.idiomas[lang] || {};
-  draft.idiomas[lang] = {
-    tag: val('mt_tag'),
-    badgeIzq: val('mt_badge_izq'),
-    badgeDer: val('mt_badge_der'),
-    titulo: val('mt_titulo'),
-    resumen: val('mt_resumen'),
-    incluye: cur.incluye || [],
-    detalle: {
-      tituloLargo: val('mt_det_titulo'),
-      sobreExperiencia: cur.detalle?.sobreExperiencia || [],
-      chips: {
-        duracion: val('mt_chip_dur'),
-        modalidad: val('mt_chip_mod'),
-        transporte: val('mt_chip_trans'),
-        edad: val('mt_chip_edad')
-      },
-      itinerario: cur.detalle?.itinerario || [],
-      noIncluye: cur.detalle?.noIncluye || [],
-      faqs: cur.detalle?.faqs || [],
-      seo: {
-        titulo: val('mt_seo_tit'),
-        descripcion: val('mt_seo_desc'),
-        keywords: val('mt_seo_kw')
-      }
-    }
-  };
+  const cur = (draft.idiomas[lang] ||= { detalle: {} });
+  cur.detalle ||= {};
+  recogerCamposDOM(cur, CAMPOS_IDIOMA_TOUR);
 }
 
 function llenarIdiomaModalEnDOM(lang = langActual) {
-  const t = draft.idiomas?.[lang] || {};
-  const det = t.detalle || {};
-
-  setVal('mt_tag', t.tag);
-  setVal('mt_badge_izq', t.badgeIzq);
-  setVal('mt_badge_der', t.badgeDer);
-  setVal('mt_titulo', t.titulo);
-  setVal('mt_resumen', t.resumen);
-
-  setVal('mt_det_titulo', det.tituloLargo);
-  setVal('mt_chip_dur', det.chips?.duracion);
-  setVal('mt_chip_mod', det.chips?.modalidad);
-  setVal('mt_chip_trans', det.chips?.transporte);
-  setVal('mt_chip_edad', det.chips?.edad);
-
-  setVal('mt_seo_tit', det.seo?.titulo);
-  setVal('mt_seo_desc', det.seo?.descripcion);
-  setVal('mt_seo_kw', det.seo?.keywords);
+  aplicarCamposDOM(draft.idiomas?.[lang] || {}, CAMPOS_IDIOMA_TOUR);
 
   renderIncluye();
   renderSobre();

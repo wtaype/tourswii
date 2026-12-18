@@ -19,7 +19,13 @@ import authCss from '@feature/auth/auth.css?inline';
 import { configurar } from '@semillas/configurar.js';
 import { buildInicioSeo, buildTourSeo } from '@widev/seometa.js';
 import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
-import { datosTours, getTourLang } from '@feature/personal/modulos/productos/dataProductos.js';
+import {
+  datosTours,
+  datosReviewsResumen,
+  datosReviewsPublicas,
+  getTourLang,
+  obtenerFaqsCatalogo
+} from '@feature/personal/modulos/productos/dataProductos.js';
 import { LISTA_IDIOMAS, buildRuta, getCoreLang, type Idioma } from '@idioma';
 
 export function getStaticPaths() {
@@ -68,10 +74,35 @@ const rutaActual = rutaRaw === '/' ? '/' : `/${rutaRaw.replace(/^\/|\/$/g, '')}/
 const appLang = getAppLang(datosApp, idioma);
 
 let seo: Record<string, any> = {};
+const politicaRetorno = { country: 'PE', days: 1 };
 if (esTour && tour) {
-  seo = buildTourSeo({ tour, getTourLang, idioma, ruta: rutaActual, siteUrl, datosApp, t });
+  seo = buildTourSeo({
+    tour,
+    getTourLang,
+    idioma,
+    ruta: rutaActual,
+    siteUrl,
+    datosApp,
+    t,
+    reviewsResumen: datosReviewsResumen,
+    reviewsPublicas: datosReviewsPublicas,
+    politica: politicaRetorno,
+    touristType: 'Adventure travelers'
+  });
 } else if (esInicio) {
-  seo = buildInicioSeo({ tours: datosTours, getTourLang, idioma, ruta: rutaActual, siteUrl, datosApp, appLang });
+  seo = buildInicioSeo({
+    tours: datosTours,
+    getTourLang,
+    idioma,
+    ruta: rutaActual,
+    siteUrl,
+    datosApp,
+    appLang,
+    reviewsResumen: datosReviewsResumen,
+    faqs: obtenerFaqsCatalogo(idioma, 5),
+    politica: politicaRetorno,
+    touristType: 'Adventure travelers'
+  });
 } else {
   const label = esLogin ? (t.util?.cuenta || 'Login') : (t.nav?.[modulo]?.label || t.acerca?.enlaces?.[modulo] || modulo);
   seo = {

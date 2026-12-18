@@ -39,17 +39,42 @@ const parseFotos = (raw) => {
 
 const normalizarFila = (r) => ({ ...r, fotos: parseFotos(r?.fotos) });
 
-export async function leerResumenReviewsD1(db) {
-  if (!db) return {};
-  const { results = [] } = await db.prepare(
-    `SELECT tourSlug, COUNT(*) AS total, COALESCE(ROUND(AVG(rating), 1), 0) AS promedio
-     FROM ${TABLA_REVIEWS} WHERE estado = 'aprobada' GROUP BY tourSlug`
-  ).all();
+export const stmtResumenReviewsD1 = (db) =>
+  db.prepare(`SELECT tourSlug, COUNT(*) AS total, COALESCE(ROUND(AVG(rating), 1), 0) AS promedio FROM ${TABLA_REVIEWS} WHERE estado = 'aprobada' GROUP BY tourSlug`);
+
+export function mapearResumenReviews(rows = []) {
   const resumen = {};
-  for (const r of results) {
+  for (const r of rows) {
     if (r?.tourSlug) resumen[r.tourSlug] = { total: Number(r.total || 0), promedio: Number(r.promedio || 0) };
   }
   return resumen;
+}
+
+export async function leerResumenReviewsD1(db) {
+  if (!db) return {};
+  const { results = [] } = await stmtResumenReviewsD1(db).all();
+  return mapearResumenReviews(results);
+}
+
+export const stmtTopReviewsPublicasD1 = (db, limite = 3) =>
+  db.prepare(
+    `SELECT id, tourSlug, autorNombre, autorPais, rating, comentario, fotos, respuestaGestor, verificada, creado
+     FROM (
+       SELECT id, tourSlug, autorNombre, autorPais, rating, comentario, fotos, respuestaGestor, verificada, creado,
+              ROW_NUMBER() OVER (PARTITION BY tourSlug ORDER BY verificada DESC, id DESC) AS rn
+       FROM ${TABLA_REVIEWS}
+       WHERE estado = 'aprobada'
+     )
+     WHERE rn <= ?`
+  ).bind(limite);
+
+export function agruparReviewsPublicas(rows = []) {
+  const mapa = {};
+  for (const r of rows) {
+    if (!r?.tourSlug) continue;
+    (mapa[r.tourSlug] ||= []).push(normalizarFila(r));
+  }
+  return mapa;
 }
 
 export async function leerReviewsTourD1(db, slug) {

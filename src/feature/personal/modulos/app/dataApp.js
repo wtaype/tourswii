@@ -28,23 +28,6 @@ export const IDIOMAS_DISPONIBLES = LISTA_IDIOMAS;
 const STORAGE_TS_KEY = `${STORAGE_KEY}_ts`;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
-// Temporal hasta Fase 2 al migrar tours a D1
-export function parseFirestoreDoc(fields = {}) {
-  const out = {};
-  for (const [k, v] of Object.entries(fields)) {
-    if (v.stringValue !== undefined) out[k] = v.stringValue;
-    else if (v.integerValue !== undefined) out[k] = parseInt(v.integerValue, 10);
-    else if (v.doubleValue !== undefined) out[k] = parseFloat(v.doubleValue);
-    else if (v.booleanValue !== undefined) out[k] = v.booleanValue;
-    else if (v.timestampValue !== undefined) out[k] = v.timestampValue;
-    else if (v.mapValue) out[k] = parseFirestoreDoc(v.mapValue.fields || {});
-    else if (v.arrayValue) {
-      out[k] = (v.arrayValue.values || []).map((it) => (it.mapValue ? parseFirestoreDoc(it.mapValue.fields || {}) : Object.values(it)[0]));
-    }
-  }
-  return out;
-}
-
 export function getSeedIdioma(lang = 'es') {
   return normalizarIdiomaTourswii(tourswiiSeed.idiomas?.[lang]);
 }

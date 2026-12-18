@@ -10,30 +10,63 @@ import {
   obtenerToursLocal,
   combinarSemillasEnAdmin,
   obtenerAjustesToursLocal,
-  sincronizarToursFirestore,
+  sincronizarToursD1,
   guardarTourCentral,
   eliminarTourCentral,
   guardarAjustesToursCentral,
   construirUrlWhatsAppTour,
+  esTourEnD1,
   CATEGORIAS_TOUR,
   IDIOMAS_DISPONIBLES
 } from './dataProductos.js';
+import { leerRuta, escribirRuta, toLines, fromLines } from '@semillas/tablas/tablaBase.js';
 import { obtenerSnapshotApp } from '@feature/personal/modulos/app/dataApp.js';
 import { traducirAjustesTours } from '@core/servicios/traductor.js';
 import { inicializarModalTour, abrirModalTour } from './modales/modalTour.js';
 
 const $ = (id) => document.getElementById(id);
-const val = (id) => ($(id)?.value ?? '').trim();
-const setVal = (id, v) => {
-  const el = $(id);
-  if (el) el.value = v ?? '';
-};
-const esc = (s = '') =>
-  String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const AJ_BASE_MAP = [
+  ['prAjWhatsapp', ['whatsappOverride'], 'digits'],
+  ['prAjHorarios', ['horariosDefecto'], 'lines'],
+  ['prAjMostrarVerMas', ['mostrarVerMas'], 'bool'],
+  ['prAjMostrarReserva', ['mostrarReservaRapida'], 'bool']
+];
+
+const AJ_LANG_MAP = [
+  ['prAjBtnReservar', ['btnReservar']],
+  ['prAjBtnVerMas', ['btnVerMas']],
+  ['prAjBtnDetalleWa', ['btnDetalleWa']],
+  ['prAjTplCard', ['waPlantillaCard']],
+  ['prAjTplDetalle', ['waPlantillaDetalle']],
+  ['prAjTasaNota', ['tasaAcrNota']],
+  ['prAjG1', ['garantias', 0]],
+  ['prAjG2', ['garantias', 1]],
+  ['prAjG3', ['garantias', 2]]
+];
+
+function pintarCampos(obj, mapa) {
+  for (const [id, path, tipo] of mapa) {
+    const el = $(id);
+    if (!el) continue;
+    const raw = leerRuta(obj, path);
+    if (tipo === 'bool') el.checked = Boolean(raw);
+    else el.value = tipo === 'lines' ? toLines(raw) : (raw ?? '');
+  }
+}
+
+function leerCampos(obj, mapa) {
+  for (const [id, path, tipo] of mapa) {
+    const el = $(id);
+    if (!el) continue;
+    const v = tipo === 'bool' ? Boolean(el.checked)
+      : tipo === 'lines' ? fromLines(el.value)
+      : tipo === 'digits' ? String(el.value || '').replace(/\D/g, '')
+      : String(el.value || '').trim();
+    escribirRuta(obj, path, v);
+  }
+}
 
 export function inicializarProductos() {
   const panel = $('panel-productos');
@@ -56,14 +89,16 @@ export function inicializarProductos() {
   let prevMode = 'card';
   let ajDirty = false;
 
-  const setBadgeSync = (sucio) => {
+  const setBadgeSync = (sucio, txt = '') => {
     ajDirty = sucio;
     const badge = $('prSyncBadge');
     if (!badge) return;
-    badge.classList.toggle('is-dirty', sucio);
-    badge.classList.toggle('is-ok', !sucio);
+    const faltanD1 = tours.some((t) => !esTourEnD1(t));
+    const dirty = sucio || faltanD1;
+    badge.classList.toggle('is-dirty', dirty);
+    badge.classList.toggle('is-ok', !dirty);
     const txtEl = badge.querySelector('span:last-child');
-    if (txtEl) txtEl.textContent = sucio ? 'Ajustes sin guardar' : 'Sincronizado';
+    if (txtEl) txtEl.textContent = txt || (sucio ? 'Ajustes sin guardar' : faltanD1 ? 'Revisa y guarda en D1' : 'Sincronizado D1');
   };
 
   function renderContadores() {
@@ -102,6 +137,7 @@ export function inicializarProductos() {
         const tit = t.idiomas?.es?.titulo || t.slug || 'Tour sin título';
         const cantLang = IDIOMAS_DISPONIBLES.filter((l) => Boolean(t.idiomas?.[l.code]?.titulo)).length;
         const img = t.imagen || '/repowii/01_portada_bodyboarding.webp';
+        const enD1 = esTourEnD1(t);
         return `
           <article class="pr-card ${t.activo ? '' : 'is-off'}" data-doc-id="${esc(t.docId)}">
             <div class="pr-card-media">
@@ -121,7 +157,7 @@ export function inicializarProductos() {
 
             <div class="pr-card-body">
               <div class="pr-card-meta">
-                <span class="pr-ord-tag">#${Number(t.orden || 1)} · ${esc(t.fecha || '')}</span>
+                <span class="pr-ord-tag">#${Number(t.orden || 1)} · ${esc(enD1 ? 'En D1' : 'Semilla (Sin D1)')}</span>
                 <span class="pr-langs-tag ${cantLang === IDIOMAS_DISPONIBLES.length ? 'is-full' : ''}">${cantLang}/${IDIOMAS_DISPONIBLES.length} idiomas</span>
               </div>
               <h3 class="pr-card-title">${esc(tit)}</h3>
@@ -141,9 +177,9 @@ export function inicializarProductos() {
               <div class="pr-card-btns">
                 <button type="button" class="pr-btn-sm" data-act="edit">
                   <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                  <span>Editar</span>
+                  <span>${enD1 ? 'Editar' : 'Revisar'}</span>
                 </button>
-                <a href="/${esc(t.slug)}" target="_blank" rel="noopener noreferrer" class="pr-btn-sm is-ico" data-witip="Abrir landing /{slug} (Fase 3)">
+                <a href="/${esc(t.slug)}" target="_blank" rel="noopener noreferrer" class="pr-btn-sm is-ico" data-witip="Ver página pública /{slug}">
                   <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                 </a>
                 <button type="button" class="pr-btn-sm is-ico is-del" data-act="del" data-witip="Eliminar tour">
@@ -154,34 +190,16 @@ export function inicializarProductos() {
           </article>`;
       })
       .join('');
+    setBadgeSync(ajDirty);
   }
 
-  // ── Ajustes (tours/ajustes) ──
-  function llenarAjustesBaseEnDOM() {
-    setVal('prAjWhatsapp', ajustes.whatsappOverride);
-    setVal('prAjHorarios', (ajustes.horariosDefecto || []).join('\n'));
-    if ($('prAjMostrarVerMas')) $('prAjMostrarVerMas').checked = Boolean(ajustes.mostrarVerMas);
-    if ($('prAjMostrarReserva')) $('prAjMostrarReserva').checked = Boolean(ajustes.mostrarReservaRapida);
-  }
-
-  function leerAjustesBaseAMemoria() {
-    ajustes.whatsappOverride = val('prAjWhatsapp').replace(/\D/g, '');
-    ajustes.horariosDefecto = val('prAjHorarios').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-    ajustes.mostrarVerMas = Boolean($('prAjMostrarVerMas')?.checked);
-    ajustes.mostrarReservaRapida = Boolean($('prAjMostrarReserva')?.checked);
-  }
+  // ── Ajustes (D1 negocio/tourswii) ──
+  const llenarAjustesBaseEnDOM = () => pintarCampos(ajustes, AJ_BASE_MAP);
+  const leerAjustesBaseAMemoria = () => leerCampos(ajustes, AJ_BASE_MAP);
 
   function llenarAjustesIdiomaEnDOM(lang = ajLangActivo) {
     const l = ajustes.idiomas?.[lang] || ajustes.idiomas?.es || {};
-    setVal('prAjBtnReservar', l.btnReservar);
-    setVal('prAjBtnVerMas', l.btnVerMas);
-    setVal('prAjBtnDetalleWa', l.btnDetalleWa);
-    setVal('prAjTplCard', l.waPlantillaCard);
-    setVal('prAjTplDetalle', l.waPlantillaDetalle);
-    setVal('prAjTasaNota', l.tasaAcrNota);
-    setVal('prAjG1', l.garantias?.[0] || '');
-    setVal('prAjG2', l.garantias?.[1] || '');
-    setVal('prAjG3', l.garantias?.[2] || '');
+    pintarCampos(l, AJ_LANG_MAP);
 
     if ($('prAjLangBadge')) $('prAjLangBadge').textContent = lang.toUpperCase();
     panel.querySelectorAll('[data-aj-lang]').forEach((btn) => {
@@ -196,15 +214,9 @@ export function inicializarProductos() {
   }
 
   function leerAjustesIdiomaAMemoria(lang = ajLangActivo) {
-    ajustes.idiomas[lang] = {
-      btnReservar: val('prAjBtnReservar'),
-      btnVerMas: val('prAjBtnVerMas'),
-      btnDetalleWa: val('prAjBtnDetalleWa'),
-      waPlantillaCard: val('prAjTplCard'),
-      waPlantillaDetalle: val('prAjTplDetalle'),
-      tasaAcrNota: val('prAjTasaNota'),
-      garantias: [val('prAjG1'), val('prAjG2'), val('prAjG3')].filter(Boolean)
-    };
+    const tgt = (ajustes.idiomas[lang] ||= {});
+    leerCampos(tgt, AJ_LANG_MAP);
+    tgt.garantias = (tgt.garantias || []).map((x) => String(x || '').trim()).filter(Boolean);
   }
 
   function renderPreviewWa() {
@@ -371,14 +383,14 @@ export function inicializarProductos() {
     const btn = $('prBtnSync');
     wiSpin(btn, true, 'Sincronizando...');
     try {
-      const res = await sincronizarToursFirestore(true);
+      const res = await sincronizarToursD1(true);
       tours = combinarSemillasEnAdmin(res.tours);
       ajustes = res.ajustes;
       renderGrid();
       llenarAjustesBaseEnDOM();
       llenarAjustesIdiomaEnDOM(ajLangActivo);
       setBadgeSync(false);
-      Notificacion('Catálogo actualizado desde Firebase.', 'success');
+      Notificacion(res.hayRemotos ? 'Catálogo actualizado desde D1.' : 'D1 sin tours aún: revisa y pulsa Guardar en cada tour.', res.hayRemotos ? 'success' : 'info');
     } finally {
       wiSpin(btn, false);
     }
@@ -447,7 +459,7 @@ export function inicializarProductos() {
   llenarAjustesIdiomaEnDOM('es');
   setBadgeSync(false);
 
-  sincronizarToursFirestore(false)
+  sincronizarToursD1(false)
     .then((res) => {
       if (ajDirty) return;
       tours = combinarSemillasEnAdmin(res.tours);

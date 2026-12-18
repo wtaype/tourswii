@@ -6,8 +6,11 @@ import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
 import {
   datosTours,
   datosAjustesTours,
+  datosReviewsResumen,
   ordenarTours,
   getTourLang,
+  obtenerFaqsCatalogo,
+  obtenerMaxOtaRef,
   construirUrlWhatsAppTour,
   resolverPlataformaMeta
 } from '@feature/personal/modulos/productos/dataProductos.js';
@@ -88,15 +91,19 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
         const imgSrc = tour.imagen || '/repowii/01_portada_bodyboarding.webp';
         const platsActivas = (Array.isArray(tour.plataformas) ? tour.plataformas : [])
           .filter((p: any) => p && p.activo !== false && p.url);
+        const revInfo = datosReviewsResumen?.[tour.slug] || null;
+        const revTotal = Number(revInfo?.total || 0);
+        const revProm = revTotal > 0 ? Number(revInfo?.promedio || 5).toFixed(1) : '';
+        const otaRef = obtenerMaxOtaRef(tour);
 
         return (
           <article class="sb-tour-card" data-doc-id={tour.docId} data-slug={tour.slug}>
             <a href={urlDetalle} class="sb-tc-media" aria-label={tl.titulo || tour.slug}>
               <img src="/img.svg" data-src={imgSrc} alt={tl.titulo || tour.slug} width="480" height="300" loading="lazy" decoding="async" />
               {tl.tag && <span class="sb-tc-tag">{tl.tag}</span>}
-              <span class="sb-tc-rating" data-rev-top hidden>
+              <span class="sb-tc-rating" data-rev-top hidden={!(revTotal > 0)}>
                 <i class="fa-solid fa-star" aria-hidden="true"></i>
-                <b></b>
+                <b>{revProm}</b>
               </span>
               {chipIzq && (
                 <span class="sb-tc-chip is-left">
@@ -120,10 +127,10 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
                     <span>{tour.duracion}</span>
                   </span>
                 )}
-                <a href={`${urlDetalle}#tpReviews`} class="sb-tc-meta-rev" data-rev-meta data-lbl={t.ratingLabel} hidden>
+                <a href={`${urlDetalle}#tpReviews`} class="sb-tc-meta-rev" data-rev-meta data-lbl={t.ratingLabel} hidden={!(revTotal > 0)}>
                   <i class="fa-solid fa-star" aria-hidden="true"></i>
-                  <b></b>
-                  <span></span>
+                  <b>{revProm}</b>
+                  <span>{revTotal > 0 ? `(${revTotal} ${t.ratingLabel})` : ''}</span>
                 </a>
               </div>
 
@@ -154,14 +161,36 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
 
               <footer class="sb-tc-foot">
                 <div class="sb-tc-price-box">
-                  <small>{t.tarifaLabel}</small>
-                  <strong
-                    class="sb-tc-price"
-                    data-price-pen={tour.precios?.pen || 0}
-                    data-price-usd={tour.precios?.usd || 0}
-                  >
-                    {precioTxt}
-                  </strong>
+                  <div class="sb-tc-price-top">
+                    <small>{t.tarifaLabel}</small>
+                    {otaRef && (
+                      <span class="sb-tc-save">-{otaRef.ahorroPct}% {t.directSave}</span>
+                    )}
+                  </div>
+                  <div class="sb-tc-price-vals">
+                    <strong
+                      class="sb-tc-price"
+                      data-price-pen={tour.precios?.pen || 0}
+                      data-price-usd={tour.precios?.usd || 0}
+                    >
+                      {precioTxt}
+                    </strong>
+                    {otaRef && (
+                      <s
+                        class="sb-tc-ref"
+                        data-price-pen={otaRef.refPen}
+                        data-price-usd={otaRef.refUsd}
+                      >
+                        {formatearTarifa(otaRef.refPen, otaRef.refUsd, monedaDef, 1)}
+                      </s>
+                    )}
+                  </div>
+                  {t.cancelGratis && (
+                    <span class="sb-tc-cancel">
+                      <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                      <span>{t.cancelGratis}</span>
+                    </span>
+                  )}
                 </div>
 
                 <div class="sb-tc-actions">
@@ -221,5 +250,30 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
         );
       })}
     </div>
+
+    {(() => {
+      const faqsCatalogo = obtenerFaqsCatalogo(idioma, 5);
+      if (!faqsCatalogo.length) return null;
+      return (
+        <div class="sb-tours-faq" aria-labelledby="twHomeFaqTitle">
+          <header class="sb-faq-head">
+            <span class="sec-badge">{t.faqBadge}</span>
+            <h3 id="twHomeFaqTitle">{t.faqTitle}</h3>
+            <p>{t.faqSub}</p>
+          </header>
+          <div class="sb-faq-list">
+            {faqsCatalogo.map((f: any, idx: number) => (
+              <details class="sb-faq-item" open={idx === 0}>
+                <summary>
+                  <span>{f.q}</span>
+                  <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      );
+    })()}
   </div>
 </section>

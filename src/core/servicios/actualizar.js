@@ -7,7 +7,13 @@ import { Notificacion } from '@widev/mensajes.js';
 import { emitirVivo } from '@widev/vivo.js';
 import { loadAuth, loadDb } from '@feature/auth/firebaseLoader.js';
 
-const RECURSOS_D1 = new Map([['app', 'app'], ['tourswii', 'app']]);
+const RECURSOS_D1 = new Map([
+  ['app', 'app'],
+  ['tourswii', 'app'],
+  ['tours', 'tours'],
+  ['productos', 'tours'],
+  ['ajustesTours', 'ajustes-tours']
+]);
 
 const COOLDOWN_SEG = 30;
 const AUTO_DEPLOY_MS = 5 * 60 * 1000;
@@ -312,6 +318,18 @@ async function ejecutarSync({ storageKey, evento, paraCache, redeploy, motivo, m
   }
 }
 
+async function reqD1Gestor(endpoint, method = 'POST', body = undefined) {
+  const { obtenerHeadersGestor } = await loadAuth();
+  const headers = await obtenerHeadersGestor(true);
+  if (!headers) throw new Error('Sesión de gestor no disponible.');
+  const opts = { method, headers };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+  const res = await fetch(endpoint, opts);
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || !out?.ok) throw new Error(out?.error || `Error D1 (${res.status})`);
+  return out;
+}
+
 export async function actualizarCentral({
   modulo = 'app',
   coleccion = 'tourswii',
@@ -346,14 +364,9 @@ export async function actualizarCentral({
     storageKey, evento, paraCache, redeploy, motivo: modulo, mensajeExito,
     persistir: async () => {
       if (recursoD1) {
-        const { obtenerHeadersGestor } = await loadAuth();
-        const headers = await obtenerHeadersGestor(true);
-        if (!headers) throw new Error('Sesión de gestor no disponible.');
-        const res = await fetch(`/api/gestor/${recursoD1}`, { method: 'POST', headers, body: JSON.stringify({ datos: limpios }) });
-        const out = await res.json().catch(() => ({}));
-        if (!res.ok || !out?.ok) throw new Error(out?.error || `Error D1 (${res.status})`);
-        const datoFinal = out.datos || limpios;
-        return { emitir: listaStorage === undefined ? datoFinal : undefined, extra: { datos: datoFinal } };
+        const out = await reqD1Gestor(`/api/gestor/${recursoD1}`, 'POST', { datos: limpios });
+        const datoFinal = out.tour || out.datos || limpios;
+        return { emitir: listaStorage === undefined ? datoFinal : undefined, extra: { datos: datoFinal, out } };
       }
 
       const u = getls('wismile');
@@ -379,9 +392,14 @@ export async function eliminarCentral({
   mensajeExito = 'Elemento eliminado correctamente.'
 } = {}) {
   if (!docId) return { ok: false, error: new Error('docId requerido para eliminar') };
+  const recursoD1 = RECURSOS_D1.get(coleccion) || RECURSOS_D1.get(modulo);
   return ejecutarSync({
     storageKey, evento, paraCache: listaStorage, redeploy, motivo: modulo, mensajeExito,
     persistir: async () => {
+      if (recursoD1) {
+        await reqD1Gestor(`/api/gestor/${recursoD1}?id=${encodeURIComponent(docId)}`, 'DELETE');
+        return {};
+      }
       const { db, doc, deleteDoc } = await loadDb();
       await deleteDoc(doc(db, coleccion, docId));
       return {};

@@ -1,6 +1,6 @@
 ---
 // src/feature/personal/modulos/productos/Productos.astro
-// 🏜️ Módulo /personal/productos — Catálogo Compacto de Tours & Ajustes WhatsApp (tours/ajustes)
+// 🏜️ Módulo /personal/productos — Catálogo Compacto de Tours & Ajustes WA (D1 negocio/tourswii + tours/toursIdiomas)
 import { obtenerToursLocal, obtenerAjustesToursLocal, IDIOMAS_DISPONIBLES } from './dataProductos.js';
 import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
 import ModalTour from './modales/ModalTour.astro';
@@ -42,7 +42,7 @@ const telNegocio = datosApp.contacto?.whatsapp || '';
         </button>
       </div>
 
-      <button type="button" class="ps-btn pr-btn-sync" id="prBtnSync" data-witip="Recargar desde Firebase">
+      <button type="button" class="ps-btn pr-btn-sync" id="prBtnSync" data-witip="Recargar desde D1">
         <i class="fa-solid fa-rotate" aria-hidden="true"></i>
         <span>Sincronizar</span>
       </button>
@@ -99,7 +99,7 @@ const telNegocio = datosApp.contacto?.whatsapp || '';
     </div>
   </div>
 
-  <!-- ══ VISTA 2: AJUSTES GLOBALES Y WHATSAPP (tours/ajustes) ══ -->
+  <!-- ══ VISTA 2: AJUSTES GLOBALES Y WHATSAPP (D1 negocio + tourswii) ══ -->
   <div class="pr-view" id="prViewAjustes">
     <div class="pr-grid-2">
       <!-- Izquierda: WhatsApp y Opciones Generales -->
