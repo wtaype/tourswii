@@ -3,7 +3,7 @@ export const id = 'tourswii';
 export const app = 'Sandboard Evolution Huacachina';
 export const slogan = 'Tours with you';
 export const by = '@wilder.taype';
-export const version = '1.1.0';
+export const version = '1.2.0';
 export const versionName = 'v1';
 export const linkweb = 'https://tourswii.kevin-flores-199510.workers.dev/';
 
