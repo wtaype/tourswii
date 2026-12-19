@@ -9,7 +9,7 @@ import {
   eliminarBlog,
   guardarBlog,
   obtenerBlogsLocal,
-  sincronizarBlogsFirestore
+  sincronizarBlogsD1
 } from './dataBlogs.js';
 
 const $ = (id) => document.getElementById(id);
@@ -80,10 +80,9 @@ export function createTablaController({ onEditPost }) {
       const url = `/${b.lang === 'es' ? '' : `${b.lang}/`}${b.slug}/`;
       const langMeta = IDIOMAS_BLOG.find((l) => l.code === b.lang);
       const langTxt = langMeta ? `${langMeta.nombre} (${langMeta.label})` : b.lang.toUpperCase();
-      const dObj = new Date(Number(b.actualizado || b.creado || Date.now()));
-      const horaTxt = Number.isNaN(dObj.getTime())
-        ? ''
-        : dObj.toTimeString().slice(0, 8);
+      const rawTs = b.actualizado || b.creado;
+      const dObj = rawTs ? new Date(/^\d+$/.test(String(rawTs)) ? Number(rawTs) : String(rawTs)) : null;
+      const horaTxt = dObj && !Number.isNaN(dObj.getTime()) ? dObj.toTimeString().slice(0, 8) : '';
       const hermanos = lista.filter((h) => h.langId === b.langId && h.id !== b.id);
       const clHtml = hermanos.length
         ? hermanos.map((h) => {
@@ -100,6 +99,7 @@ export function createTablaController({ onEditPost }) {
               <strong>${esc(b.titulo)}</strong>
               <div class="bl-row-sub">
                 <span class="bl-id-tag">#${b.postId}</span>
+                ${b.tourId ? `<span class="bl-id-tag">Tour #${b.tourId}</span>` : ''}
                 <code>${esc(url)}</code>
               </div>
             </div>
@@ -118,10 +118,10 @@ export function createTablaController({ onEditPost }) {
           </div>
         </td>
         <td>
-          <span class="bl-metric-td" data-views-slug="${esc(b.slug)}"><i class="fa-solid fa-eye" aria-hidden="true"></i> <b>0</b></span>
+          <span class="bl-metric-td" data-views-slug="${esc(b.slug)}"><i class="fa-solid fa-eye" aria-hidden="true"></i> <b>${Number(b.vistas || 0)}</b></span>
         </td>
         <td>
-          <span class="bl-metric-td is-like" data-likes-slug="${esc(b.slug)}"><i class="fa-solid fa-heart" aria-hidden="true"></i> <b>0</b></span>
+          <span class="bl-metric-td is-like" data-likes-slug="${esc(b.slug)}"><i class="fa-solid fa-heart" aria-hidden="true"></i> <b>${Number(b.likes || 0)}</b></span>
         </td>
         <td>
           <span class="bl-st-pill ${b.estado === 'publicado' ? 'is-pub' : 'is-draft'}">${esc(b.estado)}</span>
@@ -185,11 +185,11 @@ export function createTablaController({ onEditPost }) {
     const btn = $('blBtnSync');
     wiSpin(btn, true, 'Sincronizando...');
     try {
-      await sincronizarBlogsFirestore(true);
+      await sincronizarBlogsD1(true);
       renderTabla();
-      Notificacion('Blogs sincronizados desde Firebase.', 'success');
+      Notificacion('Blogs sincronizados desde D1.', 'success');
     } catch {
-      Notificacion('Error sincronizando con Firebase.', 'error');
+      Notificacion('Error sincronizando con D1.', 'error');
     } finally {
       wiSpin(btn, false);
     }

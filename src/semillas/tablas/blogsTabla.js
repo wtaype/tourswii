@@ -22,12 +22,14 @@ export const BLOG_MAP = [
   ['estado', ['estado']],
   ['lang', ['lang']],
   ['langId', ['langId']],
+  ['tourId', ['tourId'], 'int'],
   ['titulo', ['titulo']],
   ['slug', ['slug']],
   ['descripcion', ['descripcion']],
   ['keywords', ['keywords'], 'json'],
   ['md', ['md']],
   ['imagen', ['imagen']],
+  ['imagenAlt', ['imagenAlt']],
   ['categoria', ['categoria']],
   ['tags', ['tags'], 'json'],
   ['autor', ['autor']],
@@ -58,7 +60,9 @@ export const DEF_BLOGS = {
       estado: "TEXT NOT NULL DEFAULT 'borrador'",
       lang: "TEXT NOT NULL DEFAULT 'es'",
       langId: "TEXT NOT NULL DEFAULT ''",
-      slug: 'TEXT NOT NULL'
+      tourId: 'INTEGER',
+      slug: 'TEXT NOT NULL',
+      imagenAlt: "TEXT NOT NULL DEFAULT ''"
     }),
     userId: "TEXT NOT NULL DEFAULT ''",
     creado: 'TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP',
@@ -66,7 +70,8 @@ export const DEF_BLOGS = {
   },
   indices: [
     `CREATE UNIQUE INDEX IF NOT EXISTS idx_blogs_lang_slug ON ${TABLA_BLOGS}(lang, slug)`,
-    `CREATE INDEX IF NOT EXISTS idx_blogs_orden ON ${TABLA_BLOGS}(estado, pin DESC, id DESC)`
+    `CREATE INDEX IF NOT EXISTS idx_blogs_orden ON ${TABLA_BLOGS}(estado, pin DESC, id DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_blogs_tour ON ${TABLA_BLOGS}(tourId) WHERE tourId IS NOT NULL`
   ]
 };
 
@@ -116,18 +121,28 @@ export function normalizarAjustesBlogDto(raw = {}) {
   };
 }
 
+const normalizarFechaIso = (raw = '') => {
+  const s = String(raw || '').trim().replace(/\//g, '-').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : new Date().toISOString().slice(0, 10);
+};
+
+const normalizarTourId = (raw) => {
+  const n = Math.trunc(Number(raw || 0));
+  return Number.isInteger(n) && n >= 10001 && n <= 19999 ? n : null;
+};
+
 export function normalizarBlogDto(raw = {}, fallbackId = BASE_BLOG_ID) {
   const rawNum = Math.trunc(Number(raw.id ?? raw.postId ?? raw.docId ?? 0));
   const id = Number.isInteger(rawNum) && rawNum >= BASE_BLOG_ID ? rawNum : fallbackId;
   const titulo = String(raw.titulo || '').trim();
   const slug = slugLimpio(raw.slug || titulo || `post-${id}`) || `post-${id}`;
-  const fechaDef = new Date().toISOString().slice(0, 10).replace(/-/g, '/');
   return {
     id,
     docId: id,
     postId: id,
     lang: String(raw.lang || 'es').trim().toLowerCase().slice(0, 5),
-    langId: String(raw.langId || raw.clusterId || `cl${id}`).trim(),
+    langId: String(raw.langId || `cl${id}`).trim(),
+    tourId: normalizarTourId(raw.tourId),
     likes: Math.max(0, Math.trunc(Number(raw.likes || 0))),
     vistas: Math.max(0, Math.trunc(Number(raw.vistas || 0))),
     titulo,
@@ -136,10 +151,11 @@ export function normalizarBlogDto(raw = {}, fallbackId = BASE_BLOG_ID) {
     keywords: toArr(raw.keywords),
     md: String(raw.md || raw.contenidoMD || '').trim(),
     imagen: String(raw.imagen || '/repowii/02_sandboard_en_accion.webp').trim(),
+    imagenAlt: String(raw.imagenAlt || '').trim(),
     categoria: String(raw.categoria || 'Técnica Pro').trim(),
     tags: toArr(raw.tags),
     autor: String(raw.autor || AJUSTES_BLOG_DEF.autorDefecto).trim(),
-    fecha: String(raw.fecha || fechaDef).replace(/-/g, '/').slice(0, 10),
+    fecha: normalizarFechaIso(raw.fecha),
     estado: raw.estado === 'publicado' ? 'publicado' : 'borrador',
     pin: Boolean(raw.pin),
     actualizado: String(raw.actualizado || '')
@@ -196,7 +212,9 @@ export async function guardarBlogsLoteD1(db, lista = [], { userId = '' } = {}) {
     if (dup) return { ok: false, status: 409, error: `El slug "${dto.slug}" (${dto.lang.toUpperCase()}) ya pertenece al post #${dup.id}.` };
     dto.actualizado = ts;
     guardados.push(dto);
-    filas.push(objetoAFila(dto, BLOG_MAP, { id: dto.id, userId: String(userId || ''), creado: ts, actualizado: ts }));
+    const fila = objetoAFila(dto, BLOG_MAP, { id: dto.id, userId: String(userId || ''), creado: ts, actualizado: ts });
+    fila.tourId = dto.tourId;
+    filas.push(fila);
   }
 
   await db.batch(upsertStmts(db, TABLA_BLOGS, BLOGS_COLS, filas, 'id', ['vistas', 'likes', 'creado']));

@@ -2,6 +2,11 @@
 // src/feature/personal/modulos/blogs/Blogs.astro
 // 📰 Módulo /personal/blogs — Subfase 5.1 (Redactor Markdown + Publicaciones + Ajustes CTA)
 import { CATEGORIAS_BLOG, IDIOMAS_BLOG } from './dataBlogs.js';
+import { datosTours, getTourLang } from '@feature/personal/modulos/productos/dataProductos.js';
+const toursOpts = (datosTours || []).filter((t: any) => Number(t?.id) >= 10001).map((t: any) => ({
+  id: Number(t.id),
+  titulo: getTourLang(t, 'es', true)?.titulo || t.slug || `Tour #${t.id}`
+}));
 ---
 
 <section class="bl-mod" id="blModuloRoot">
@@ -136,7 +141,7 @@ import { CATEGORIAS_BLOG, IDIOMAS_BLOG } from './dataBlogs.js';
             <label class="bl-field">
               <span>Post ID (Secuencia)</span>
               <div class="bl-inp-stat">
-                <input type="text" id="blPostId" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="bl-inp bl-mono bl-inp-id" value="10001" autocomplete="off" />
+                <input type="text" id="blPostId" inputmode="numeric" pattern="[0-9]*" maxlength="8" class="bl-inp bl-mono bl-inp-id" value="20001" autocomplete="off" />
                 <span class="bl-id-badge" id="blPostIdStat" data-witip="Post ID disponible">
                   <i class="fa-solid fa-circle-check" id="blPostIdIco" aria-hidden="true"></i>
                 </span>
@@ -216,6 +221,14 @@ import { CATEGORIAS_BLOG, IDIOMAS_BLOG } from './dataBlogs.js';
               <input type="text" id="blTags" class="bl-inp" placeholder="sandboard, huacachina, sunset..." />
             </label>
 
+            <label class="bl-field">
+              <span>Tour relacionado (CTA en vivo)</span>
+              <select id="blTourId" class="bl-sel">
+                <option value="">Ninguno (CTA general)</option>
+                {toursOpts.map((t) => <option value={String(t.id)}>#{t.id} · {t.titulo}</option>)}
+              </select>
+            </label>
+
             <div class="bl-field">
               <div class="bl-lbl-row">
                 <span>Portada WebP</span>
@@ -229,6 +242,7 @@ import { CATEGORIAS_BLOG, IDIOMAS_BLOG } from './dataBlogs.js';
                 <span class="bl-cover-badge"><i class="fa-solid fa-expand" aria-hidden="true"></i> WebP</span>
               </div>
               <input type="text" id="blImagen" class="bl-inp bl-mono" placeholder="/repowii/02_sandboard_en_accion.webp" />
+              <input type="text" id="blImagenAlt" class="bl-inp" maxlength="160" placeholder="Texto Alt SEO (Google Imágenes)..." aria-label="Texto alternativo de portada" />
             </div>
 
             <div class="bl-split-2">

@@ -44,10 +44,7 @@ export const AJUSTES_BLOG_SEED = {
   ctaUrl: `https://wa.me/${datosApp?.contacto?.whatsapp || configurar.rutas.contacto}`
 };
 
-export const fechaHoyBlog = () => {
-  const d = new Date();
-  return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
-};
+export const fechaHoyBlog = () => new Date().toISOString().slice(0, 10);
 
 export function normalizarBlog(raw = {}) {
   const baseId = Number(raw.id ?? raw.postId ?? raw.docId ?? 0);
@@ -132,9 +129,6 @@ export async function sincronizarBlogsD1(forzar = false) {
   savels(TS_AJUSTES, Date.now(), null);
   return { blogs, ajustes, origen: data.enD1 ? 'd1' : 'semilla' };
 }
-
-// Alias de compatibilidad para módulos existentes
-export const sincronizarBlogsFirestore = sincronizarBlogsD1;
 
 export async function guardarBlog(datos, { redeploy = true } = {}) {
   const numId = Math.trunc(Number(datos.postId || datos.id || 0));

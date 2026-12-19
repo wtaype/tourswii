@@ -1,9 +1,10 @@
 {
   "blogSandboard10001es": {
     "id": "blogSandboard10001es",
-    "postId": 10001,
+    "postId": 20001,
     "lang": "es",
-    "langId": "clSandboard10001Huac",
+    "langId": "cl20001",
+    "tourId": 10001,
     "titulo": "7 Mejores Cosas que Hacer en las Dunas de Ica y Huacachina",
     "slug": "7-mejores-cosas-hacer-dunas-de-ica-huacachina",
     "descripcion": "Guía completa con 7 experiencias en las dunas de Ica y Huacachina: tablas comparativas frente a tours genéricos, horarios Sunset 3:00 PM, seguridad, costos reales y consejos pro.",
@@ -16,6 +17,7 @@
       "mejor tour huacachina"
     ],
     "imagen": "/repowii/01_portada_sandboard.webp",
+    "imagenAlt": "Sandboard profesional con botas rígidas al atardecer en las dunas de Huacachina, Ica",
     "categoria": "Guías de Ica",
     "tags": [
       "dunas de ica",
@@ -26,7 +28,7 @@
       "fogata"
     ],
     "autor": "Wilder Taype",
-    "fecha": "2026/12/01",
+    "fecha": "2026-12-01",
     "estado": "borrador",
     "pin": true,
     "creado": 1796170000000,

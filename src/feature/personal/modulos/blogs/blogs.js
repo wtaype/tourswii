@@ -9,7 +9,7 @@ import {
   guardarAjustesBlog,
   obtenerAjustesBlogLocal,
   obtenerBlogsLocal,
-  sincronizarBlogsFirestore
+  sincronizarBlogsD1
 } from './dataBlogs.js';
 import { createEditorController } from './blogsEditor.js';
 import { createTablaController } from './blogsTabla.js';
@@ -129,7 +129,7 @@ export function inicializarBlogs() {
     editorCtrl.refreshClusterUI();
   });
 
-  // Lectura inicial desde URL (?Tab=publicaciones|ajustes o ?postId=10001) + galería HD + sync silencioso
+  // Lectura inicial desde URL (?Tab=publicaciones|ajustes o ?postId=20001) + galería HD + sync silencioso
   const qs = new URLSearchParams(location.search);
   const qPost = Number(qs.get('postId') || 0);
   const qTab = String(qs.get('Tab') || qs.get('tab') || '').toLowerCase();
@@ -141,15 +141,15 @@ export function inicializarBlogs() {
   pintarAjustesUI();
   wiGaleria('#blPreview img.wi_img_clickable, #blImgPrev', { altFallback: 'Imagen del artículo' });
 
-  sincronizarBlogsFirestore(false)
+  sincronizarBlogsD1(false)
     .then((res) => {
-      if (res?.origen === 'firestore') {
+      if (res?.origen === 'd1') {
         ajustesState = res.ajustes;
         tablaCtrl.renderTabla();
         pintarAjustesUI();
         if (qPost > 0 && !hitInit) {
-          const hitFs = res.blogs.find((b) => Number(b.postId) === qPost);
-          if (hitFs) editorCtrl.cargarPost(hitFs, { pushUrl: false });
+          const hitD1 = res.blogs.find((b) => Number(b.postId) === qPost);
+          if (hitD1) editorCtrl.cargarPost(hitD1, { pushUrl: false });
         }
       }
     })

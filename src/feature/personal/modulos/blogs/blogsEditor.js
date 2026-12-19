@@ -2,7 +2,6 @@
 // ✍️ Controlador del Redactor Markdown, Slug Anti-Colisión, R2 WebP e IA Gemini
 import { Notificacion } from '@widev/mensajes.js';
 import { wiSpin } from '@widev/spin.js';
-import { wiUid } from '@widev/datauid.js';
 import { countWords, mdToHtml, slugifyBlog } from '@feature/blog/lib/procesarmd.js';
 import {
   IDIOMAS_BLOG,
@@ -142,7 +141,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     $('blBtnToggleLink')?.classList.remove('is-on');
 
     const { curLang, porLang, faltantes } = obtenerMapaCluster();
-    const curPostId = getVal('blPostId') || '10001';
+    const curPostId = getVal('blPostId') || '20001';
     for (const c of [...seleccionCluster]) {
       if (c === curLang || porLang.has(c)) seleccionCluster.delete(c);
     }
@@ -232,17 +231,20 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
   const cargarPost = (post = null, { pushUrl = true } = {}) => {
     const aj = obtenerAjustesBlogLocal();
     const lista = obtenerBlogsLocal();
+    const nuevoId = siguientePostId(lista);
     const base = post || {
       id: '',
-      postId: siguientePostId(lista),
+      postId: nuevoId,
       lang: 'es',
-      langId: wiUid(20),
+      langId: `cl${nuevoId}`,
+      tourId: null,
       titulo: '',
       slug: '',
       descripcion: '',
       keywords: [],
       md: '',
       imagen: '/repowii/02_sandboard_en_accion.webp',
+      imagenAlt: '',
       categoria: aj.categoriaDefecto,
       tags: [],
       autor: aj.autorDefecto,
@@ -255,7 +257,8 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     slugManual = Boolean(post?.slug);
     seleccionCluster.clear();
     setVal('blDocId', base.id || '');
-    setVal('blLangId', base.langId || wiUid(20));
+    setVal('blLangId', base.langId || `cl${base.postId}`);
+    setVal('blTourId', base.tourId ? String(base.tourId) : '');
     setVal('blPinVal', base.pin ? '1' : '0');
     setVal('blTitulo', base.titulo);
     setVal('blSlug', base.slug);
@@ -267,6 +270,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     setVal('blCategoria', base.categoria);
     setVal('blTags', Array.isArray(base.tags) ? base.tags.join(', ') : '');
     setVal('blImagen', base.imagen);
+    setVal('blImagenAlt', base.imagenAlt || '');
     setVal('blAutor', base.autor || aj.autorDefecto);
     setVal('blFecha', String(base.fecha || fechaHoyBlog()).replace(/\//g, '-'));
     if ($('blImgPrev')) $('blImgPrev').setAttribute('src', base.imagen || '/repowii/02_sandboard_en_accion.webp');
@@ -352,13 +356,15 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
         id: String(rId.num),
         postId: rId.num,
         lang: getVal('blLang') || 'es',
-        langId: getVal('blLangId') || wiUid(20),
+        langId: getVal('blLangId') || `cl${rId.num}`,
+        tourId: getVal('blTourId') ? Number(getVal('blTourId')) : null,
         titulo,
         slug: rSlug.slug,
         descripcion: getVal('blDesc').trim(),
         keywords: getVal('blKeywords'),
         md,
         imagen: getVal('blImagen').trim() || '/repowii/02_sandboard_en_accion.webp',
+        imagenAlt: getVal('blImagenAlt').trim(),
         categoria: getVal('blCategoria'),
         tags: getVal('blTags'),
         autor: getVal('blAutor').trim(),
@@ -436,14 +442,18 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
         tags: getVal('blTags').split(',').map((s) => s.trim()).filter(Boolean),
         md
       };
-      const clusterId = getVal('blLangId') || wiUid(20);
-      setVal('blLangId', clusterId);
+      const grupoLangId = getVal('blLangId') || `cl${getVal('blPostId') || '20001'}`;
+      setVal('blLangId', grupoLangId);
 
-      // Asegura base guardada primero para que el cluster quede vinculado al instante en Firestore
+      // Asegura base guardada primero para que el grupo de idiomas quede vinculado en D1
       if (!getVal('blDocId')) {
         await guardarActual();
         if (!getVal('blDocId')) return;
       }
+
+      const tourIdActual = getVal('blTourId') ? Number(getVal('blTourId')) : null;
+      const pinActual = getVal('blPinVal') === '1';
+      const altActual = getVal('blImagenAlt').trim();
 
       // Si es 1 solo idioma: traduce, guarda vinculado como borrador y abre directo en Redactor
       if (objetivos.length === 1) {
@@ -455,25 +465,27 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
           const { traducirBlogIA } = await import('@core/servicios/traductor.js');
           const trad = await traducirBlogIA(origenBlog, { origenLang, destinoLang, timeoutMs: 55000 });
           const lista = obtenerBlogsLocal();
-          const baseIdActual = getVal('blLangId') || clusterId;
+          const baseIdActual = getVal('blLangId') || grupoLangId;
           const assignedId = siguientePostId(lista);
           const nuevoPost = {
             id: String(assignedId),
             postId: assignedId,
             lang: destinoLang,
             langId: baseIdActual,
+            tourId: tourIdActual,
             titulo: trad.titulo || titulo,
             slug: resolverSlugUnico(trad.slug || `${getVal('blSlug')}-${destinoLang}`, destinoLang, lista, new Set()),
             descripcion: trad.descripcion || '',
             keywords: trad.keywords || [],
             md: trad.md || md,
             imagen: getVal('blImagen') || '/repowii/02_sandboard_en_accion.webp',
+            imagenAlt: trad.titulo || altActual,
             categoria: trad.categoria || getVal('blCategoria'),
             tags: trad.tags || [],
             autor: getVal('blAutor'),
             fecha: getVal('blFecha') || fechaHoyBlog(),
             estado: 'borrador',
-            pin: false
+            pin: pinActual
           };
           const resSave = await guardarBlog(nuevoPost, { redeploy: true });
           const saved = resSave?.datos || nuevoPost;
@@ -515,7 +527,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
         let nextId = siguientePostId(listaActual);
         const ocupados = new Set();
         const nuevos = [];
-        const baseIdActual = getVal('blLangId') || clusterId;
+        const baseIdActual = getVal('blLangId') || grupoLangId;
 
         for (const [code, trad] of Object.entries(resultados)) {
           const assignedId = nextId++;
@@ -524,18 +536,20 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
             postId: assignedId,
             lang: code,
             langId: baseIdActual,
+            tourId: tourIdActual,
             titulo: trad.titulo || `${titulo} (${code.toUpperCase()})`,
             slug: resolverSlugUnico(trad.slug || `${getVal('blSlug')}-${code}`, code, listaActual, ocupados),
             descripcion: trad.descripcion || '',
             keywords: trad.keywords || [],
             md: trad.md || md,
             imagen: getVal('blImagen') || '/repowii/02_sandboard_en_accion.webp',
+            imagenAlt: trad.titulo || altActual,
             categoria: trad.categoria || getVal('blCategoria'),
             tags: trad.tags || [],
             autor: getVal('blAutor'),
             fecha: getVal('blFecha') || fechaHoyBlog(),
             estado: 'borrador',
-            pin: false
+            pin: pinActual
           });
         }
 
