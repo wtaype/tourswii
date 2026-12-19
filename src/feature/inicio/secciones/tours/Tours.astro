@@ -33,7 +33,7 @@ const aj: any = datosAjustesTours;
 const ajLang: any = aj.idiomas?.[idioma] || aj.idiomas?.es || {};
 const appContacto = datosApp.contacto;
 const monedaDef = datosApp.tarifas?.monedaPrincipal || 'usd';
-const toursActivos = ordenarTours((datosTours || []).filter((tour: any) => tour?.activo !== false));
+const toursActivos = ordenarTours((datosTours || []).filter((tour: any) => import.meta.env.DEV || tour?.activo));
 const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias : [];
 ---
 

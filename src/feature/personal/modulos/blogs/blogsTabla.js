@@ -99,6 +99,7 @@ export function createTablaController({ onEditPost }) {
               <strong>${esc(b.titulo)}</strong>
               <div class="bl-row-sub">
                 <span class="bl-id-tag">#${b.postId}</span>
+                ${!b.actualizado ? '<span class="bl-id-tag">Semilla</span>' : ''}
                 ${b.tourId ? `<span class="bl-id-tag">Tour #${b.tourId}</span>` : ''}
                 <code>${esc(url)}</code>
               </div>
@@ -124,7 +125,7 @@ export function createTablaController({ onEditPost }) {
           <span class="bl-metric-td is-like" data-likes-slug="${esc(b.slug)}"><i class="fa-solid fa-heart" aria-hidden="true"></i> <b>${Number(b.likes || 0)}</b></span>
         </td>
         <td>
-          <span class="bl-st-pill ${b.estado === 'publicado' ? 'is-pub' : 'is-draft'}">${esc(b.estado)}</span>
+          <span class="bl-st-pill ${b.activo ? 'is-pub' : 'is-draft'}">${b.activo ? 'publicado' : 'borrador'}</span>
         </td>
         <td>
           <div class="bl-row-acts">

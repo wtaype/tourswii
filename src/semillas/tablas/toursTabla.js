@@ -84,7 +84,7 @@ export const DEF_TOURS = {
     id: 'INTEGER PRIMARY KEY',
     ...defsDesdeMapa(TOUR_MAP, {
       orden: 'INTEGER NOT NULL DEFAULT 1',
-      activo: 'INTEGER NOT NULL DEFAULT 1',
+      activo: 'INTEGER NOT NULL DEFAULT 0',
       agotado: 'INTEGER NOT NULL DEFAULT 0',
       categoria: "TEXT NOT NULL DEFAULT 'grupal'",
       slug: 'TEXT NOT NULL',
@@ -236,7 +236,7 @@ export function normalizarTour(raw = {}) {
     docId: id,
     slug,
     categoria: String(d.categoria || seedMatch.categoria || 'grupal'),
-    activo: d.activo !== false,
+    activo: d.activo !== undefined ? Boolean(d.activo) : Boolean(seedMatch.activo ?? false),
     agotado: Boolean(d.agotado ?? seedMatch.agotado ?? false),
     pin: Boolean(d.pin ?? d.destacado ?? seedMatch.pin ?? false),
     orden: Number(d.orden ?? seedMatch.orden ?? 1) || 1,

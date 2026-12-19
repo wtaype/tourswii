@@ -13,7 +13,7 @@ interface Props {
 }
 
 const { tours = [], monedaDef, idioma, ui } = Astro.props;
-const lista = tours.filter((t) => t && t.activo !== false).slice(0, 3);
+const lista = tours.filter((t) => t && (import.meta.env.DEV || t.activo)).slice(0, 3);
 ---
 
 {lista.length > 0 && (

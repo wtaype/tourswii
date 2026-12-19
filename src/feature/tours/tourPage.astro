@@ -106,7 +106,7 @@ const FOTO_LBL: Record<string, string> = {
   es: 'Fotos', en: 'Photos', pt: 'Fotos', fr: 'Photos', de: 'Fotos', nl: "Foto's", it: 'Foto', ja: '写真', zh: '照片', ko: '사진'
 };
 const fotoLbl = FOTO_LBL[idioma] || 'Photos';
-const otrosTours = ordenarTours((datosTours || []).filter((x: any) => x?.activo !== false && x.docId !== tour.docId && x.slug !== tour.slug)).slice(0, 2);
+const otrosTours = ordenarTours((datosTours || []).filter((x: any) => (import.meta.env.DEV || x?.activo) && x.docId !== tour.docId && x.slug !== tour.slug)).slice(0, 2);
 const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias : [];
 const chipEntries = [
   { key: 'duracion', icono: TOURS_UI.chipsIconos.duracion, lbl: ui.chips?.duracion || 'Duración', val: det.chips?.duracion || tour.duracion || '' },

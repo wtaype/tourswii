@@ -3,7 +3,7 @@
 // 📢 Página Pública /noticias — Semilla/D1 noticias (30001+) + carrusel galería + imgwii + metricas.js + wiGaleria
 import { buildWaUrl } from '@semillas';
 import { leerTourswiiBuild } from '@servicios/apiPublic.js';
-import { NOTICIAS_SEED, normalizarNoticiaDto, parseImgsNoticia } from '@semillas/tablas/noticiasTabla.js';
+import { NOTICIAS_SEED, estadoNoticiaCalc, normalizarNoticiaDto, parseImgsNoticia } from '@semillas/tablas/noticiasTabla.js';
 import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
 import { buildRuta, langPrincipal, type Idioma } from '@idioma';
 
@@ -15,13 +15,16 @@ const { idioma = langPrincipal } = Astro.props;
 const api = await leerTourswiiBuild();
 const rawLista = Array.isArray(api?.noticias) && api.noticias.length ? api.noticias : NOTICIAS_SEED;
 const todas = rawLista
-  .map((n: any) => normalizarNoticiaDto(n, Number(n?.id) || 30001))
-  .filter((n: any) => n.estado === 'activo' || n.estado === 'finalizado');
+  .map((n: any) => {
+    const dto = normalizarNoticiaDto(n, Number(n?.id) || 30001);
+    return { ...dto, estadoCalc: estadoNoticiaCalc(dto) };
+  })
+  .filter((n: any) => import.meta.env.DEV || n.activo);
 const delIdioma = todas.filter((n: any) => n.lang === idioma);
 const esFallback = delIdioma.length === 0 && idioma !== 'es';
 const lista = delIdioma.length ? delIdioma : todas.filter((n: any) => n.lang === 'es');
-const activosCnt = lista.filter((n: any) => n.estado === 'activo').length;
-const finCnt = lista.filter((n: any) => n.estado === 'finalizado').length;
+const activosCnt = lista.filter((n: any) => n.estadoCalc === 'activo').length;
+const finCnt = lista.filter((n: any) => n.estadoCalc === 'finalizado').length;
 const waNum = datosApp.contacto?.whatsapp || '';
 
 const UI: Record<string, Record<string, string>> = {
@@ -57,7 +60,8 @@ const ui = UI[idioma] || UI.es;
           {lista.map((n: any) => {
             const imgs = parseImgsNoticia(n.flyerImg);
             const galeria = imgs.length ? imgs : ['/repowii/01_portada_bodyboarding.webp'];
-            const esActivo = n.estado === 'activo';
+            const esActivo = n.estadoCalc === 'activo';
+            const esBorrador = n.estadoCalc === 'borrador';
             const waHref = buildWaUrl(n.wsMsg || `Hola, quiero información sobre "${n.titulo}".`, waNum);
             const rango = n.fechaInicio && n.fechaFin
               ? `${n.fechaInicio} ${ui.until} ${n.fechaFin}`
@@ -65,7 +69,7 @@ const ui = UI[idioma] || UI.es;
                 ? `${ui.from} ${n.fechaInicio}`
                 : '';
             return (
-              <article class="ntc-card" data-ntc-estado={n.estado} data-ntc-id={n.id}>
+              <article class="ntc-card" data-ntc-estado={n.estadoCalc} data-ntc-id={n.id}>
                 <div class="ntc-media" data-ntc-car data-idx="0" data-total={galeria.length}>
                   <div class="ntc-slides">
                     {galeria.map((src: string, idx: number) => (
@@ -99,8 +103,8 @@ const ui = UI[idioma] || UI.es;
                     </>
                   )}
 
-                  <span class={`ntc-estado ${esActivo ? 'is-live' : 'is-end'}`}>
-                    <i class="fa-solid fa-circle" aria-hidden="true"></i> {esActivo ? ui.live : ui.ended}
+                  <span class={`ntc-estado ${esActivo ? 'is-live' : esBorrador ? 'is-draft' : 'is-end'}`}>
+                    <i class="fa-solid fa-circle" aria-hidden="true"></i> {esActivo ? ui.live : esBorrador ? 'BORRADOR' : ui.ended}
                   </span>
                   {n.badge && <span class="ntc-badge">{n.badge}{esFallback ? ' · ES' : ''}</span>}
                 </div>

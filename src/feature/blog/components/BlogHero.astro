@@ -57,6 +57,11 @@ const { post, headings = [], alternativas = [], idioma, blogsHref, fechaIso, fec
 
   <header class="blp-head">
     <div class="blp-pills">
+      {import.meta.env.DEV && !post.activo && (
+        <span class="blp-cat-pill">
+          <i class="fa-solid fa-flask" aria-hidden="true"></i> BORRADOR
+        </span>
+      )}
       {post.categoria && (
         <span class="blp-cat-pill">
           <i class="fa-solid fa-tag" aria-hidden="true"></i> {post.categoria}

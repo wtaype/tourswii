@@ -59,7 +59,7 @@ export function getStaticPaths() {
     }))
   );
 
-  const toursActivos = (datosTours || []).filter((t: any) => t?.activo !== false && t?.slug && !reservados.has(String(t.slug)));
+  const toursActivos = (datosTours || []).filter((t: any) => (import.meta.env.DEV || t?.activo) && t?.slug && !reservados.has(String(t.slug)));
   const tourSlugs = new Set(toursActivos.map((t: any) => String(t.slug)));
   const rutasTours = toursActivos.flatMap((tour: any) =>
     LISTA_IDIOMAS.map(({ code }) => ({

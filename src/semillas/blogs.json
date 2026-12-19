@@ -1,6 +1,6 @@
 {
   "blogSandboard10001es": {
-    "id": "blogSandboard10001es",
+    "id": 20001,
     "postId": 20001,
     "lang": "es",
     "langId": "cl20001",
@@ -29,7 +29,7 @@
     ],
     "autor": "Wilder Taype",
     "fecha": "2026-12-01",
-    "estado": "publicado",
+    "activo": false,
     "pin": true,
     "creado": 1796170000000,
     "actualizado": 1796170000000,

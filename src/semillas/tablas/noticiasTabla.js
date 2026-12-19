@@ -1,5 +1,5 @@
 // src/semillas/tablas/noticiasTabla.js
-// Capa canónica D1 para Noticias / Temporadas (30001–39999 INTEGER sin AUTOINCREMENT · métricas protegidas)
+// Capa canónica D1 para Noticias / Temporadas (30001–39999 INTEGER · activo 0/1 + caducidad auto por fechaFin)
 
 import {
   ahoraUtc,
@@ -11,12 +11,17 @@ import {
 
 export const TABLA_NOTICIAS = 'noticias';
 export const BASE_NOTICIA_ID = 30001;
-export const ESTADOS_NOTICIA = new Set(['activo', 'borrador', 'finalizado']);
+
+export function estadoNoticiaCalc(n = {}, hoyIso = new Date().toISOString().slice(0, 10)) {
+  if (!n?.activo) return 'borrador';
+  const fin = String(n?.fechaFin || '').trim().replace(/\//g, '-').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(fin) && fin < hoyIso ? 'finalizado' : 'activo';
+}
 
 export const NOTICIA_MAP = [
   ['likes', ['likes'], 'int'],
   ['vistas', ['vistas'], 'int'],
-  ['estado', ['estado']],
+  ['activo', ['activo'], 'bool'],
   ['lang', ['lang']],
   ['langId', ['langId']],
   ['badge', ['badge']],
@@ -38,7 +43,7 @@ export const DEF_NOTICIAS = {
     ...defsDesdeMapa(NOTICIA_MAP, {
       likes: 'INTEGER NOT NULL DEFAULT 0',
       vistas: 'INTEGER NOT NULL DEFAULT 0',
-      estado: "TEXT NOT NULL DEFAULT 'borrador'",
+      activo: 'INTEGER NOT NULL DEFAULT 0',
       lang: "TEXT NOT NULL DEFAULT 'es'",
       langId: "TEXT NOT NULL DEFAULT ''"
     }),
@@ -47,20 +52,19 @@ export const DEF_NOTICIAS = {
     actualizado: 'TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP'
   },
   indices: [
-    `CREATE INDEX IF NOT EXISTS idx_noticias_lang_estado ON ${TABLA_NOTICIAS}(lang, estado, pin DESC, id DESC)`
+    `CREATE INDEX IF NOT EXISTS idx_noticias_lang_activo ON ${TABLA_NOTICIAS}(lang, activo, pin DESC, id DESC)`
   ]
 };
 
 export function normalizarNoticiaDto(raw = {}, fallbackId = BASE_NOTICIA_ID) {
   const rawNum = Math.trunc(Number(raw.id ?? raw.docId ?? 0));
   const id = Number.isInteger(rawNum) && rawNum >= BASE_NOTICIA_ID ? rawNum : fallbackId;
-  const est = String(raw.estado || 'borrador').toLowerCase().trim();
   return {
     id,
     docId: id,
     likes: Math.max(0, Math.trunc(Number(raw.likes || 0))),
     vistas: Math.max(0, Math.trunc(Number(raw.vistas || 0))),
-    estado: ESTADOS_NOTICIA.has(est) ? est : 'borrador',
+    activo: Boolean(raw.activo),
     lang: String(raw.lang || 'es').trim().toLowerCase().slice(0, 5),
     langId: String(raw.langId || `nt${id}`).trim(),
     badge: String(raw.badge || 'Aviso').trim().slice(0, 40),
@@ -79,10 +83,16 @@ export async function leerNoticiasD1(db, { lang = '', soloActivas = false } = {}
   const conds = [];
   const binds = [];
   if (lang) { conds.push('lang = ?'); binds.push(lang); }
-  if (soloActivas) conds.push("estado = 'activo'");
+  if (soloActivas) conds.push('activo = 1');
   const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
   const stmt = db.prepare(`SELECT * FROM ${TABLA_NOTICIAS} ${where} ORDER BY pin DESC, id DESC`);
   const { results: rows = [] } = await (binds.length ? stmt.bind(...binds) : stmt).all();
+  if (!rows.length) {
+    const seed = NOTICIAS_SEED
+      .filter((n) => !lang || n.lang === lang)
+      .map((n) => normalizarNoticiaDto(n, n.id));
+    return { noticias: seed, enD1: false, actualizado: '' };
+  }
   let actualizado = '';
   const noticias = rows.map((r) => {
     if (r.actualizado && r.actualizado > actualizado) actualizado = r.actualizado;
@@ -114,7 +124,7 @@ export const NOTICIAS_SEED = [
     id: 30001,
     likes: 0,
     vistas: 0,
-    estado: 'activo',
+    activo: false,
     lang: 'es',
     langId: 'nt30001',
     badge: 'Promo Fin de Año',
@@ -130,7 +140,7 @@ export const NOTICIAS_SEED = [
     id: 30002,
     likes: 0,
     vistas: 0,
-    estado: 'activo',
+    activo: false,
     lang: 'es',
     langId: 'nt30002',
     badge: 'Base Oficial',
@@ -152,8 +162,8 @@ export const parseImgsNoticia = (raw = '') =>
 
 export const stmtNoticiasPublicasD1 = (db, lang = '') =>
   lang
-    ? db.prepare(`SELECT * FROM ${TABLA_NOTICIAS} WHERE lang = ? AND estado IN ('activo','finalizado') ORDER BY pin DESC, id DESC`).bind(lang)
-    : db.prepare(`SELECT * FROM ${TABLA_NOTICIAS} WHERE estado IN ('activo','finalizado') ORDER BY pin DESC, id DESC`);
+    ? db.prepare(`SELECT * FROM ${TABLA_NOTICIAS} WHERE lang = ? AND activo = 1 ORDER BY pin DESC, id DESC`).bind(lang)
+    : db.prepare(`SELECT * FROM ${TABLA_NOTICIAS} WHERE activo = 1 ORDER BY pin DESC, id DESC`);
 
 export const mapearNoticiasPublicas = (rows = []) =>
   rows.map((r) => {

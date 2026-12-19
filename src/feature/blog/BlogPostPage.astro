@@ -43,7 +43,7 @@ const blogsHref = buildRuta('/blogs', idioma);
 const postPath = urlBlog(post);
 const shareUrl = siteUrl ? new URL(postPath, siteUrl).href : '';
 
-const toursActivos = (datosTours || []).filter((t: any) => t && t.activo !== false);
+const toursActivos = (datosTours || []).filter((t: any) => t && (import.meta.env.DEV || t.activo));
 const tourRel = post.tourId
   ? toursActivos.find((t: any) => Number(t?.id) === Number(post.tourId)) || toursActivos[0] || null
   : toursActivos[0] || null;

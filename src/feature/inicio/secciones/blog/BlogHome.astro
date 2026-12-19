@@ -120,7 +120,7 @@ const fmtFecha = (iso = '') => {
                   loading="lazy"
                   decoding="async"
                 />
-                {b.categoria && <span class="sb-bh-tag">{b.categoria}{esFallback ? ' · ES' : ''}</span>}
+                {b.categoria && <span class="sb-bh-tag">{import.meta.env.DEV && !b.activo ? `BORRADOR · ${b.categoria}` : b.categoria}{esFallback ? ' · ES' : ''}</span>}
               </a>
 
               <div class="sb-bh-body">

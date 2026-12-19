@@ -86,6 +86,7 @@
 .ntc-estado { left: 10px; background: rgba(10, 16, 28, 0.8); color: #fff; border: 1px solid rgba(255, 255, 255, 0.16); }
 .ntc-estado i { font-size: 7px; }
 .ntc-estado.is-live i { color: #22c55e; }
+.ntc-estado.is-draft i { color: #f59e0b; }
 .ntc-estado.is-end i { color: #94a3b8; }
 .ntc-badge { right: 10px; background: rgba(245, 158, 11, 0.92); color: #111827; }
 

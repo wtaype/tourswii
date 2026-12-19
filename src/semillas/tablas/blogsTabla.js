@@ -19,7 +19,7 @@ export const BASE_BLOG_ID = 20001;
 export const BLOG_MAP = [
   ['likes', ['likes'], 'int'],
   ['vistas', ['vistas'], 'int'],
-  ['estado', ['estado']],
+  ['activo', ['activo'], 'bool'],
   ['lang', ['lang']],
   ['langId', ['langId']],
   ['tourId', ['tourId'], 'int'],
@@ -57,7 +57,7 @@ export const DEF_BLOGS = {
     ...defsDesdeMapa(BLOG_MAP, {
       likes: 'INTEGER NOT NULL DEFAULT 0',
       vistas: 'INTEGER NOT NULL DEFAULT 0',
-      estado: "TEXT NOT NULL DEFAULT 'borrador'",
+      activo: 'INTEGER NOT NULL DEFAULT 0',
       lang: "TEXT NOT NULL DEFAULT 'es'",
       langId: "TEXT NOT NULL DEFAULT ''",
       tourId: 'INTEGER',
@@ -70,7 +70,7 @@ export const DEF_BLOGS = {
   },
   indices: [
     `CREATE UNIQUE INDEX IF NOT EXISTS idx_blogs_lang_slug ON ${TABLA_BLOGS}(lang, slug)`,
-    `CREATE INDEX IF NOT EXISTS idx_blogs_orden ON ${TABLA_BLOGS}(estado, pin DESC, id DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_blogs_orden ON ${TABLA_BLOGS}(activo, pin DESC, id DESC)`,
     `CREATE INDEX IF NOT EXISTS idx_blogs_tour ON ${TABLA_BLOGS}(tourId) WHERE tourId IS NOT NULL`
   ]
 };
@@ -156,7 +156,7 @@ export function normalizarBlogDto(raw = {}, fallbackId = BASE_BLOG_ID) {
     tags: toArr(raw.tags),
     autor: String(raw.autor || AJUSTES_BLOG_DEF.autorDefecto).trim(),
     fecha: normalizarFechaIso(raw.fecha),
-    estado: raw.estado === 'publicado' ? 'publicado' : 'borrador',
+    activo: Boolean(raw.activo),
     pin: Boolean(raw.pin),
     actualizado: String(raw.actualizado || '')
   };
@@ -195,10 +195,10 @@ export async function leerBlogsD1(db, lang = '') {
 
 /** Lectura pública ligera de blogs publicados (SIN columna md) para /api/public/tourswii. */
 export function stmtBlogsPublicosD1(db, lang = '') {
-  const cols = 'id, likes, vistas, estado, lang, langId, tourId, titulo, slug, descripcion, imagen, imagenAlt, categoria, tags, autor, fecha, pin, actualizado, LENGTH(md) AS mdLen';
+  const cols = 'id, likes, vistas, activo, lang, langId, tourId, titulo, slug, descripcion, imagen, imagenAlt, categoria, tags, autor, fecha, pin, actualizado, LENGTH(md) AS mdLen';
   return lang
-    ? db.prepare(`SELECT ${cols} FROM ${TABLA_BLOGS} WHERE estado = 'publicado' AND lang = ? ORDER BY pin DESC, id DESC`).bind(lang)
-    : db.prepare(`SELECT ${cols} FROM ${TABLA_BLOGS} WHERE estado = 'publicado' ORDER BY pin DESC, id DESC`);
+    ? db.prepare(`SELECT ${cols} FROM ${TABLA_BLOGS} WHERE activo = 1 AND lang = ? ORDER BY pin DESC, id DESC`).bind(lang)
+    : db.prepare(`SELECT ${cols} FROM ${TABLA_BLOGS} WHERE activo = 1 ORDER BY pin DESC, id DESC`);
 }
 
 export function mapearBlogsPublicos(rows = []) {
@@ -210,7 +210,7 @@ export function mapearBlogsPublicos(rows = []) {
       postId: id,
       likes: Math.max(0, Math.trunc(Number(r.likes || 0))),
       vistas: Math.max(0, Math.trunc(Number(r.vistas || 0))),
-      estado: 'publicado',
+      activo: Boolean(Number(r.activo)),
       lang: String(r.lang || 'es'),
       langId: String(r.langId || `cl${id}`),
       tourId: r.tourId ? Math.trunc(Number(r.tourId)) : null,
@@ -234,10 +234,10 @@ export function mapearBlogsPublicos(rows = []) {
 export async function leerBlogsPublicosCompletosD1(db, { lang = '', slug = '', all = false } = {}) {
   const [listRes, ajRes] = await db.batch([
     all
-      ? db.prepare(`SELECT * FROM ${TABLA_BLOGS} WHERE estado = 'publicado' ORDER BY pin DESC, id DESC`)
+      ? db.prepare(`SELECT * FROM ${TABLA_BLOGS} WHERE activo = 1 ORDER BY pin DESC, id DESC`)
       : slug
-        ? db.prepare(`SELECT * FROM ${TABLA_BLOGS} WHERE estado = 'publicado' AND lang = ? AND slug = ? LIMIT 1`).bind(lang || 'es', slug)
-        : db.prepare(`SELECT * FROM ${TABLA_BLOGS} WHERE estado = 'publicado' AND lang = ? ORDER BY pin DESC, id DESC`).bind(lang || 'es'),
+        ? db.prepare(`SELECT * FROM ${TABLA_BLOGS} WHERE activo = 1 AND lang = ? AND slug = ? LIMIT 1`).bind(lang || 'es', slug)
+        : db.prepare(`SELECT * FROM ${TABLA_BLOGS} WHERE activo = 1 AND lang = ? ORDER BY pin DESC, id DESC`).bind(lang || 'es'),
     db.prepare(`SELECT * FROM ${TABLA_BLOGS_AJUSTES} WHERE id = ? LIMIT 1`).bind(ID_BLOGS_AJUSTES)
   ]);
   const rows = listRes?.results || [];

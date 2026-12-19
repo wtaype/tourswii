@@ -359,7 +359,7 @@ export function obtenerFaqsCatalogo(idioma = 'es', limite = 5) {
   const vistos = new Set();
   const out = [];
   for (const tour of ordenarTours(datosTours)) {
-    if (tour?.activo === false) continue;
+    if (!import.meta.env.DEV && !tour?.activo) continue;
     const faqs = getTourLang(tour, idioma, true)?.detalle?.faqs;
     if (!Array.isArray(faqs)) continue;
     for (const f of faqs) {

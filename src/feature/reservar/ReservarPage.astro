@@ -57,7 +57,7 @@ const diffSab = (6 - nowPe.getDay() + 7) % 7 || 7;
 const sabIso = fmtIso(addD(nowPe, diffSab));
 
 const toursCatalogo = ordenarTours(datosTours)
-  .filter((t: any) => t && t.activo !== false)
+  .filter((t: any) => t && (import.meta.env.DEV || t.activo))
   .map((t: any) => {
     const tl = getTourLang(t, idioma, true);
     const ota = obtenerMaxOtaRef(t);

@@ -45,11 +45,10 @@ import { LISTA_IDIOMAS } from '@idioma';
 
         <div class="nt-row2">
           <label class="nt-field">
-            <span>Estado</span>
-            <select id="ntEstado" class="nt-inp">
-              <option value="borrador">Borrador</option>
-              <option value="activo">Activo</option>
-              <option value="finalizado">Finalizado</option>
+            <span>Visibilidad</span>
+            <select id="ntActivo" class="nt-inp">
+              <option value="0">Borrador (oculta)</option>
+              <option value="1">Publicada (visible)</option>
             </select>
           </label>
           <label class="nt-field">
@@ -95,7 +94,7 @@ import { LISTA_IDIOMAS } from '@idioma';
             <input type="date" id="ntInicio" class="nt-inp" />
           </label>
           <label class="nt-field">
-            <span>Fin</span>
+            <span>Fin (auto-finaliza)</span>
             <input type="date" id="ntFin" class="nt-inp" />
           </label>
         </div>

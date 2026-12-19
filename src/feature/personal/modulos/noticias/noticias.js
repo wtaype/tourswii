@@ -5,6 +5,7 @@ import { wiUid } from '@widev/datauid.js';
 import { wiSpin } from '@widev/spin.js';
 import { wiConfirmar } from '@widev/confirmar.js';
 import { Notificacion } from '@widev/mensajes.js';
+import { NOTICIAS_SEED, estadoNoticiaCalc, normalizarNoticiaDto } from '@semillas/tablas/noticiasTabla.js';
 import { obtenerHeadersGestor } from '@servicios/firebase.js';
 
 const $ = (id) => document.getElementById(id);
@@ -39,7 +40,7 @@ export function inicializarNoticias() {
   const cargarForm = (n) => {
     if ($('ntId')) $('ntId').value = String(n.id);
     if ($('ntLangId')) $('ntLangId').value = n.langId || wiUid(20);
-    if ($('ntEstado')) $('ntEstado').value = n.estado || 'borrador';
+    if ($('ntActivo')) $('ntActivo').value = n.activo ? '1' : '0';
     if ($('ntLang')) $('ntLang').value = n.lang || 'es';
     if ($('ntBadge')) $('ntBadge').value = n.badge || 'Aviso';
     if ($('ntPin')) $('ntPin').value = n.pin ? '1' : '0';
@@ -53,14 +54,15 @@ export function inicializarNoticias() {
   };
 
   const render = () => {
-    if ($('ntCntAll')) $('ntCntAll').textContent = String(items.length);
-    if ($('ntCntAct')) $('ntCntAct').textContent = String(items.filter((x) => x.estado === 'activo').length);
-    if ($('ntCntBor')) $('ntCntBor').textContent = String(items.filter((x) => x.estado === 'borrador').length);
-    if ($('ntCntFin')) $('ntCntFin').textContent = String(items.filter((x) => x.estado === 'finalizado').length);
+    const conEstado = items.map((x) => ({ ...x, estadoCalc: estadoNoticiaCalc(x) }));
+    if ($('ntCntAll')) $('ntCntAll').textContent = String(conEstado.length);
+    if ($('ntCntAct')) $('ntCntAct').textContent = String(conEstado.filter((x) => x.estadoCalc === 'activo').length);
+    if ($('ntCntBor')) $('ntCntBor').textContent = String(conEstado.filter((x) => x.estadoCalc === 'borrador').length);
+    if ($('ntCntFin')) $('ntCntFin').textContent = String(conEstado.filter((x) => x.estadoCalc === 'finalizado').length);
 
     const listEl = $('ntList');
     if (!listEl) return;
-    const vis = items.filter((x) => filtro === 'todas' || x.estado === filtro);
+    const vis = conEstado.filter((x) => filtro === 'todas' || x.estadoCalc === filtro);
     if (!vis.length) {
       listEl.innerHTML = `<p class="nt-empty">No hay noticias en "${esc(filtro)}". Crea la primera a la derecha.</p>`;
       return;
@@ -72,7 +74,8 @@ export function inicializarNoticias() {
         <div>
           <div class="nt-meta">
             <span class="nt-chip is-id">#${n.id}</span>
-            <span class="nt-chip is-${esc(n.estado)}">${esc(n.estado.toUpperCase())}</span>
+            <span class="nt-chip is-${esc(n.estadoCalc)}">${esc(n.estadoCalc.toUpperCase())}</span>
+            ${!n.actualizado ? '<span class="nt-chip">SEMILLA</span>' : ''}
             <span class="nt-chip">${esc(String(n.lang || 'es').toUpperCase())}</span>
             <span class="nt-chip">${esc(n.badge || 'Aviso')}</span>
           </div>
@@ -98,7 +101,12 @@ export function inicializarNoticias() {
     wiSpin(btn, true);
     try {
       const data = await reqApi('/api/gestor/noticias');
-      items = data.noticias || [];
+      const rem = Array.isArray(data.noticias) ? data.noticias : [];
+      const ids = new Set(rem.map((x) => Number(x.id)));
+      const pendientes = NOTICIAS_SEED
+        .filter((s) => !ids.has(Number(s.id)))
+        .map((s) => ({ ...normalizarNoticiaDto(s, s.id), actualizado: '' }));
+      items = [...rem, ...pendientes];
       render();
     } catch (err) {
       if ($('ntList')) $('ntList').innerHTML = `<p class="nt-empty">${esc(err?.message || 'Error cargando noticias.')}</p>`;
@@ -131,7 +139,7 @@ export function inicializarNoticias() {
       const ok = await wiConfirmar(`¿Eliminar la noticia #${id}?`, { titulo: 'Eliminar Noticia', tipo: 'danger', siTexto: 'Eliminar', noTexto: 'Cancelar' });
       if (!ok) return;
       try {
-        await reqApi(`/api/gestor/noticias?id=${id}`, 'DELETE');
+        if (hit.actualizado) await reqApi(`/api/gestor/noticias?id=${id}`, 'DELETE');
         items = items.filter((x) => Number(x.id) !== id);
         if (Number($('ntId')?.value) === id) limpiar();
         render();
@@ -152,7 +160,7 @@ export function inicializarNoticias() {
         datos: {
           ...(idVal >= 30001 ? { id: idVal } : {}),
           langId: $('ntLangId')?.value || wiUid(20),
-          estado: $('ntEstado')?.value || 'borrador',
+          activo: $('ntActivo')?.value === '1',
           lang: $('ntLang')?.value || 'es',
           badge: $('ntBadge')?.value?.trim() || 'Aviso',
           pin: $('ntPin')?.value === '1',

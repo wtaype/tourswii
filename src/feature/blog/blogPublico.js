@@ -13,7 +13,7 @@ const _rawBlogs = Array.isArray(_apiBuild?.blogs) && _apiBuild.blogs.length
 
 export const datosBlogsPublicos = _rawBlogs
   .map((b) => normalizarBlogDto(b, Number(b.id) || 20001))
-  .filter((b) => b.estado === 'publicado' && b.slug)
+  .filter((b) => (import.meta.env.DEV || b.activo) && b.slug)
   .map((b) => ({
     ...b,
     lecturaMin: countWords(b.md).min

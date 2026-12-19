@@ -163,7 +163,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
         slot.classList.add('is-ready');
         if (sub) sub.textContent = `#${hit.postId}`;
         if (mark) mark.className = 'fa-solid fa-check';
-        slot.setAttribute('data-witip', `Abrir ${hit.lang.toUpperCase()} #${hit.postId} (${hit.estado}): ${hit.titulo}`);
+        slot.setAttribute('data-witip', `Abrir ${hit.lang.toUpperCase()} #${hit.postId} (${hit.activo ? 'publicado' : 'borrador'}): ${hit.titulo}`);
       } else if (seleccionCluster.has(code)) {
         slot.classList.add('is-pick');
         if (sub) sub.textContent = 'En cola';
@@ -209,16 +209,16 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     }
   };
 
-  const pintarEstadoUI = (estado = 'publicado', enEdicion = Boolean(getVal('blDocId'))) => {
-    const est = estado === 'borrador' ? 'borrador' : 'publicado';
-    const enBorrador = enEdicion && est === 'borrador';
-    setVal('blEstado', est);
+  const pintarEstadoUI = (activo = false, enEdicion = Boolean(getVal('blDocId'))) => {
+    const on = Boolean(activo);
+    const enBorrador = enEdicion && !on;
+    setVal('blActivo', on ? '1' : '0');
 
-    if ($('blBtnGuardarTxt')) $('blBtnGuardarTxt').textContent = enEdicion && est === 'publicado' ? 'Actualizar' : 'Publicar';
+    if ($('blBtnGuardarTxt')) $('blBtnGuardarTxt').textContent = enEdicion && on ? 'Actualizar' : 'Publicar';
     const btnBorr = $('blBtnBorrador');
     if (btnBorr) {
       btnBorr.classList.toggle('is-draft-on', enBorrador);
-      btnBorr.setAttribute('data-witip', enEdicion && est === 'publicado' ? 'Mover a borrador' : 'Guardar como borrador');
+      btnBorr.setAttribute('data-witip', enEdicion && on ? 'Mover a borrador' : 'Guardar como borrador');
     }
     if ($('blBtnBorradorTxt')) $('blBtnBorradorTxt').textContent = enBorrador ? 'Borrador ✓' : 'Borrador';
     const hint = $('blEstadoHint');
@@ -249,7 +249,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
       tags: [],
       autor: aj.autorDefecto,
       fecha: fechaHoyBlog(),
-      estado: 'publicado',
+      activo: false,
       pin: false
     };
     const esNuevo = !base.id;
@@ -274,7 +274,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     setVal('blAutor', base.autor || aj.autorDefecto);
     setVal('blFecha', String(base.fecha || fechaHoyBlog()).replace(/\//g, '-'));
     if ($('blImgPrev')) $('blImgPrev').setAttribute('src', base.imagen || '/repowii/02_sandboard_en_accion.webp');
-    pintarEstadoUI(base.estado || (esNuevo ? 'publicado' : 'borrador'), !esNuevo);
+    pintarEstadoUI(Boolean(base.activo), !esNuevo);
 
     setEditorMode('md');
     actualizarContadores();
@@ -335,7 +335,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     });
   };
 
-  const guardarActual = async (estadoOverride = null) => {
+  const guardarActual = async (activoOverride = null) => {
     const titulo = getVal('blTitulo').trim();
     const md = getVal('blMd').trim();
     if (titulo.length < 5 || md.length < 30) {
@@ -346,11 +346,9 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     if (!rSlug.ok) return Notificacion(rSlug.msg, 'warning');
     if (!rId.ok) return Notificacion(rId.msg, 'warning');
 
-    const estadoFinal = estadoOverride === 'borrador' || estadoOverride === 'publicado'
-      ? estadoOverride
-      : (getVal('blEstado') || 'publicado');
-    const btn = estadoOverride === 'borrador' ? $('blBtnBorrador') : $('blBtnGuardar');
-    wiSpin(btn, true, estadoFinal === 'borrador' ? 'Guardando...' : 'Publicando...');
+    const activoFinal = typeof activoOverride === 'boolean' ? activoOverride : (getVal('blActivo') === '1');
+    const btn = activoOverride === false ? $('blBtnBorrador') : $('blBtnGuardar');
+    wiSpin(btn, true, !activoFinal ? 'Guardando...' : 'Publicando...');
     try {
       const payload = {
         id: String(rId.num),
@@ -369,21 +367,21 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
         tags: getVal('blTags'),
         autor: getVal('blAutor').trim(),
         fecha: getVal('blFecha').trim(),
-        estado: estadoFinal,
+        activo: activoFinal,
         pin: getVal('blPinVal') === '1'
       };
       const res = await guardarBlog(payload, { redeploy: true });
       if (res?.ok) {
         setVal('blDocId', payload.id);
         setVal('blLangId', payload.langId);
-        setVal('blEstado', estadoFinal);
+        setVal('blActivo', activoFinal ? '1' : '0');
         refreshClusterUI();
         onPostChange?.(Number(payload.postId));
         onSaved?.();
       }
     } finally {
       wiSpin(btn, false);
-      pintarEstadoUI(getVal('blEstado') || 'publicado', Boolean(getVal('blDocId')));
+      pintarEstadoUI(getVal('blActivo') === '1', Boolean(getVal('blDocId')));
     }
   };
 
@@ -484,7 +482,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
             tags: trad.tags || [],
             autor: getVal('blAutor'),
             fecha: getVal('blFecha') || fechaHoyBlog(),
-            estado: 'borrador',
+            activo: false,
             pin: pinActual
           };
           const resSave = await guardarBlog(nuevoPost, { redeploy: true });
@@ -548,7 +546,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
             tags: trad.tags || [],
             autor: getVal('blAutor'),
             fecha: getVal('blFecha') || fechaHoyBlog(),
-            estado: 'borrador',
+            activo: false,
             pin: pinActual
           });
         }
@@ -618,7 +616,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     cargarPost(null);
     onSelectTab?.('redactor');
   });
-  $('blBtnBorrador')?.addEventListener('click', () => guardarActual('borrador'));
+  $('blBtnBorrador')?.addEventListener('click', () => guardarActual(false));
   $('blBtnToggleLink')?.addEventListener('click', () => {
     const box = $('blLinkBox');
     const btn = $('blBtnToggleLink');
@@ -688,7 +686,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
       });
     } catch {}
   }, { once: true });
-  $('blPanelRedactor')?.addEventListener('submit', (e) => { e.preventDefault(); guardarActual('publicado'); });
+  $('blPanelRedactor')?.addEventListener('submit', (e) => { e.preventDefault(); guardarActual(true); });
 
   $('blCategoria')?.addEventListener('focus', async () => {
     const inp = $('blCategoria');

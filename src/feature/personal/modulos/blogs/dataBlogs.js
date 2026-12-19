@@ -62,6 +62,17 @@ export function ordenarBlogs(lista = []) {
   });
 }
 
+export function combinarSemillasBlogs(lista = []) {
+  const base = Array.isArray(lista) ? [...lista] : [];
+  const ids = new Set(base.map((b) => String(b.postId || b.id)));
+  const slugs = new Set(base.map((b) => `${b.lang}:${b.slug}`));
+  for (const s of blogsSemillaLista()) {
+    const n = normalizarBlog({ ...s, actualizado: '' });
+    if (!ids.has(String(n.postId)) && !slugs.has(`${n.lang}:${n.slug}`)) base.push(n);
+  }
+  return ordenarBlogs(base);
+}
+
 export function obtenerBlogsLocal() {
   const cache = getls(STORAGE_KEY_BLOGS);
   const src = Array.isArray(cache) && cache.length ? cache : blogsSemillaLista();
@@ -120,7 +131,7 @@ export async function sincronizarBlogsD1(forzar = false) {
     return { blogs: obtenerBlogsLocal(), ajustes: obtenerAjustesBlogLocal(), origen: 'cache' };
   }
   const data = await reqBlogsApi('/api/gestor/blogs');
-  const blogs = ordenarBlogs((data.blogs || blogsSemillaLista()).map(normalizarBlog));
+  const blogs = combinarSemillasBlogs((data.blogs || []).map(normalizarBlog));
   const ajustes = normalizarAjustesBlog(data.ajustes || AJUSTES_BLOG_SEED);
 
   savels(STORAGE_KEY_BLOGS, blogs, null);
