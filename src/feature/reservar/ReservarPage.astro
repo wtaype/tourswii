@@ -489,10 +489,20 @@ const notasChips: string[] = Array.isArray(ui.notasChips) ? ui.notasChips : [];
       <div class="tw-res-ok-code">
         <div>
           <small>{ui.okCodigo}</small>
-          <strong id="resOkCodigo">TW-10001-XXXX</strong>
+          <strong id="resOkCodigo">-----</strong>
         </div>
         <button type="button" class="tw-res-copy-btn" id="resOkCopyBtn" data-witip={ui.copiarCodigo}>
           <i class="fa-regular fa-copy" aria-hidden="true"></i> <span>{ui.copiarCodigo}</span>
+        </button>
+      </div>
+
+      <div class="tw-res-ok-link" id="resOkLinkBox" hidden>
+        <a href="#" id="resOkDirectLink" class="tw-res-ok-link-url">
+          <i class="fa-solid fa-link" aria-hidden="true"></i>
+          <span id="resOkLinkTxt">/reservar?n=-----</span>
+        </a>
+        <button type="button" class="tw-res-copy-btn" id="resOkCopyLinkBtn" data-witip={ui.okLink}>
+          <i class="fa-regular fa-copy" aria-hidden="true"></i> <span>{ui.okLink}</span>
         </button>
       </div>
 

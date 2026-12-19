@@ -95,5 +95,7 @@
   "promoBadge": "Promo -{pct}% até {fecha}",
   "promoFueraRango": "Preço regular nesta data. Promo -{pct}% válida até {fecha}.",
   "precioRegular": "Preço regular",
-  "ampliarFoto": "Ver fachada"
+  "ampliarFoto": "Ver fachada",
+  "okLink": "Copiar link",
+  "okPrivada": "Entre com o e-mail da reserva para ver os detalhes completos ou fale conosco no WhatsApp com este código."
 }

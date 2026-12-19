@@ -95,5 +95,7 @@
   "promoBadge": "Promo -{pct}% t/m {fecha}",
   "promoFueraRango": "Normale prijs op deze datum. Promo -{pct}% geldig t/m {fecha}.",
   "precioRegular": "Normale prijs",
-  "ampliarFoto": "Bekijk ingang"
+  "ampliarFoto": "Bekijk ingang",
+  "okLink": "Link kopiëren",
+  "okPrivada": "Log in met het e-mailadres van je boeking of stuur ons een WhatsApp met deze code."
 }

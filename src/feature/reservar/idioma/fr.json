@@ -95,5 +95,7 @@
   "promoBadge": "Promo -{pct}% jusqu’au {fecha}",
   "promoFueraRango": "Tarif normal à cette date. Promo -{pct}% valable jusqu’au {fecha}.",
   "precioRegular": "Tarif normal",
-  "ampliarFoto": "Voir la façade"
+  "ampliarFoto": "Voir la façade",
+  "okLink": "Copier le lien",
+  "okPrivada": "Connectez-vous avec votre e-mail de réservation pour voir les détails ou contactez-nous sur WhatsApp avec ce code."
 }

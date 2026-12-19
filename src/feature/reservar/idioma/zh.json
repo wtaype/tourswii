@@ -95,5 +95,7 @@
   "promoBadge": "{pct}% 优惠至 {fecha}",
   "promoFueraRango": "该日期为原价。-{pct}% 优惠截止至 {fecha}。",
   "precioRegular": "原价",
-  "ampliarFoto": "查看门面"
+  "ampliarFoto": "查看门面",
+  "okLink": "复制链接",
+  "okPrivada": "请使用预订邮箱登录查看完整详情，或携带此预订码通过 WhatsApp 联系我们。"
 }

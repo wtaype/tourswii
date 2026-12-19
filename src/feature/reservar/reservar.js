@@ -11,7 +11,7 @@ import { wicopy } from '@widev/copy.js';
 import { wiSpin } from '@widev/spin.js';
 import { Notificacion } from '@widev/mensajes.js';
 import { wiTip } from '@widev/witip.js';
-import { ahoraPeru, parseHoraMinutos, turnoDisponiblePeru, crearReservaFirestore, construirGoogleCalendarUrl } from './reservasDb.js';
+import { ahoraPeru, parseHoraMinutos, turnoDisponiblePeru, crearReservaFirestore, leerReservaPorCodigo, construirUrlReserva, construirGoogleCalendarUrl, CODIGO_RE } from './reservasDb.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s = '') => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -516,7 +516,7 @@ export function initReservar() {
         tourId: estado.tour.id, tourSlug: estado.tour.slug, tourTitulo: estado.tour.titulo,
         agotado: estado.tour.agotado, fecha: estado.fecha, hora: estado.hora, pax: estado.pax,
         moneda, precioUnitario, ahorroOtaPct: pr.enPromo ? pr.pct : estado.tour.ahorroPct,
-        puntoEncuentro: encuentroFull, recojoTipo: 'encuentro', recojoDetalle: encuentroFull,
+        puntoEncuentro: encuentroFull,
         clienteNombre: nomInp?.value.trim() || '', clienteEmail: mailInp?.value.trim() || '',
         clienteWhatsapp: armarTelefono(), notas: notasInp?.value.trim() || '', idioma: lang
       });
@@ -524,33 +524,13 @@ export function initReservar() {
       removels(DRAFT_KEY);
       enviado = true;
       ultimaReserva = { ...res, duracion: estado.tour.duracion };
-      const totTxt = formatearTarifa(pr.penFinal, pr.usdFinal, moneda, estado.pax);
-      const fechaHum = `${fmtFechaHumana(res.fecha, lang)} · ${res.hora}`;
-
-      if ($('resOkCodigo')) $('resOkCodigo').textContent = res.codigo;
-      if ($('resOkEmailTxt')) $('resOkEmailTxt').textContent = `${ui.okEmail || ''} ${res.clienteEmail}`;
-      if ($('resOkResumen')) {
-        $('resOkResumen').innerHTML = `
-          <div class="tw-res-trow"><span>${esc(ui.lblTour)}</span><strong>#${res.tourId} · ${esc(res.tourTitulo)}</strong></div>
-          <div class="tw-res-trow"><span>${esc(ui.fechaLbl)}</span><strong>${esc(fechaHum)}</strong></div>
-          <div class="tw-res-trow"><span>${esc(ui.viajerosLbl)}</span><strong>${res.pax}</strong></div>
-          <div class="tw-res-trow"><span>${esc(ui.entregaLbl)}</span><strong>${esc(encuentroRef)}</strong></div>
-          <div class="tw-res-trow is-total"><span>${esc(ui.totalLbl)}</span><strong>${esc(totTxt)}</strong></div>
-        `;
-      }
-
-      const msgWs = `[${res.codigo}] ${res.tourTitulo} | ${fechaHum} | ${res.pax} pax | ${totTxt} | ${res.clienteNombre}`;
-      $('resOkWsBtn')?.setAttribute('href', buildWaUrl(msgWs, wsTel));
-      $('resOkCalBtn')?.setAttribute('href', construirGoogleCalendarUrl({
-        titulo: `${res.tourTitulo} (${res.codigo})`, fecha: res.fecha, hora: res.hora,
-        duracion: estado.tour.duracion, direccion: encuentroFull,
-        detalle: `Código: ${res.codigo} · Viajeros: ${res.pax} · Total: ${totTxt}`
-      }));
-
+      pintarBoardingPass(res, {
+        moneda,
+        totTxt: formatearTarifa(pr.penFinal, pr.usdFinal, moneda, estado.pax),
+        duracion: estado.tour.duracion
+      });
+      try { window.history.replaceState(null, '', `?n=${encodeURIComponent(res.codigo)}`); } catch {}
       syncResumen(moneda);
-      form.hidden = true;
-      if (mobBar) mobBar.hidden = true;
-      okCard.hidden = false;
       okCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
       Notificacion(`${ui.confirmed || '¡Registrada!'} ${res.codigo}`, 'success', 3500);
     } catch (err) {
@@ -565,9 +545,63 @@ export function initReservar() {
     }
   });
 
+  function pintarBoardingPass(res, { totTxt = '', duracion = '', privada = false } = {}) {
+    const urlRes = res.urlReserva || construirUrlReserva(res.codigo, lang, window.location.origin);
+    const linkBox = $('resOkLinkBox');
+    const linkA = $('resOkDirectLink');
+    if ($('resOkCodigo')) $('resOkCodigo').textContent = res.codigo;
+    if (linkBox) linkBox.hidden = false;
+    if (linkA instanceof HTMLAnchorElement) linkA.href = urlRes;
+    if ($('resOkLinkTxt')) $('resOkLinkTxt').textContent = urlRes.replace(/^https?:\/\//, '');
+    $('resOkCopyLinkBtn')?.setAttribute('data-copy-url', urlRes);
+
+    const resumenEl = $('resOkResumen');
+    const calBtn = $('resOkCalBtn');
+    const icsBtn = $('resOkIcsBtn');
+    if (privada) {
+      if ($('resOkEmailTxt')) $('resOkEmailTxt').textContent = ui.okPrivada || 'Inicia sesión con tu correo para ver todos los detalles o escríbenos por WhatsApp.';
+      if (resumenEl) { resumenEl.hidden = true; resumenEl.innerHTML = ''; }
+      if (calBtn) calBtn.hidden = true;
+      if (icsBtn) icsBtn.hidden = true;
+      $('resOkWsBtn')?.setAttribute('href', buildWaUrl(`[${res.codigo}] Hola, consulto el estado de mi reserva ${res.codigo}.`, wsTel));
+    } else {
+      const fechaHum = `${fmtFechaHumana(res.fecha, lang)} · ${res.hora}`;
+      const total = totTxt || (res.moneda === 'pen' ? `S/ ${Number(res.totalEstimado || 0).toFixed(2)}` : `$ ${Number(res.totalEstimado || 0).toFixed(2)} USD`);
+      if ($('resOkEmailTxt')) $('resOkEmailTxt').textContent = `${ui.okEmail || ''} ${res.clienteEmail}`;
+      if (resumenEl) {
+        resumenEl.hidden = false;
+        resumenEl.innerHTML = `
+          <div class="tw-res-trow"><span>${esc(ui.lblTour)}</span><strong>#${res.tourId} · ${esc(res.tourTitulo)}</strong></div>
+          <div class="tw-res-trow"><span>${esc(ui.fechaLbl)}</span><strong>${esc(fechaHum)}</strong></div>
+          <div class="tw-res-trow"><span>${esc(ui.viajerosLbl)}</span><strong>${res.pax}</strong></div>
+          <div class="tw-res-trow"><span>${esc(ui.entregaLbl)}</span><strong>${esc(encuentroRef)}</strong></div>
+          <div class="tw-res-trow is-total"><span>${esc(ui.totalLbl)}</span><strong>${esc(total)}</strong></div>
+        `;
+      }
+      if (calBtn) {
+        calBtn.hidden = false;
+        calBtn.setAttribute('href', construirGoogleCalendarUrl({
+          titulo: `${res.tourTitulo} (${res.codigo})`, fecha: res.fecha, hora: res.hora,
+          duracion: duracion || '6h', direccion: encuentroFull,
+          detalle: `Código: ${res.codigo} · Viajeros: ${res.pax} · Total: ${total} · ${urlRes}`
+        }));
+      }
+      if (icsBtn) icsBtn.hidden = false;
+      $('resOkWsBtn')?.setAttribute('href', buildWaUrl(`[${res.codigo}] ${res.tourTitulo} | ${fechaHum} | ${res.pax} pax | ${total} | ${res.clienteNombre} | ${urlRes}`, wsTel));
+    }
+
+    form.hidden = true;
+    if (mobBar) mobBar.hidden = true;
+    okCard.hidden = false;
+  }
+
   $('resOkCopyBtn')?.addEventListener('click', (e) => {
     const cod = $('resOkCodigo')?.textContent || '';
     if (cod) wicopy(cod, e.currentTarget, ui.copiado || '¡Copiado!');
+  });
+  $('resOkCopyLinkBtn')?.addEventListener('click', (e) => {
+    const url = e.currentTarget?.getAttribute('data-copy-url') || '';
+    if (url) wicopy(url, e.currentTarget, ui.copiado || '¡Copiado!');
   });
   $('resOkIcsBtn')?.addEventListener('click', () => {
     if (!ultimaReserva) return;
@@ -580,6 +614,11 @@ export function initReservar() {
   $('resOkPrintBtn')?.addEventListener('click', () => window.print());
   $('resOkNewBtn')?.addEventListener('click', () => {
     enviado = false;
+    ultimaReserva = null;
+    try {
+      const u = new URL(window.location.href);
+      if (u.searchParams.has('n')) { u.searchParams.delete('n'); window.history.replaceState(null, '', u.pathname + u.search); }
+    } catch {}
     okCard.hidden = true;
     form.hidden = false;
     if (mobBar) mobBar.hidden = false;
@@ -592,6 +631,23 @@ export function initReservar() {
   renderHorarios();
   syncResumen();
   if (borradorCargado && ui.draftRestored) Notificacion(ui.draftRestored, 'info', 2500);
+
+  // Vista directa de Boarding Pass por enlace corto (?n=n5n1m)
+  try {
+    const qCod = (new URLSearchParams(window.location.search).get('n') || '').trim().toLowerCase();
+    if (CODIGO_RE.test(qCod)) {
+      leerReservaPorCodigo(qCod).then((resp) => {
+        if (resp.ok && resp.reserva) {
+          const hit = catalogo.find((t) => t.id === Number(resp.reserva.tourId));
+          ultimaReserva = { ...resp.reserva, duracion: hit?.duracion || '6h' };
+          enviado = true;
+          pintarBoardingPass(resp.reserva, { duracion: ultimaReserva.duracion });
+        } else if (resp.motivo === 'privada') {
+          pintarBoardingPass({ codigo: qCod }, { privada: true });
+        }
+      }).catch(() => {});
+    }
+  } catch {}
 }
 
 export const init = initReservar;

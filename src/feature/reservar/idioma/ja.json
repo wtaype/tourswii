@@ -95,5 +95,7 @@
   "promoBadge": "{fecha}まで {pct}%OFF",
   "promoFueraRango": "この日は通常料金です。{pct}%OFFは{fecha}まで有効。",
   "precioRegular": "通常料金",
-  "ampliarFoto": "外観を見る"
+  "ampliarFoto": "外観を見る",
+  "okLink": "リンクをコピー",
+  "okPrivada": "予約時のメールでログインして詳細を確認するか、このコードを添えてWhatsAppでご連絡ください。"
 }

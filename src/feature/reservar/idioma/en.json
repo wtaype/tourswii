@@ -95,5 +95,7 @@
   "promoBadge": "Promo -{pct}% until {fecha}",
   "promoFueraRango": "Regular rate on this date. -{pct}% promo valid until {fecha}.",
   "precioRegular": "Regular rate",
-  "ampliarFoto": "View storefront"
+  "ampliarFoto": "View storefront",
+  "okLink": "Copy link",
+  "okPrivada": "Sign in with your booking email to view full details, or message us on WhatsApp with this code."
 }

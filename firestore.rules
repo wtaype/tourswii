@@ -1,78 +1,54 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helpers RBAC
     function esGestor() {
       return request.auth != null &&
-        get(/databases/$(database)/documents/smiles/$(request.auth.uid)).data.rol in ['gestor', 'admin', 'personal'];
+        get(/databases/$(database)/documents/smiles/$(request.auth.uid)).data.rol in ['personal', 'gestor', 'admin'];
+    }
+    function esDueno(uid) { return request.auth != null && request.auth.uid == uid; }
+    function validarReserva(id, d) {
+      return id.matches('^[a-z0-9]{5}$')
+        && d.codigo == id && d.estado == 'pendiente' && d.correoEnviado == false
+        && d.creado == request.time && d.actualizado == request.time
+        && (d.userId == 'webuser' ? d.origen == 'web' : d.origen == 'portal' && esDueno(d.userId))
+        && d.tourId is int && d.tourId >= 10001 && d.tourId <= 19999
+        && d.pax is int && d.pax >= 1 && d.pax <= 40
+        && d.keys().size() <= 25
+        && d.keys().hasAll(['codigo', 'tourId', 'fecha', 'hora', 'pax', 'clienteNombre', 'clienteEmail', 'clienteWhatsapp', 'estado']);
     }
 
-    function esDueno(uid) {
-      return request.auth != null && request.auth.uid == uid;
-    }
-
-    // 1. Usuarios Oficiales (smiles) — colección única (limit == 1 protegido con App Check)
+    // 1. Auth & RBAC (sin smileId · solo usuario + clienteId)
     match /smiles/{uid} {
-      allow get: if esDueno(uid) || esGestor();
-      allow list: if esGestor() || request.query.limit == 1;
-      allow create: if esDueno(uid) && request.resource.data.rol == 'cliente';
-      allow update: if esGestor() || (
-        esDueno(uid) &&
-        request.resource.data.rol == resource.data.rol &&
-        request.resource.data.uid == resource.data.uid
-      );
-      allow delete: if esGestor();
+      allow read, write: if esGestor();
+      allow get: if esDueno(uid);
+      allow list: if request.query.limit == 1;
+      allow create: if esDueno(uid) && request.resource.data.rol == 'cliente' && request.resource.data.get('clienteId', null) == null;
+      allow update: if esDueno(uid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rol', 'uid', 'clienteId']);
     }
 
-    // 2. Identidad y Portada Sandboard Evolution (tourswii)
-    match /tourswii/{id} {
-      allow read: if true;
-      allow write: if esGestor();
+    // 2. Reservas (?n=n5n1m + reservas/ajustes ultimoId: 600000)
+    match /reservas/{id} {
+      allow read, update, delete: if esGestor();
+      allow get: if resource == null || esDueno(resource.data.userId);
+      allow create: if (esGestor() && (id == 'ajustes' || id.matches('^[a-z0-9]{5}$'))) || validarReserva(id, request.resource.data);
     }
 
-    // 3. Catálogo de Tours (tours)
-    match /tours/{id} {
-      allow read: if true;
-      allow write: if esGestor();
+    // 3. Clientes CRM (70000001+ + clientes/ajustes ultimoId: 70000000)
+    match /clientes/{id} {
+      function vincular() {
+        return request.auth != null && request.auth.token.email_verified == true
+          && resource.data.userId == null && resource.data.email == request.auth.token.email;
+      }
+      allow read, update, delete: if esGestor();
+      allow create: if esGestor() && (id.matches('^7[0-9]{7,}$') || id == 'ajustes');
+      allow get, list: if vincular() || esDueno(resource.data.userId);
+      allow update: if vincular() && esDueno(request.resource.data.userId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userId']);
     }
 
-    // 4. Artículos del Blog y Ajustes (blogs) — métricas públicas viven en D1 (blogwii)
-    match /blogs/{id} {
-      allow read: if true;
-      allow write: if esGestor();
-    }
-
-    // 5. Galería Multimedia WebP (galeria)
-    match /galeria/{id} {
-      allow read: if true;
-      allow write: if esGestor();
-    }
-
-    // 6. Bóveda Privada de Credenciales (seguridad)
-    match /seguridad/{docId} {
-      allow read, list: if esGestor();
-      allow create: if esGestor() && request.resource.data.userId != null;
-      allow update, delete: if esGestor();
-    }
-
-    // 7. Bandejas de Soporte: Reclamaciones, Contacto y Reseñas (soporte)
-    match /soporte/{docId} {
-      allow read, delete: if esGestor();
-      allow create, update: if esGestor() || (docId in ['reclamaciones', 'contacto', 'reviews', 'feedback']);
-    }
-
-    // 8. Reservas Directas de Tours (reservas) — creación pública validada + gestión Staff
-    match /reservas/{codigo} {
-      allow get: if esGestor() || (request.auth != null && resource.data.userId == request.auth.uid);
-      allow list, update, delete: if esGestor();
-      allow create: if request.resource.data.keys().hasAll([
-          'codigo', 'tourId', 'fecha', 'hora', 'pax',
-          'clienteNombre', 'clienteEmail', 'clienteWhatsapp', 'estado'
-        ])
-        && request.resource.data.estado == 'pendiente'
-        && request.resource.data.pax >= 1
-        && request.resource.data.pax <= 40;
+    // 4. Temporal -> D1 (Fase 6 elimina estas 4 lineas)
+    match /{col}/{id} {
+      allow read: if col in ['blogs', 'galeria'];
+      allow write: if col in ['blogs', 'galeria'] && esGestor();
     }
   }
 }

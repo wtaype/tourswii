@@ -95,5 +95,7 @@
   "promoBadge": "{fecha}까지 -{pct}% 할인",
   "promoFueraRango": "해당 날짜는 정상가입니다. -{pct}% 할인은 {fecha}까지입니다.",
   "precioRegular": "정상가",
-  "ampliarFoto": "매장 외관 보기"
+  "ampliarFoto": "매장 외관 보기",
+  "okLink": "링크 복사",
+  "okPrivada": "예약 이메일로 로그인해 상세 정보를 확인하거나 이 코드와 함께 WhatsApp으로 문의하세요."
 }

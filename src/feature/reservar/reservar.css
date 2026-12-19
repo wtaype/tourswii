@@ -1179,6 +1179,42 @@
   color: var(--color-primary);
 }
 
+.tw-res-ok-link {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--r_m);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+}
+
+.tw-res-ok-link-url {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--tx2);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tw-res-ok-link-url i {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.tw-res-ok-link-url:hover {
+  color: var(--color-primary);
+}
+
 .tw-res-ok-email {
   margin: 0;
   font-size: 12.5px;
@@ -1326,7 +1362,7 @@
 }
 
 @media print {
-  header, footer, nav, .tw-res-mbar, .tw-res-ok-acts, .tw-res-new-btn, .tw-res-copy-btn {
+  header, footer, nav, .tw-res-mbar, .tw-res-ok-acts, .tw-res-new-btn, .tw-res-copy-btn, .tw-res-ok-link {
     display: none !important;
   }
   .tw-res-sec { padding: 0 !important; }

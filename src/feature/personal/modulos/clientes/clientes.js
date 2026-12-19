@@ -116,7 +116,7 @@ export function inicializarClientes() {
         const diffDias = (ms - hoyMs) / 86400000;
         return diasFiltro === 1 ? r.fecha === hoyIso : diffDias >= -1 && diffDias <= diasFiltro;
       })
-      .filter((r) => !q || [r.codigo, r.clienteNombre, r.clienteEmail, r.clienteWhatsapp, r.tourTitulo, r.tourId, r.recojoDetalle, r.notas]
+      .filter((r) => !q || [r.codigo, r.reservaId, r.clienteNombre, r.clienteEmail, r.clienteWhatsapp, r.tourTitulo, r.tourId, r.puntoEncuentro, r.notas]
         .some((v) => String(v || '').toLowerCase().includes(q)))
       .sort((a, b) => {
         if (ordenFiltro === 'antiguas') return toMs(a.creado) - toMs(b.creado);
@@ -153,7 +153,7 @@ export function inicializarClientes() {
           <div><strong>Turista:</strong> ${esc(r.clienteNombre)} (${esc(r.idioma || 'es')})</div>
           <div><strong>Email:</strong> <a class="cl-res-link" href="mailto:${esc(r.clienteEmail)}">${esc(r.clienteEmail)}</a></div>
           <div><strong>WhatsApp:</strong> <a class="cl-res-link" href="${esc(waUrl)}" target="_blank" rel="noopener">${esc(r.clienteWhatsapp)}</a></div>
-          <div><strong>${r.recojoTipo === 'hotel' ? 'Hotel recojo:' : 'Encuentro:'}</strong> ${esc(r.recojoDetalle || r.puntoEncuentro || '-')}</div>
+          <div><strong>Encuentro:</strong> ${esc(r.puntoEncuentro || r.recojoDetalle || '-')}</div>
         </div>
         ${r.notas ? `<p class="cl-comment"><strong>Notas:</strong> ${esc(r.notas)}</p>` : ''}
         ${tiempoTxt ? `<div class="cl-meta"><span class="cl-chip"><i class="fa-regular fa-clock"></i> Recibida ${esc(tiempoTxt)}</span></div>` : ''}
