@@ -2,7 +2,7 @@
 // Utilidades D1 compartidas: UTC ISO-8601, JSON seguro, mapeador plano <-> DTO y UPSERT batch
 
 const _sqlCache = new Map();
-const _dbsListas = new WeakSet();
+const _tablasListas = new WeakMap();
 const _esquemaPromesas = new WeakMap();
 
 const TIPO_SQL = {
@@ -113,10 +113,20 @@ export function defsDesdeMapa(mapa = [], overrides = {}) {
   return cols;
 }
 
-/** Crea tablas e índices faltantes en D1 desde ESQUEMA_D1 (sin ALTER TABLE automático · fast-path RAM por isolate). */
-export async function asegurarEsquemaD1(db, definiciones = []) {
-  if (!db || !definiciones.length || _dbsListas.has(db)) return;
-  if (_esquemaPromesas.has(db)) return _esquemaPromesas.get(db);
+/** Crea tablas e índices faltantes por demanda (sin ALTER TABLE · caché RAM por tabla). */
+export async function asegurarEsquemaD1(db, definiciones = [], soloTablas = null) {
+  if (!db || !definiciones.length) return;
+  let listas = _tablasListas.get(db);
+  if (!listas) _tablasListas.set(db, (listas = new Set()));
+  const pedidas = Array.isArray(soloTablas) && soloTablas.length
+    ? definiciones.filter((d) => soloTablas.includes(d.nombre) && !listas.has(d.nombre))
+    : definiciones.filter((d) => !listas.has(d.nombre));
+  if (!pedidas.length) return;
+
+  const key = pedidas.map((d) => d.nombre).sort().join(',');
+  let promesas = _esquemaPromesas.get(db);
+  if (!promesas) _esquemaPromesas.set(db, (promesas = new Map()));
+  if (promesas.has(key)) return promesas.get(key);
 
   const tarea = (async () => {
     const { results = [] } = await db
@@ -130,7 +140,7 @@ export async function asegurarEsquemaD1(db, definiciones = []) {
     }
 
     const stmts = [];
-    for (const def of definiciones) {
+    for (const def of pedidas) {
       if (!tablas.has(def.nombre)) {
         const defs = Object.entries(def.columnas || {}).map(([c, t]) => `${c} ${t}`);
         if (def.fks?.length) defs.push(...def.fks);
@@ -142,12 +152,12 @@ export async function asegurarEsquemaD1(db, definiciones = []) {
       }
     }
     if (stmts.length) await db.batch(stmts);
-    _dbsListas.add(db);
+    for (const def of pedidas) listas.add(def.nombre);
   })().finally(() => {
-    _esquemaPromesas.delete(db);
+    promesas.delete(key);
   });
 
-  _esquemaPromesas.set(db, tarea);
+  promesas.set(key, tarea);
   return tarea;
 }
 

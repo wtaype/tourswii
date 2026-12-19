@@ -20,7 +20,7 @@ export const ESQUEMA_D1 = [
   DEF_GALERIA,
   DEF_REVIEWS
 ];
-export const prepararBaseD1 = (db) => asegurarEsquemaD1(db, ESQUEMA_D1);
+export const prepararBaseD1 = (db, soloTablas = null) => asegurarEsquemaD1(db, ESQUEMA_D1, soloTablas);
 
 export * from './tablaBase.js';
 export * from './negocioTabla.js';

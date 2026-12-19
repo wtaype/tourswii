@@ -63,8 +63,8 @@ const cleanMediaKey = (raw = '') =>
 const getEdgeCache = () => (typeof caches !== 'undefined' && caches?.default ? caches.default : null);
 const getDb = (request, env) => (env.DB?.withSession ? env.DB.withSession(request.headers.get('x-d1-bookmark') || undefined) : env.DB);
 
-async function getDbLista(request, env) {
-  await prepararBaseD1(env.DB);
+async function getDbLista(request, env, soloTablas = null) {
+  await prepararBaseD1(env.DB, soloTablas);
   return getDb(request, env);
 }
 
@@ -174,12 +174,12 @@ async function verificarGestorFirebase(request, env) {
   return ROLES_VALIDOS.has(rol) ? { uid: payload.sub, rol } : { error: 'Sin permisos de gestor', status: 403 };
 }
 
-async function conGestor(request, env, handler, { reqDb = false, reqMedia = false } = {}) {
+async function conGestor(request, env, handler, { reqDb = false, reqMedia = false, tablas = null } = {}) {
   if (reqDb && !env.DB) return json({ ok: false, error: 'D1 binding DB no configurado' }, 503);
   if (reqMedia && !env.MEDIA) return json({ ok: false, error: 'Bucket R2 MEDIA no configurado' }, 500);
   const auth = await verificarGestorFirebase(request, env);
   if (auth?.error) return json({ ok: false, error: auth.error }, auth.status);
-  return handler({ auth, db: reqDb ? await getDbLista(request, env) : null });
+  return handler({ auth, db: reqDb ? await getDbLista(request, env, tablas) : null });
 }
 
 const extDesdeMime = (mime) =>
@@ -314,6 +314,7 @@ async function leerJsonReq(request, unwrap = true) {
 const GESTOR_RUTAS = {
   app: {
     reqDb: true,
+    tablas: ['negocio', 'negocioIdiomas'],
     purge: true,
     GET: async ({ db }) => {
       const r = await leerNegocioD1(db);
@@ -328,6 +329,7 @@ const GESTOR_RUTAS = {
   },
   tours: {
     reqDb: true,
+    tablas: ['tours', 'toursIdiomas', 'negocio', 'negocioIdiomas'],
     purge: true,
     GET: async ({ db }) => {
       const [toursRes, appRes] = await Promise.all([leerToursD1(db), leerNegocioD1(db)]);
@@ -352,6 +354,7 @@ const GESTOR_RUTAS = {
   },
   'ajustes-tours': {
     reqDb: true,
+    tablas: ['negocio', 'negocioIdiomas'],
     purge: true,
     GET: async ({ db }) => {
       const r = await leerNegocioD1(db);
@@ -368,6 +371,7 @@ const GESTOR_RUTAS = {
   },
   blogs: {
     reqDb: true,
+    tablas: ['blogs', 'blogsAjustes'],
     GET: async ({ url, db }) => json({ ok: true, ...(await leerBlogsD1(db, (url.searchParams.get('lang') || '').trim().toLowerCase())) }, 200, {}, db),
     POST: async ({ request, auth, db }) => {
       const body = await leerJsonReq(request, false);
@@ -383,6 +387,7 @@ const GESTOR_RUTAS = {
   },
   'blogs-ajustes': {
     reqDb: true,
+    tablas: ['blogs', 'blogsAjustes'],
     GET: async ({ db }) => { const r = await leerBlogsD1(db); return json({ ok: true, datos: r.ajustes, enD1: r.enD1Ajustes, actualizado: r.actualizado }, 200, {}, db); },
     POST: async ({ request, db }) => {
       const payload = await leerJsonReq(request);
@@ -392,6 +397,7 @@ const GESTOR_RUTAS = {
   },
   galeria: {
     reqDb: true,
+    tablas: ['galeria'],
     GET: async ({ db }) => json({ ok: true, ...(await leerGaleriaD1(db)) }, 200, {}, db),
     POST: async ({ request, auth, db }) => {
       const body = await leerJsonReq(request, false);
@@ -409,6 +415,7 @@ const GESTOR_RUTAS = {
   },
   noticias: {
     reqDb: true,
+    tablas: ['noticias'],
     GET: async ({ url, db }) => json({ ok: true, ...(await leerNoticiasD1(db, { lang: (url.searchParams.get('lang') || '').trim().toLowerCase() })) }, 200, {}, db),
     POST: async ({ request, auth, db, url }) => {
       const payload = await leerJsonReq(request);
@@ -435,6 +442,7 @@ const GESTOR_RUTAS = {
   },
   reviews: {
     reqDb: true,
+    tablas: ['reviews'],
     GET: async ({ url, db }) => {
       const estado = (url.searchParams.get('estado') || 'todas').trim().toLowerCase();
       return json({ ok: true, ...(await listarReviewsGestorD1(db, estado)) }, 200, {}, db);
@@ -489,7 +497,7 @@ function handleGestorRuta(rutaKey, request, env, url) {
     const res = await fn({ request, env, url, auth, db });
     if (cfg.purge && request.method !== 'GET' && res.ok) await purgeTourswiiCache(url.origin);
     return res;
-  }, { reqDb: Boolean(cfg.reqDb), reqMedia: Boolean(cfg.reqMedia) });
+  }, { reqDb: Boolean(cfg.reqDb), reqMedia: Boolean(cfg.reqMedia), tablas: cfg.tablas || null });
 }
 
 async function runAiProxy(request, env) {
@@ -579,7 +587,7 @@ async function handlePublicReviews(request, env, url, ctx) {
       }
     }
 
-    const db = await getDbLista(request, env);
+    const db = await getDbLista(request, env, ['reviews']);
     const payloadData = slug
       ? { ok: true, ...(await leerReviewsTourD1(db, slug)) }
       : { ok: true, resumen: await leerResumenReviewsD1(db) };
@@ -621,7 +629,7 @@ async function handlePublicReviews(request, env, url, ctx) {
       if (check.error) return json({ ok: false, error: check.error }, check.status || 400);
     }
 
-    const db = await getDbLista(request, env);
+    const db = await getDbLista(request, env, ['reviews']);
     const ip = request.headers.get('CF-Connecting-IP') || 'local';
     const ipHash = await sha256Hex(`${ip}:${tourSlug}`);
     const permitido = await validarLimiteReviewD1(db, tourSlug, ipHash);
@@ -683,8 +691,9 @@ async function handlePublicMedia(request, env, url, ctx) {
 async function handlePublicMetrica(request, env, url) {
   if (!env.DB) return json({ ok: false, error: 'D1 binding DB no configurado' }, 503);
   if (request.method === 'GET') {
-    const db = await getDbLista(request, env);
-    const out = await leerMetricaD1(db, (url.searchParams.get('tabla') || '').trim(), url.searchParams.get('id'));
+    const tabla = (url.searchParams.get('tabla') || '').trim();
+    const db = await getDbLista(request, env, tabla === 'blogs' || tabla === 'noticias' ? [tabla] : null);
+    const out = await leerMetricaD1(db, tabla, url.searchParams.get('id'));
     return json(out.ok ? out : { ok: false, error: out.error }, out.ok ? 200 : (out.status || 400), { 'Cache-Control': 'no-store' }, db);
   }
   if (request.method !== 'POST') return json({ ok: false, error: 'Método no permitido' }, 405);
@@ -693,8 +702,9 @@ async function handlePublicMetrica(request, env, url) {
     return json({ ok: false, error: 'Origen no permitido' }, 403);
   }
   const body = await request.json().catch(() => null);
-  const db = await getDbLista(request, env);
-  const out = await actualizarMetricaD1(db, { tabla: String(body?.tabla || '').trim(), id: body?.id, tipo: body?.tipo === 'like' ? 'like' : 'vista', delta: body?.delta });
+  const tabla = String(body?.tabla || '').trim();
+  const db = await getDbLista(request, env, tabla === 'blogs' || tabla === 'noticias' ? [tabla] : null);
+  const out = await actualizarMetricaD1(db, { tabla, id: body?.id, tipo: body?.tipo === 'like' ? 'like' : 'vista', delta: body?.delta });
   return json(out.ok ? out : { ok: false, error: out.error }, out.ok ? 200 : (out.status || 400), {}, db);
 }
 
@@ -754,7 +764,7 @@ async function handlePublicBlog(request, env, url, ctx) {
       return res;
     }
   }
-  const db = await getDbLista(request, env);
+  const db = await getDbLista(request, env, ['blogs', 'blogsAjustes']);
   const { blogs, ajustes, actualizado } = await leerBlogsPublicosCompletosD1(db, { lang, slug, all });
   const etag = `W/"bl-${actualizado || 'empty'}-${blogs.length}"`;
   const out = json({ ok: true, blogs, blog: blogs[0] || null, ajustes, actualizado }, 200, {
