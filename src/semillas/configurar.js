@@ -35,6 +35,7 @@ export const configurar = {
 
   rutas: {
     inicio: '/',
+    reservar: '/reservar',
     login: '/login',
     personal: '/personal',
     cliente: '/cliente',
@@ -63,7 +64,7 @@ export const configurar = {
     { id: 'tours', href: '#tours', icono: 'fa-solid fa-person-snowboarding' },
     { id: 'ubicacion', href: '#ubicacion', icono: 'fa-solid fa-location-dot' },
     { id: 'blog', href: '#blog', icono: 'fa-solid fa-newspaper' },
-    { id: 'reservar', tipo: 'whatsapp', icono: 'fa-brands fa-whatsapp' }
+    { id: 'reservar', href: '/reservar', tipo: 'route', icono: 'fa-solid fa-calendar-check' }
   ],
 
   enlacesAcerca: [

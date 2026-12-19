@@ -61,5 +61,18 @@ service cloud.firestore {
       allow read, delete: if esGestor();
       allow create, update: if esGestor() || (docId in ['reclamaciones', 'contacto', 'reviews', 'feedback']);
     }
+
+    // 8. Reservas Directas de Tours (reservas) — creación pública validada + gestión Staff
+    match /reservas/{codigo} {
+      allow get: if esGestor() || (request.auth != null && resource.data.userId == request.auth.uid);
+      allow list, update, delete: if esGestor();
+      allow create: if request.resource.data.keys().hasAll([
+          'codigo', 'tourId', 'fecha', 'hora', 'pax',
+          'clienteNombre', 'clienteEmail', 'clienteWhatsapp', 'estado'
+        ])
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.pax >= 1
+        && request.resource.data.pax <= 40;
+    }
   }
 }

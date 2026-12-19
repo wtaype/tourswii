@@ -65,14 +65,20 @@
   padding: 0 12px;
   border: none;
   border-radius: calc(var(--r_m) - 2px);
-  background: var(--gradient-btn);
-  color: #ffffff;
+  background: transparent;
+  color: var(--tx2);
   font-family: inherit;
   font-size: var(--fz_s2);
   font-weight: 800;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  cursor: pointer;
+}
+
+.cl-tab.is-active {
+  background: var(--gradient-btn);
+  color: #ffffff;
 }
 
 .cl-btn-sync {
@@ -320,4 +326,70 @@
   background: var(--mco-light);
   color: var(--color-primary);
   border-color: rgba(245, 158, 11, 0.45);
+}
+
+.cl-btn.is-mail {
+  background: rgba(59, 130, 246, 0.12);
+  color: #2563eb;
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+.cl-btn.is-wa {
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+  border-color: rgba(22, 163, 74, 0.32);
+}
+
+.cl-chip.is-cod {
+  background: var(--mco-light);
+  color: var(--color-primary);
+  border-color: rgba(245, 158, 11, 0.4);
+  font-weight: 900;
+}
+
+.cl-chip.is-confirmada {
+  background: var(--badge-green-bg);
+  color: var(--badge-green-text);
+  border-color: var(--badge-green-border);
+}
+
+.cl-chip.is-completada {
+  background: rgba(59, 130, 246, 0.12);
+  color: #2563eb;
+  border-color: rgba(59, 130, 246, 0.32);
+}
+
+.cl-chip.is-cancelada {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.cl-res-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px 14px;
+  padding: 10px 12px;
+  border-radius: var(--r_m);
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  font-size: var(--fz_s2);
+  color: var(--tx2);
+}
+
+.cl-res-grid strong {
+  color: var(--tx1);
+}
+
+.cl-res-link {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.cl-res-price {
+  font-size: var(--fz_m);
+  font-weight: 900;
+  color: var(--tx1);
+  white-space: nowrap;
 }

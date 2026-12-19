@@ -1,0 +1,535 @@
+---
+// src/feature/reservar/ReservarPage.astro
+// 🗓️ Página Directa /reservar v3 (10 Idiomas, Promos por Fecha en Vivo, Punto Oficial Hawka + Calendario Lun..Dom)
+import { formatearTarifa, buildWaUrl } from '@semillas';
+import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
+import {
+  datosTours,
+  datosAjustesTours,
+  datosReviewsResumen,
+  ordenarTours,
+  getTourLang,
+  obtenerMaxOtaRef,
+  resolverPrecioTour,
+  construirUrlWhatsAppTour
+} from '@feature/personal/modulos/productos/dataProductos.js';
+import { langPrincipal, buildRuta, type Idioma } from '@idioma';
+import { RES_LOCALES } from './idioma/index.js';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+const ui: any = (RES_LOCALES as any)[idioma] || RES_LOCALES.es;
+const appLang = getAppLang(datosApp, idioma);
+const aj: any = datosAjustesTours;
+const ajLang: any = aj.idiomas?.[idioma] || aj.idiomas?.es || {};
+const appContacto = datosApp.contacto || {};
+const rawMonedas = Array.isArray(datosApp.monedas?.lista) && datosApp.monedas.lista.length
+  ? datosApp.monedas.lista
+  : [{ id: 'usd', label: 'USD' }, { id: 'pen', label: 'S/' }];
+const monedas = rawMonedas.map((m: any) => ({ ...m, label: String(m.label || '').trim().toLowerCase() === 's/' ? 'S/' : String(m.label || m.id).toUpperCase() }));
+const monedaDef = datosApp.tarifas?.monedaPrincipal || datosApp.monedas?.defecto || 'usd';
+const puntoEncuentro = appLang.contacto?.direccion || appContacto.direccion || 'Av. Ángela Perotti s/n, Huacachina';
+const puntoRef = appContacto.referencia || 'Hospedaje Hawka';
+const puntoImg = appContacto.referenciaImg || '/repowii/Hawka.jpg';
+const puntoMaps = appContacto.mapsUrl || 'https://maps.google.com/?q=Huacachina+Oasis+Ica+Peru';
+
+const nowPe = new Date(Date.now() + new Date().getTimezoneOffset() * 60000 - 5 * 3600000);
+const fmtIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const addD = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const capFirst = (s = '') => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+const fmtFechaHumana = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return capFirst(new Intl.DateTimeFormat(idioma, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d)));
+};
+const fmtCorta = (iso: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Intl.DateTimeFormat(idioma, { day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d));
+};
+
+const hoyIso = fmtIso(nowPe);
+const mananaDate = addD(nowPe, 1);
+const mananaIso = fmtIso(mananaDate);
+const diffSab = (6 - nowPe.getDay() + 7) % 7 || 7;
+const sabIso = fmtIso(addD(nowPe, diffSab));
+
+const toursCatalogo = ordenarTours(datosTours)
+  .filter((t: any) => t && t.activo !== false)
+  .map((t: any) => {
+    const tl = getTourLang(t, idioma, true);
+    const ota = obtenerMaxOtaRef(t);
+    const rev = (datosReviewsResumen as any)?.[t.slug] || null;
+    const reviewsTotal = Number(rev?.total || 0);
+    const rating = reviewsTotal > 0 ? Number(rev?.promedio || 5).toFixed(1) : '';
+    const horarios = Array.isArray(t.horarios) && t.horarios.length ? t.horarios : [t.horaSalida || '3:00 PM'];
+    const incluye = (Array.isArray(tl.incluye) ? tl.incluye : [])
+      .slice(0, 4)
+      .map((s: string) => String(s || '').trim().replace(/\.$/, ''))
+      .filter(Boolean);
+    return {
+      id: Number(t.id),
+      slug: String(t.slug),
+      urlDetalle: buildRuta(`/${t.slug}`, idioma),
+      titulo: tl.titulo || t.slug,
+      imagen: t.imagen || '/repowii/01_portada_bodyboarding.webp',
+      usd: Number(t.precios?.usd || 0),
+      pen: Number(t.precios?.pen || 0),
+      promo: {
+        activa: Boolean(t.promo?.activa),
+        pct: Math.max(0, Math.min(90, Number(t.promo?.pct || 0))),
+        inicio: String(t.promo?.inicio || ''),
+        fin: String(t.promo?.fin || '')
+      },
+      cupoDia: Math.max(0, Number(t.cupoDia ?? 40)),
+      agotado: Boolean(t.agotado),
+      cancelHoras: Math.max(0, Number(t.cancelHoras ?? 24)),
+      duracion: t.duracion || '6h aprox.',
+      horarios,
+      incluye,
+      rating,
+      reviewsTotal,
+      ahorroPct: ota?.ahorroPct || 0,
+      refUsd: ota?.refUsd || 0,
+      refPen: ota?.refPen || 0
+    };
+  });
+
+const tourInit = toursCatalogo.find((t: any) => !t.agotado) || toursCatalogo[0] || {
+  id: 50001, slug: '', urlDetalle: '/', titulo: '', imagen: '/repowii/01_portada_bodyboarding.webp',
+  usd: 40, pen: 140, promo: { activa: false, pct: 0, inicio: '', fin: '' },
+  cupoDia: 40, agotado: false, cancelHoras: 24, duracion: '6h', horarios: ['3:00 PM'],
+  incluye: [], rating: '', reviewsTotal: 0, ahorroPct: 0, refUsd: 0, refPen: 0
+};
+
+const prInit = resolverPrecioTour({ precios: { usd: tourInit.usd, pen: tourInit.pen }, promo: tourInit.promo }, mananaIso);
+const precioInitTxt = formatearTarifa(prInit.penFinal, prInit.usdFinal, monedaDef, 1);
+const baseInitTxt = formatearTarifa(prInit.penBase, prInit.usdBase, monedaDef, 1);
+const ahorroInitTxt = prInit.enPromo
+  ? formatearTarifa(prInit.ahorroPen, prInit.ahorroUsd, monedaDef, 1)
+  : (tourInit.refUsd > prInit.usdFinal ? formatearTarifa(Math.max(0, tourInit.refPen - prInit.penFinal), Math.max(0, tourInit.refUsd - prInit.usdFinal), monedaDef, 1) : '');
+const saveBadgeInit = prInit.enPromo
+  ? (prInit.fin ? String(ui.promoBadge).replace('{pct}', String(prInit.pct)).replace('{fecha}', fmtCorta(prInit.fin)) : `-${prInit.pct}%`)
+  : (tourInit.ahorroPct > 0 ? String(ui.ahorroTxt).replace('{pct}', String(tourInit.ahorroPct)) : '');
+
+const DIAL_PAISES = [
+  ['pe', '+51', 'Perú'], ['us', '+1', 'USA / CA'], ['br', '+55', 'Brasil'], ['es', '+34', 'España'],
+  ['fr', '+33', 'France'], ['de', '+49', 'Deutschland'], ['nl', '+31', 'Nederland'], ['it', '+39', 'Italia'],
+  ['gb', '+44', 'UK'], ['cl', '+56', 'Chile'], ['ar', '+54', 'Argentina'], ['co', '+57', 'Colombia'],
+  ['mx', '+52', 'México'], ['jp', '+81', '日本'], ['cn', '+86', '中国'], ['kr', '+82', '한국']
+];
+const LANG_DIAL: Record<string, string> = {
+  es: '+51', en: '+1', pt: '+55', fr: '+33', de: '+49', nl: '+31', it: '+39', ja: '+81', zh: '+86', ko: '+82'
+};
+const dialInit = LANG_DIAL[idioma] || '+51';
+
+// Calendario SSR inicial en UTC-5 (Lun, Mar, Mié, Jue, Vie, Sáb, Dom + fines de semana)
+const year0 = mananaDate.getFullYear();
+const month0 = mananaDate.getMonth();
+const daysInMonth = new Date(year0, month0 + 1, 0).getDate();
+const offsetMon = (new Date(year0, month0, 1).getDay() + 6) % 7;
+const monthLabel = capFirst(new Intl.DateTimeFormat(idioma, { month: 'long', year: 'numeric' }).format(new Date(year0, month0, 1)));
+const wdLabels = Array.from({ length: 7 }, (_, i) => ({
+  txt: capFirst(new Intl.DateTimeFormat(idioma, { weekday: 'short' }).format(new Date(2026, 11, 14 + i)).replace(/\.$/, '')),
+  wknd: i >= 5
+}));
+const mesCells = [
+  ...Array.from({ length: offsetMon }, () => null),
+  ...Array.from({ length: daysInMonth }, (_, i) => {
+    const dt = new Date(year0, month0, i + 1);
+    const iso = fmtIso(dt);
+    const dow = dt.getDay();
+    return { dia: i + 1, iso, disabled: iso < hoyIso, today: iso === hoyIso, selected: iso === mananaIso, wknd: dow === 0 || dow === 6 };
+  })
+];
+
+const waAltUrl = construirUrlWhatsAppTour({
+  tour: { ...(datosTours.find((x: any) => Number(x.id) === tourInit.id) || datosTours[0]), precios: { usd: prInit.usdFinal, pen: prInit.penFinal } },
+  ajustes: aj,
+  appContacto,
+  lang: idioma,
+  moneda: monedaDef,
+  fecha: mananaIso,
+  horario: tourInit.horarios[0],
+  detalle: true
+}) || buildWaUrl('', appContacto.whatsapp);
+const notasChips: string[] = Array.isArray(ui.notasChips) ? ui.notasChips : [];
+---
+
+<section
+  class="conwii tw-res-sec"
+  id="twReservarRoot"
+  data-lang={idioma}
+  data-moneda={monedaDef}
+  data-encuentro={puntoEncuentro}
+  data-referencia={puntoRef}
+  data-ref-img={puntoImg}
+  data-maps-url={puntoMaps}
+  data-ws-tel={aj.whatsappOverride || appContacto.whatsapp || ''}
+  data-wa-tpl={ajLang.waPlantillaDetalle || 'Hola, reserva #{codigo}: "{tour}" | {fecha} | {pax} pax | {horario} | {total}'}
+  data-hoy={hoyIso}
+  data-manana={mananaIso}
+  data-finde={sabIso}
+>
+  <script type="application/json" id="twResCatalogo" set:html={JSON.stringify(toursCatalogo)} />
+  <script type="application/json" id="twResUi" set:html={JSON.stringify(ui)} />
+
+  <header class="tw-res-head">
+    <div>
+      <h1>{ui.title}</h1>
+      <p>{ui.sub}</p>
+    </div>
+    <span class="tw-res-top-badge">
+      <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+      <span>{ui.badge}</span>
+    </span>
+  </header>
+
+  <form id="twResForm" class="tw-res-form-grid" novalidate>
+    <input type="text" id="resTrap" name="website" tabindex="-1" autocomplete="off" hidden aria-hidden="true" />
+
+    <!-- ── COLUMNA IZQUIERDA (3 CARDS LIMPIAS) ── -->
+    <div class="tw-res-col">
+      <!-- 1. EXPERIENCIA, VIAJEROS & MONEDA -->
+      <div class="tw-res-card">
+        <h2 class="tw-res-sec-tit"><i class="fa-solid fa-compass" aria-hidden="true"></i> <span>{ui.secTour}</span></h2>
+
+        <div class="tw-res-field">
+          <label for="resTourSel">{ui.lblTour}</label>
+          <select id="resTourSel" class="tw-res-inp">
+            {toursCatalogo.map((t: any) => (
+              <option value={t.id} selected={t.id === tourInit.id}>
+                #{t.id} · {t.titulo}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div class="tw-res-sold-banner" id="resSoldBanner" hidden={!tourInit.agotado}>
+          <span><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {ui.agotadoAlert}</span>
+          <button type="button" class="tw-res-chip is-danger" id="resSwitchAvailBtn">{ui.elegirDisponible}</button>
+        </div>
+
+        <div class="tw-res-row-2">
+          <div class="tw-res-field">
+            <label>{ui.lblPax}</label>
+            <div class="tw-res-pax-wrap">
+              <div class="tw-res-stepper">
+                <button type="button" id="resPaxMinus" aria-label="-1"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                <strong id="resPaxVal">1</strong>
+                <button type="button" id="resPaxPlus" aria-label="+1"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+              </div>
+              <div class="tw-res-pax-chips" id="resPaxChips">
+                {[1, 2, 4, 6].map((n) => (
+                  <button type="button" class={`tw-res-chip ${n === 1 ? 'is-active' : ''}`} data-qpax={n}>{n}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div class="tw-res-field">
+            <label>{ui.lblCurr}</label>
+            <div class="sb-curr tw-res-curr" role="group" aria-label="USD / PEN">
+              {monedas.map((m: any) => {
+                const on = m.id === monedaDef;
+                return (
+                  <button type="button" class={`sb-curr-btn ${on ? 'is-active' : ''}`} data-curr={m.id} aria-pressed={on ? 'true' : 'false'}>
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. CALENDARIO LUN..DOM + TURNOS + PUNTO DE ENCUENTRO HAWKA -->
+      <div class="tw-res-card">
+        <div class="tw-res-cal-head">
+          <h2 class="tw-res-sec-tit"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> <span>{ui.secCal}</span></h2>
+          <div class="tw-res-quick" id="resQuickDays">
+            <button type="button" class="tw-res-chip" data-qdate={hoyIso}>{ui.hoy}</button>
+            <button type="button" class="tw-res-chip is-active" data-qdate={mananaIso}>{ui.manana}</button>
+            <button type="button" class="tw-res-chip" data-qdate={sabIso}>{ui.finSemana}</button>
+          </div>
+        </div>
+
+        <div class="tw-res-cal-box" id="resCalBox">
+          <div class="tw-res-cal-nav">
+            <button type="button" id="resCalPrev" aria-label="Previous month"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+            <strong id="resCalMesLbl">{monthLabel}</strong>
+            <button type="button" id="resCalNext" aria-label="Next month"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+          </div>
+          <div class="tw-res-cal-grid" id="resCalGrid">
+            {wdLabels.map((wd) => <span class={`tw-res-cal-wd ${wd.wknd ? 'is-wknd' : ''}`}>{wd.txt}</span>)}
+            {mesCells.map((c) => c ? (
+              <button
+                type="button"
+                class={`tw-res-cal-day ${c.today ? 'is-today' : ''} ${c.selected ? 'is-selected' : ''} ${c.wknd ? 'is-wknd' : ''}`}
+                data-cal-date={c.iso}
+                disabled={c.disabled}
+                aria-label={c.iso}
+              >
+                {c.dia}
+              </button>
+            ) : <span />)}
+          </div>
+        </div>
+
+        <div class="tw-res-field">
+          <label>{ui.lblHora}</label>
+          <div class="tw-res-hours" id="resHoursGrid">
+            {tourInit.horarios.map((h: string, i: number) => (
+              <button type="button" class={`tw-res-hour-btn ${i === 0 ? 'is-selected' : ''}`} data-hour={h}>
+                <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                <span>{h}</span>
+              </button>
+            ))}
+          </div>
+          <p class="tw-res-no-hours" id="resNoHours" hidden>{ui.noHorarios}</p>
+        </div>
+
+        <p class="tw-res-promo-note" id="resPromoNote" hidden>
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          <span id="resPromoNoteTxt"></span>
+        </p>
+
+        <!-- PUNTO DE ENCUENTRO OFICIAL (Hospedaje Hawka · Foto Ampliable + Maps) -->
+        <div class="tw-res-meet">
+          <img
+            src={puntoImg}
+            alt={puntoRef}
+            width="92"
+            height="69"
+            loading="lazy"
+            decoding="async"
+            class="tw-res-meet-img"
+            data-witip={ui.ampliarFoto}
+          />
+          <div class="tw-res-meet-info">
+            <div class="tw-res-meet-head">
+              <strong><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {ui.encuentroTit}</strong>
+              <span class="tw-res-meet-ref">{ui.referenciaLbl}: <b>{puntoRef}</b></span>
+            </div>
+            <p>{puntoEncuentro}</p>
+            <a href={puntoMaps} target="_blank" rel="noopener noreferrer" class="tw-res-tour-link">
+              <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+              <span>{ui.verMapa}</span>
+              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. TUS DATOS DE CONFIRMACIÓN -->
+      <div class="tw-res-card">
+        <div class="tw-res-cal-head">
+          <h2 class="tw-res-sec-tit"><i class="fa-solid fa-user-check" aria-hidden="true"></i> <span>{ui.secDatos}</span></h2>
+          <span class="tw-res-auth-pill" id="resAuthPill" hidden>
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i> <span>{ui.authPill}</span>
+          </span>
+        </div>
+
+        <div class="tw-res-field">
+          <label for="resNombre">{ui.lblNombre}</label>
+          <input type="text" id="resNombre" class="tw-res-inp" required maxlength="140" placeholder={ui.phNombre} autocomplete="name" />
+          <small class="tw-res-err" id="errNombre" hidden>{ui.errNombre}</small>
+        </div>
+
+        <div class="tw-res-row-2">
+          <div class="tw-res-field">
+            <label for="resEmail">{ui.lblEmail}</label>
+            <input type="email" id="resEmail" class="tw-res-inp" required maxlength="200" placeholder={ui.phEmail} autocomplete="email" />
+            <small class="tw-res-err" id="errEmail" hidden>{ui.errEmail}</small>
+          </div>
+          <div class="tw-res-field">
+            <label for="resWa">{ui.lblWa}</label>
+            <div class="tw-res-phone-wrap">
+              <div class="tw-res-dial-box">
+                <span class="tw-res-flag" id="resDialFlag" aria-hidden="true"></span>
+                <select id="resDialSel" class="tw-res-dial-sel" aria-label="Country code">
+                  {DIAL_PAISES.map(([iso, code, lbl]) => (
+                    <option value={code} data-iso={iso} title={lbl} selected={code === dialInit}>{code}</option>
+                  ))}
+                </select>
+              </div>
+              <input type="tel" id="resWa" class="tw-res-inp" required maxlength="30" placeholder="999 888 777" autocomplete="tel-national" />
+            </div>
+            <small class="tw-res-err" id="errWa" hidden>{ui.errWa}</small>
+          </div>
+        </div>
+
+        <div class="tw-res-field">
+          <label for="resNotas">{ui.lblNotas}</label>
+          <div class="tw-res-note-chips" id="resNotaChips">
+            {notasChips.map((chip: string) => (
+              <button type="button" class="tw-res-chip" data-qnote={chip}>+ {chip}</button>
+            ))}
+          </div>
+          <textarea id="resNotas" class="tw-res-inp" rows="2" maxlength="500" placeholder={ui.phNotas}></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── COLUMNA DERECHA STICKY: TRUST CARD D1 + PROGRESO + TICKET ── -->
+    <aside class="tw-res-aside">
+      <article class="tw-res-trust">
+        <div class="tw-res-trust-media">
+          <img id="resTrustImg" src={tourInit.imagen} alt={tourInit.titulo} width="480" height="270" loading="eager" decoding="async" />
+          <span class={`tw-res-status ${tourInit.agotado ? 'is-sold' : 'is-ok'}`} id="resTrustStatus">
+            <i class="fa-solid fa-circle" aria-hidden="true"></i>
+            <span id="resTrustStatusTxt">{tourInit.agotado ? ui.agotadoTag : ui.disponibleHoy}</span>
+          </span>
+          <span class="tw-res-save-badge" id="resTourSave" hidden={!saveBadgeInit}>
+            {saveBadgeInit}
+          </span>
+        </div>
+
+        <div class="tw-res-trust-body">
+          <h3 id="resTrustTit">{tourInit.titulo}</h3>
+          <div class="tw-res-trust-meta">
+            <span class="tw-res-meta-item is-rate" id="resTrustRate" hidden={!(tourInit.reviewsTotal > 0)}>
+              <i class="fa-solid fa-star" aria-hidden="true"></i>
+              <strong id="resTrustRateVal">{tourInit.rating}</strong>
+              <span id="resTrustRevCnt">({String(ui.resumenReviews).replace('{n}', String(tourInit.reviewsTotal))})</span>
+            </span>
+            <span class="tw-res-meta-item"><i class="fa-regular fa-clock" aria-hidden="true"></i> <span id="resTrustDur">{tourInit.duracion}</span></span>
+            <span class="tw-res-meta-item" id="resTourCupo" data-witip={ui.sinLimite}>
+              <i class="fa-solid fa-users" aria-hidden="true"></i>
+              <span>{tourInit.cupoDia > 0 ? String(ui.cuposDia).replace('{n}', String(tourInit.cupoDia)) : ui.sinLimite}</span>
+            </span>
+          </div>
+
+          <div class="tw-res-incluye" id="resTrustIncluye" hidden={!tourInit.incluye.length}>
+            {tourInit.incluye.map((inc: string) => (
+              <span class="tw-res-inc-chip"><i class="fa-solid fa-check" aria-hidden="true"></i> {inc}</span>
+            ))}
+          </div>
+
+          <a id="resTrustLink" href={tourInit.urlDetalle} target="_blank" rel="noopener noreferrer" class="tw-res-tour-link">
+            <span>{ui.verTour}</span> <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+          </a>
+        </div>
+      </article>
+
+      <div class="tw-res-card">
+        <div class="tw-res-prog-head">
+          <h2 class="tw-res-sec-tit"><i class="fa-solid fa-list-check" aria-hidden="true"></i> <span>{ui.progTitle}</span></h2>
+          <strong class="tw-res-prog-pct" id="resProgPct">50%</strong>
+        </div>
+        <div class="tw-res-prog-track"><div class="tw-res-prog-fill" id="resProgFill" style="width:50%"></div></div>
+
+        <ul class="tw-res-steps" aria-label={ui.progTitle}>
+          <li class="is-ok" id="resStep1"><span class="tw-res-dot"><i class="fa-solid fa-check" aria-hidden="true"></i></span><small>{ui.step1}</small></li>
+          <li class="is-ok" id="resStep2"><span class="tw-res-dot"><i class="fa-solid fa-check" aria-hidden="true"></i></span><small>{ui.step2}</small></li>
+          <li id="resStep3"><span class="tw-res-dot">3</span><small>{ui.step3}</small></li>
+          <li id="resStep4"><span class="tw-res-dot">4</span><small>{ui.step4}</small></li>
+        </ul>
+
+        <div class="tw-res-ticket-rows">
+          <div class="tw-res-trow"><span>{ui.fechaLbl}</span><strong id="resSumFecha">{fmtFechaHumana(mananaIso)} · {tourInit.horarios[0]}</strong></div>
+          <div class="tw-res-trow"><span>{ui.entregaLbl}</span><strong id="resSumEntrega">{puntoRef}</strong></div>
+          <div class="tw-res-trow"><span id="resSumMath">{String(ui.unitLbl).replace('{unit}', precioInitTxt).replace('{pax}', '1')}</span><strong id="resSumSub">{precioInitTxt}</strong></div>
+          <div class="tw-res-trow is-save" id="resSumSaveRow" hidden={!ahorroInitTxt}>
+            <span id="resSumSaveLbl"><i class="fa-solid fa-tag" aria-hidden="true"></i> {prInit.enPromo ? `${ui.precioRegular}: ${baseInitTxt}` : String(ui.ahorroTxt).replace('{pct}', String(tourInit.ahorroPct))}</span>
+            <strong id="resSumSaveAmt">{ahorroInitTxt ? `-${ahorroInitTxt}` : ''}</strong>
+          </div>
+          <div class="tw-res-trow is-total">
+            <span>{ui.totalLbl}</span>
+            <strong id="resSumTotal" data-price-pen={prInit.penFinal} data-price-usd={prInit.usdFinal} data-price-pax="1">{precioInitTxt}</strong>
+          </div>
+        </div>
+
+        <div class="tw-res-cancel-note" id="resCancelNote" data-witip={ui.sinCancelTxt}>
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+          <span id="resCancelTxt">
+            {tourInit.cancelHoras > 0 ? String(ui.cancelTxt).replace('{h}', String(tourInit.cancelHoras)) : ui.sinCancelTxt}
+          </span>
+        </div>
+
+        <button type="submit" id="resBtnSubmit" class="tw-res-submit" disabled={tourInit.agotado}>
+          <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+          <span>{ui.btnConfirmar}</span>
+        </button>
+
+        <a href={waAltUrl} target="_blank" rel="noopener noreferrer" class="tw-res-wa-alt" id="resWaAltLink">
+          <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+          <span>{ui.btnWaAlt}</span>
+        </a>
+      </div>
+    </aside>
+  </form>
+
+  <!-- ── BARRA STICKY MÓVIL (<= 960px) ── -->
+  <div class="tw-res-mbar" id="resMobileBar">
+    <div>
+      <small id="resMobMeta">1 pax · {tourInit.horarios[0]}</small>
+      <strong id="resMobTotal">{precioInitTxt}</strong>
+    </div>
+    <button type="button" id="resMobSubmit" class="tw-res-submit" disabled={tourInit.agotado}>
+      <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+      <span>{ui.btnConfirmar}</span>
+    </button>
+  </div>
+
+  <!-- ── BOARDING PASS / VOUCHER DE CONFIRMACIÓN ── -->
+  <div class="tw-res-ok" id="resSuccessCard" hidden>
+    <div class="tw-res-ok-top">
+      <div class="tw-res-ok-ico"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></div>
+      <span class="tw-res-pill is-save"><i class="fa-solid fa-bolt" aria-hidden="true"></i> {ui.estadoPendiente}</span>
+      <h2>{ui.okTit}</h2>
+      <p>{ui.okDesc}</p>
+    </div>
+
+    <div class="tw-res-ok-perf" aria-hidden="true"><span></span></div>
+
+    <div class="tw-res-ok-body">
+      <div class="tw-res-ok-code">
+        <div>
+          <small>{ui.okCodigo}</small>
+          <strong id="resOkCodigo">TW-50001-XXXX</strong>
+        </div>
+        <button type="button" class="tw-res-copy-btn" id="resOkCopyBtn" data-witip={ui.copiarCodigo}>
+          <i class="fa-regular fa-copy" aria-hidden="true"></i> <span>{ui.copiarCodigo}</span>
+        </button>
+      </div>
+
+      <p id="resOkEmailTxt" class="tw-res-ok-email"></p>
+      <div class="tw-res-ticket-rows" id="resOkResumen"></div>
+
+      <div class="tw-res-meet tw-res-ok-meet">
+        <img src={puntoImg} alt={puntoRef} width="84" height="63" loading="lazy" class="tw-res-meet-img" />
+        <div class="tw-res-meet-info">
+          <div class="tw-res-meet-head">
+            <strong><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {puntoRef}</strong>
+          </div>
+          <p>{puntoEncuentro}</p>
+          <a href={puntoMaps} target="_blank" rel="noopener noreferrer" class="tw-res-tour-link">
+            <span>{ui.verMapa}</span> <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="tw-res-ok-acts">
+        <a href="#" target="_blank" rel="noopener noreferrer" class="tw-res-ok-ws" id="resOkWsBtn">
+          <i class="fa-brands fa-whatsapp" aria-hidden="true"></i> <span>{ui.okWs}</span>
+        </a>
+        <a href="#" target="_blank" rel="noopener noreferrer" class="tw-res-ok-sec" id="resOkCalBtn">
+          <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i> <span>{ui.okCal}</span>
+        </a>
+        <button type="button" class="tw-res-ok-sec" id="resOkIcsBtn">
+          <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> <span>{ui.okIcs}</span>
+        </button>
+        <button type="button" class="tw-res-ok-sec" id="resOkPrintBtn">
+          <i class="fa-solid fa-print" aria-hidden="true"></i> <span>{ui.okPrint}</span>
+        </button>
+      </div>
+
+      <button type="button" class="tw-res-new-btn" id="resOkNewBtn">
+        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> {ui.okOtro}
+      </button>
+    </div>
+  </div>
+</section>

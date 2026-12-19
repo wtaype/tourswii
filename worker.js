@@ -112,18 +112,8 @@ async function verificarJwtRS256(token, jwksUrl, validarClaims) {
   return okSig ? payload : null;
 }
 
-async function verificarGestorFirebase(request, env) {
-  const projectId = env.FIREBASE_PROJECT_ID || 'tourswii';
+async function validarAppCheckOpcional(request, env) {
   const projectNumber = String(env.FIREBASE_PROJECT_NUMBER || '357793021260').trim();
-  const authHdr = request.headers.get('Authorization') || '';
-  const token = authHdr.startsWith('Bearer ') ? authHdr.slice(7).trim() : '';
-  if (!token) return { error: 'No autorizado', status: 401 };
-
-  const payload = await verificarJwtRS256(token, AUTH_JWKS_URL, (p) =>
-    p.aud === projectId && p.iss === `https://securetoken.google.com/${projectId}` && Boolean(p.sub)
-  ).catch(() => null);
-  if (!payload) return { error: 'Token Firebase inválido o expirado', status: 401 };
-
   const appCheckHdr = (request.headers.get('X-Firebase-AppCheck') || '').trim();
   if (appCheckHdr) {
     const acOk = await verificarJwtRS256(appCheckHdr, APPCHECK_JWKS_URL, (p) => {
@@ -134,6 +124,23 @@ async function verificarGestorFirebase(request, env) {
   } else if (String(env.APP_CHECK_ENFORCED || '') === 'true') {
     return { error: 'Falta cabecera X-Firebase-AppCheck', status: 403 };
   }
+  return { ok: true, appCheckHdr };
+}
+
+async function verificarGestorFirebase(request, env) {
+  const projectId = env.FIREBASE_PROJECT_ID || 'tourswii';
+  const authHdr = request.headers.get('Authorization') || '';
+  const token = authHdr.startsWith('Bearer ') ? authHdr.slice(7).trim() : '';
+  if (!token) return { error: 'No autorizado', status: 401 };
+
+  const payload = await verificarJwtRS256(token, AUTH_JWKS_URL, (p) =>
+    p.aud === projectId && p.iss === `https://securetoken.google.com/${projectId}` && Boolean(p.sub)
+  ).catch(() => null);
+  if (!payload) return { error: 'Token Firebase inválido o expirado', status: 401 };
+
+  const ac = await validarAppCheckOpcional(request, env);
+  if (ac.error) return ac;
+  const appCheckHdr = ac.appCheckHdr;
 
   const now = Date.now();
   const rolHit = _rolCache.get(payload.sub);
@@ -608,6 +615,41 @@ async function handlePublicMedia(request, env, url, ctx) {
   return res;
 }
 
+async function handleCorreoProxy(request, env, url) {
+  if (request.method !== 'POST') return json({ ok: false, error: 'Método no permitido' }, 405);
+  const esStaff = url.pathname === '/api/correo/enviar' || Boolean(request.headers.get('Authorization'));
+  if (esStaff) {
+    const auth = await verificarGestorFirebase(request, env);
+    if (auth?.error) return json({ ok: false, error: auth.error }, auth.status);
+  } else {
+    const ac = await validarAppCheckOpcional(request, env);
+    if (ac?.error) return json({ ok: false, error: ac.error }, ac.status);
+  }
+
+  const subPath = esStaff ? '/enviar' : '/';
+  const rawBody = await request.text();
+  if (!rawBody || rawBody.length > 65536) return json({ ok: false, error: 'Payload de correo inválido' }, 400);
+
+  const fwdHeaders = new Headers({ 'Content-Type': 'application/json' });
+  const authHdr = request.headers.get('Authorization');
+  const acHdr = request.headers.get('X-Firebase-AppCheck');
+  if (authHdr) fwdHeaders.set('Authorization', authHdr);
+  if (acHdr) fwdHeaders.set('X-Firebase-AppCheck', acHdr);
+
+  const workerUrl = String(env.CORREO_WORKER_URL || '').trim().replace(/\/+$/, '');
+  let res;
+  if (env.CORREO?.fetch) {
+    res = await env.CORREO.fetch(new Request(`https://correo-tourswii${subPath}`, { method: 'POST', headers: fwdHeaders, body: rawBody }));
+  } else if (workerUrl) {
+    res = await fetch(`${workerUrl}${subPath}`, { method: 'POST', headers: fwdHeaders, body: rawBody });
+  } else {
+    return json({ ok: true, skipped: true, reason: 'Service Binding CORREO no enlazado aún en Cloudflare' }, 200);
+  }
+
+  const payload = await res.json().catch(() => ({ ok: res.ok }));
+  return json(payload, res.status);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -615,6 +657,7 @@ export default {
       if (url.pathname.startsWith('/media/')) return await handlePublicMedia(request, env, url, ctx);
       if (url.pathname === '/api/public/tourswii') return await handlePublicTourswii(request, env, url, ctx);
       if (url.pathname === '/api/reviews') return await handlePublicReviews(request, env, url, ctx);
+      if (url.pathname === '/api/correo' || url.pathname === '/api/correo/enviar') return await handleCorreoProxy(request, env, url);
       if (url.pathname === '/api/ai') return handleGestorRuta('ai', request, env, url);
       if (url.pathname.startsWith('/api/gestor/')) return await handleGestorRuta(url.pathname.slice('/api/gestor/'.length), request, env, url);
       if (url.pathname.startsWith('/api/')) return json({ ok: false, error: 'Not found' }, 404);

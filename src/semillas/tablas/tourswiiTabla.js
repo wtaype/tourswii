@@ -122,6 +122,8 @@ export function normalizarTourswii(raw = {}, seed = tourswiiSeed) {
     whatsapp: d.contacto?.whatsapp ?? b.contacto?.whatsapp ?? '',
     correo: d.contacto?.correo ?? b.contacto?.correo ?? '',
     direccion: d.contacto?.direccion ?? b.contacto?.direccion ?? '',
+    referencia: d.contacto?.referencia ?? b.contacto?.referencia ?? '',
+    referenciaImg: d.contacto?.referenciaImg ?? b.contacto?.referenciaImg ?? '',
     mapsUrl: d.contacto?.mapsUrl ?? b.contacto?.mapsUrl ?? '',
     mapsEmbed: d.contacto?.mapsEmbed ?? b.contacto?.mapsEmbed ?? ''
   };

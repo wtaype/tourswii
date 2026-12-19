@@ -18,6 +18,7 @@ import {
   TOURS_SEMILLA
 } from '@semillas/tours.js';
 import {
+  BASE_TOUR_ID,
   SLUG_MIN_LEN,
   normalizarFechaIntl,
   slugifyTour,
@@ -25,7 +26,9 @@ import {
   normalizarPlataformaTour,
   normalizarIdiomaTour,
   normalizarTour,
-  ordenarTours
+  ordenarTours,
+  hoyPeruIso,
+  resolverPrecioTour
 } from '@semillas/tablas/toursTabla.js';
 import { normalizarAjustesTours } from '@semillas/tablas/tourswiiTabla.js';
 import { LISTA_IDIOMAS } from '@idioma';
@@ -35,6 +38,7 @@ import { loadAuth } from '@feature/auth/firebaseLoader.js';
 import { actualizarCentral, eliminarCentral } from '@core/servicios/actualizar.js';
 
 export {
+  BASE_TOUR_ID,
   COLECCION_TOURS,
   DOC_AJUSTES_ID,
   STORAGE_KEY_TOURS,
@@ -53,6 +57,8 @@ export {
   normalizarIdiomaTour,
   normalizarTour,
   ordenarTours,
+  hoyPeruIso,
+  resolverPrecioTour,
   normalizarAjustesTours
 };
 export const IDIOMAS_DISPONIBLES = LISTA_IDIOMAS;
@@ -61,9 +67,16 @@ const STORAGE_TS_TOURS = `${STORAGE_KEY_TOURS}_ts`;
 const STORAGE_TS_AJUSTES = `${STORAGE_KEY_TOURS_AJUSTES}_ts`;
 const STORAGE_DEL_SEEDS = `${STORAGE_KEY_TOURS}_del_seeds`;
 const CACHE_TTL_MS = 10 * 60 * 1000;
+const _guardandoIds = new Set();
 
 export const fechaHoyIntl = () => normalizarFechaIntl('');
 export const esTourEnD1 = (tour) => Boolean(tour?.actualizado);
+export const esTourGuardando = (id) => _guardandoIds.has(Math.trunc(Number(id)));
+
+export function generarSiguienteTourId(lista = []) {
+  const fuente = [...(Array.isArray(lista) && lista.length ? lista : obtenerToursLocal()), ...TOURS_SEMILLA];
+  return fuente.reduce((m, t) => Math.max(m, Math.trunc(Number(t?.id ?? t?.docId ?? 0) || 0)), BASE_TOUR_ID - 1) + 1;
+}
 
 export function formatearActualizado(iso = '') {
   if (!iso) return 'Sin guardar en D1';
@@ -147,11 +160,12 @@ export function combinarSemillasEnAdmin(lista = []) {
   let ocultas = new Set();
   try {
     const raw = getls(STORAGE_DEL_SEEDS);
-    if (Array.isArray(raw)) ocultas = new Set(raw);
+    if (Array.isArray(raw)) ocultas = new Set(raw.map(String));
   } catch {}
-  const presentes = new Set(base.flatMap((t) => [t.id, t.docId, t.slug].filter(Boolean)));
+  const presentes = new Set(base.flatMap((t) => [t.id, t.docId, t.slug].filter(Boolean).map(String)));
   for (const s of TOURS_SEMILLA) {
-    if (!presentes.has(s.id) && !presentes.has(s.slug) && !ocultas.has(s.id) && !ocultas.has(s.docId)) {
+    const sid = String(s.id);
+    if (!presentes.has(sid) && !presentes.has(s.slug) && !ocultas.has(sid) && !ocultas.has(String(s.docId))) {
       base.push(normalizarTour(s));
     }
   }
@@ -222,22 +236,25 @@ export async function sincronizarToursD1(forzar = false) {
 
 export const sincronizarToursFirestore = sincronizarToursD1;
 
-export async function guardarTourCentral(tourRaw = {}, opciones = {}) {
+export function guardarTourCentral(tourRaw = {}, opciones = {}) {
   const actuales = combinarSemillasEnAdmin(obtenerToursLocal());
-  const idBase = slugifyTour(tourRaw.id || tourRaw.docId || tourRaw.slug || tourRaw.idiomas?.es?.titulo) || 'tour';
-  const ocupados = new Set(actuales.filter((t) => t.id !== idBase).map((t) => t.slug));
+  const rawNum = Math.trunc(Number(tourRaw.id ?? tourRaw.docId ?? 0));
+  const idNum = Number.isInteger(rawNum) && rawNum >= BASE_TOUR_ID ? rawNum : generarSiguienteTourId(actuales);
+  const ocupados = new Set(actuales.filter((t) => Number(t.id) !== idNum).map((t) => t.slug));
   const norm = normalizarTour({
     ...tourRaw,
-    id: idBase,
-    docId: idBase,
+    id: idNum,
+    docId: idNum,
     fecha: normalizarFechaIntl(tourRaw.fecha),
-    slug: asegurarSlugValido(tourRaw.slug || tourRaw.idiomas?.es?.titulo, idBase, ocupados)
+    slug: asegurarSlugValido(tourRaw.slug || tourRaw.idiomas?.es?.titulo, `tour-${idNum}`, ocupados)
   });
 
-  const guardadosPrev = obtenerToursLocal().filter((t) => esTourEnD1(t) && t.id !== norm.id);
+  const guardadosPrev = obtenerToursLocal().filter((t) => esTourEnD1(t) && Number(t.id) !== norm.id);
   const ordenadosLocal = ordenarTours([...guardadosPrev, norm]);
+  const segundoPlano = opciones.enSegundoPlano !== false;
+  if (segundoPlano) _guardandoIds.add(norm.id);
 
-  const res = await actualizarCentral({
+  const res = actualizarCentral({
     modulo: 'productos',
     coleccion: COLECCION_TOURS,
     docId: norm.id,
@@ -247,31 +264,53 @@ export async function guardarTourCentral(tourRaw = {}, opciones = {}) {
     listaStorage: ordenadosLocal,
     redeploy: opciones.redeploy !== false,
     reemplazar: true,
+    enSegundoPlano: segundoPlano,
     forzarWrite: Boolean(opciones.forzarWrite ?? true),
-    mensajeExito: opciones.mensajeExito || `Tour "${norm.idiomas.es.titulo || norm.slug}" guardado en D1.`
+    mensajeExito: opciones.mensajeExito || `Tour #${norm.id} guardado en D1.`,
+    onSync: (datoSrv) => {
+      _guardandoIds.delete(norm.id);
+      toursEnD1 = true;
+      const synced = normalizarTour(datoSrv || norm);
+      const baseActual = obtenerToursLocal().filter((t) => esTourEnD1(t) && Number(t.id) !== synced.id);
+      const ordenados = ordenarTours([...baseActual, synced]);
+      savels(STORAGE_KEY_TOURS, ordenados, null);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(EVENTO_TOURS_ACTUALIZADO, { detail: ordenados }));
+      }
+    },
+    onError: () => {
+      _guardandoIds.delete(norm.id);
+    }
   });
 
-  const finalTour = res?.datos ? normalizarTour(res.datos) : norm;
-  const ordenados = ordenarTours([...guardadosPrev, finalTour]);
-  if (res?.ok) {
-    toursEnD1 = true;
-    savels(STORAGE_KEY_TOURS, ordenados, null);
+  if (segundoPlano) {
+    return { ...res, tour: norm, tours: ordenadosLocal };
   }
-  return { ...res, tour: finalTour, tours: ordenados };
+  return Promise.resolve(res).then((r) => {
+    _guardandoIds.delete(norm.id);
+    const finalTour = r?.datos ? normalizarTour(r.datos) : norm;
+    const ordenados = ordenarTours([...guardadosPrev, finalTour]);
+    if (r?.ok) {
+      toursEnD1 = true;
+      savels(STORAGE_KEY_TOURS, ordenados, null);
+    }
+    return { ...r, tour: finalTour, tours: ordenados };
+  });
 }
 
-export async function eliminarTourCentral(tourId) {
+export function eliminarTourCentral(tourId) {
   const cleanId = String(tourId || '').trim();
+  const numId = Math.trunc(Number(cleanId));
   const todos = combinarSemillasEnAdmin(obtenerToursLocal());
-  const target = todos.find((t) => t.id === cleanId || t.docId === cleanId);
-  const filtrados = obtenerToursLocal().filter((t) => t.id !== cleanId && t.docId !== cleanId && esTourEnD1(t));
+  const target = todos.find((t) => String(t.id) === cleanId || String(t.docId) === cleanId || Number(t.id) === numId);
+  const filtrados = obtenerToursLocal().filter((t) => String(t.id) !== cleanId && String(t.docId) !== cleanId && Number(t.id) !== numId && esTourEnD1(t));
 
   if (typeof localStorage !== 'undefined') {
-    const seedHit = TOURS_SEMILLA.find((s) => s.id === cleanId || s.docId === cleanId);
+    const seedHit = TOURS_SEMILLA.find((s) => String(s.id) === cleanId || String(s.docId) === cleanId || Number(s.id) === numId);
     if (seedHit) {
       try {
         const prev = getls(STORAGE_DEL_SEEDS);
-        savels(STORAGE_DEL_SEEDS, Array.from(new Set([...(Array.isArray(prev) ? prev : []), seedHit.id, seedHit.docId])), null);
+        savels(STORAGE_DEL_SEEDS, Array.from(new Set([...(Array.isArray(prev) ? prev.map(String) : []), String(seedHit.id), String(seedHit.docId)])), null);
       } catch {}
     }
   }
@@ -282,7 +321,7 @@ export async function eliminarTourCentral(tourId) {
     return { ok: true, tours: combinarSemillasEnAdmin(filtrados) };
   }
 
-  const res = await eliminarCentral({
+  const res = eliminarCentral({
     modulo: 'productos',
     coleccion: COLECCION_TOURS,
     docId: target.id || cleanId,
@@ -290,14 +329,15 @@ export async function eliminarTourCentral(tourId) {
     evento: EVENTO_TOURS_ACTUALIZADO,
     listaStorage: filtrados,
     redeploy: true,
-    mensajeExito: 'Tour eliminado de D1.'
+    enSegundoPlano: true,
+    mensajeExito: `Tour #${target.id || cleanId} eliminado de D1.`
   });
   return { ...res, tours: combinarSemillasEnAdmin(filtrados) };
 }
 
-export async function guardarAjustesToursCentral(ajustesRaw = {}) {
+export function guardarAjustesToursCentral(ajustesRaw = {}) {
   const norm = normalizarAjustesTours(ajustesRaw);
-  const res = await actualizarCentral({
+  return actualizarCentral({
     modulo: 'ajustesTours',
     coleccion: 'ajustesTours',
     docId: DOC_AJUSTES_ID,
@@ -306,11 +346,11 @@ export async function guardarAjustesToursCentral(ajustesRaw = {}) {
     datos: norm,
     redeploy: true,
     reemplazar: true,
+    enSegundoPlano: true,
     forzarWrite: Boolean(ajustesToursEnD1 === false),
-    mensajeExito: 'Ajustes de Tours guardados en D1 (0ms).'
+    mensajeExito: 'Ajustes de Tours guardados en D1.',
+    onSync: () => { ajustesToursEnD1 = true; }
   });
-  if (res?.ok) ajustesToursEnD1 = true;
-  return res;
 }
 
 /** Extrae FAQs únicas desde los tours activos para Home FAQPage JSON-LD y acordeón SSR 1:1. */

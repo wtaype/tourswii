@@ -1,6 +1,6 @@
 ---
 // src/feature/personal/modulos/clientes/Clientes.astro
-// 👥 Módulo /personal/clientes — Moderación de Reseñas Reales Cloudflare D1 (Aceptar / Declinar / Responder)
+// 👥 Módulo /personal/clientes — Centro de Reservas Directas (Firestore) & Moderación de Reseñas (D1)
 import { datosTours, ordenarTours, getTourLang } from '@feature/personal/modulos/productos/dataProductos.js';
 
 const tours = ordenarTours(datosTours || []);
@@ -11,21 +11,27 @@ const tours = ordenarTours(datosTours || []);
     <div>
       <div class="cl-head-top">
         <h1 class="cl-title">
-          <i class="fa-solid fa-address-book" aria-hidden="true"></i>
-          <span>Clientes &amp; Reseñas</span>
+          <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+          <span>Reservas &amp; Clientes</span>
         </h1>
         <span class="cl-pill" id="clPendBadge">0 pendientes</span>
       </div>
-      <p class="cl-sub">
-        Modera en 1 clic las reseñas reales enviadas por viajeros en Cloudflare D1 antes de publicarlas en la web.
+      <p class="cl-sub" id="clSubTxt">
+        Confirma reservas directas de Firestore en 1 clic, envía confirmaciones por correo/WhatsApp y modera reseñas D1.
       </p>
     </div>
 
     <div class="cl-actions">
-      <div class="cl-tabs" role="tablist" aria-label="Secciones de clientes">
-        <button type="button" class="cl-tab is-active" role="tab" aria-selected="true">
+      <div class="cl-tabs" id="clTabs" role="tablist" aria-label="Secciones de clientes">
+        <button type="button" class="cl-tab is-active" role="tab" aria-selected="true" data-cl-tab="reservas">
+          <i class="fa-solid fa-ticket" aria-hidden="true"></i>
+          <span>Reservas</span>
+          <b id="clTabResCnt">(0)</b>
+        </button>
+        <button type="button" class="cl-tab" role="tab" aria-selected="false" data-cl-tab="reviews">
           <i class="fa-solid fa-star" aria-hidden="true"></i>
           <span>Reviews D1</span>
+          <b id="clTabRevCnt"></b>
         </button>
       </div>
       <button type="button" class="ps-btn cl-btn-sync" id="clBtnSync">
@@ -36,44 +42,32 @@ const tours = ordenarTours(datosTours || []);
   </header>
 
   <div class="cl-toolbar">
-    <div class="cl-filters" id="clFiltros">
-      <button type="button" class="cl-filter is-active" data-cl-estado="pendiente">
-        <span>Pendientes</span><b id="clCntPend">(0)</b>
-      </button>
-      <button type="button" class="cl-filter" data-cl-estado="aprobada">
-        <span>Aprobadas</span><b id="clCntApro">(0)</b>
-      </button>
-      <button type="button" class="cl-filter" data-cl-estado="rechazada">
-        <span>Declinadas</span><b id="clCntRech">(0)</b>
-      </button>
-      <button type="button" class="cl-filter" data-cl-estado="todas">
-        <span>Todas</span><b id="clCntTodas">(0)</b>
-      </button>
-    </div>
+    <div class="cl-filters" id="clFiltros"></div>
 
     <div class="cl-tools-right">
-      <input type="search" id="clSearch" class="cl-inp" placeholder="Buscar nombre, país o texto..." aria-label="Buscar reseñas" />
+      <input type="search" id="clSearch" class="cl-inp" placeholder="Buscar código TW-, nombre, email o #tour..." aria-label="Buscar" />
       <select id="clFechaFilter" class="cl-sel" aria-label="Filtrar por fecha">
         <option value="0">Todas las fechas</option>
-        <option value="1">Hoy (24h)</option>
-        <option value="7">Últimos 7 días</option>
-        <option value="30">Último mes</option>
+        <option value="1">Hoy</option>
+        <option value="7">7 días</option>
+        <option value="30">30 días</option>
       </select>
-      <select id="clOrden" class="cl-sel" aria-label="Ordenar reseñas">
+      <select id="clOrden" class="cl-sel" aria-label="Ordenar">
         <option value="recientes">Más recientes</option>
         <option value="antiguas">Más antiguas</option>
+        <option value="proxima">Fecha de tour</option>
         <option value="mejor">Mejor puntaje</option>
       </select>
       <select id="clTourFilter" class="cl-sel" aria-label="Filtrar por tour">
         <option value="">Todos los tours</option>
         {tours.map((t: any) => (
-          <option value={t.slug}>{getTourLang(t, 'es', true).titulo || t.slug}</option>
+          <option value={t.slug} data-tour-id={t.id}>#{t.id} · {getTourLang(t, 'es', true).titulo || t.slug}</option>
         ))}
       </select>
     </div>
   </div>
 
-  <div class="cl-list" id="clRevList">
-    <p class="cl-empty">Cargando reseñas desde Cloudflare D1...</p>
+  <div class="cl-list" id="clMainList">
+    <p class="cl-empty">Cargando reservas desde Firestore...</p>
   </div>
 </section>

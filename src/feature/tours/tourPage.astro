@@ -13,10 +13,11 @@ import {
   getTourLang,
   obtenerMaxOtaRef,
   construirUrlWhatsAppTour,
-  resolverPlataformaMeta
+  resolverPlataformaMeta,
+  resolverPrecioTour
 } from '@feature/personal/modulos/productos/dataProductos.js';
 import { renderFotosReview } from './lib/listaPais.js';
-import { getFeatureLang, langPrincipal, buildRuta, type Idioma } from '@idioma';
+import { getCoreLang, getFeatureLang, langPrincipal, buildRuta, type Idioma } from '@idioma';
 
 interface Props {
   idioma?: Idioma;
@@ -24,6 +25,7 @@ interface Props {
 }
 
 const { idioma = langPrincipal, tour } = Astro.props;
+const tCore = getCoreLang(idioma);
 const locales = import.meta.glob<Record<string, any>>('./idioma/*.json', {
   eager: true,
   import: 'default'
@@ -53,15 +55,19 @@ const horarios: string[] = Array.isArray(tour.horarios) && tour.horarios.length
   ? tour.horarios
   : (Array.isArray(aj.horariosDefecto) && aj.horariosDefecto.length ? aj.horariosDefecto : [tour.horaSalida || '3:00 PM']);
 
-const pen = Number(tour.precios?.pen || 0);
-const usd = Number(tour.precios?.usd || 0);
+const prTour = resolverPrecioTour(tour);
+const pen = prTour.penFinal;
+const usd = prTour.usdFinal;
 const precioInicial = formatearTarifa(pen, usd, monedaDef, 1);
 const ssrRev = datosReviewsResumen?.[tour.slug] || null;
 const ssrTotal = Number(ssrRev?.total || 0);
 const ssrProm = ssrTotal > 0 ? Number(ssrRev?.promedio || 5).toFixed(1) : '';
 const ssrLista = Array.isArray(datosReviewsPublicas?.[tour.slug]) ? datosReviewsPublicas[tour.slug] : [];
 const ssrExacto = ssrTotal > 0 && ssrLista.length >= ssrTotal;
-const otaRef = obtenerMaxOtaRef(tour);
+const otaRaw = obtenerMaxOtaRef(tour);
+const otaRef = prTour.enPromo && (!otaRaw || prTour.pct >= otaRaw.ahorroPct)
+  ? { ahorroPct: prTour.pct, refUsd: prTour.usdBase, refPen: prTour.penBase }
+  : otaRaw;
 const waInicial = construirUrlWhatsAppTour({
   tour,
   ajustes: aj,
@@ -92,7 +98,9 @@ const chipEntries = [
   class="tw-tp-page"
   id="tourDetallePage"
   data-doc-id={tour.docId}
+  data-tour-id={tour.id}
   data-slug={tour.slug}
+  data-res-base={buildRuta('/reservar', idioma)}
   data-pen={pen}
   data-usd={usd}
   data-titulo={titulo}
@@ -139,6 +147,12 @@ const chipEntries = [
         <!-- 2. Badges de Confianza, Resumen & Chips Clave -->
         <div class="tw-tp-box tw-tp-strip">
           <div class="tw-tp-badges">
+            {tour.agotado && (
+              <span class="tw-tp-sold">
+                <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                <span>{ui.agotado}</span>
+              </span>
+            )}
             {tl.tag && <span class="tw-tp-tag">{tl.tag}</span>}
             <a href="#tpReviews" class="tw-tp-rate" id="tpTopRate">
               <span>{ui.reviewsBadgeLbl}</span>
@@ -521,10 +535,10 @@ const chipEntries = [
                 })}
               </div>
             </div>
-            {ui.cancelGratis && (
+            {Number(tour.cancelHoras ?? 24) > 0 && ui.cancelGratis && (
               <div class="tw-tp-book-cancel">
                 <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                <span>{ui.cancelGratis}</span>
+                <span>{String(ui.cancelGratis).replace('24', String(Number(tour.cancelHoras ?? 24)))}</span>
               </div>
             )}
           </div>
@@ -567,6 +581,13 @@ const chipEntries = [
               </strong>
             </div>
 
+            {!tour.agotado && (
+              <a href={`${buildRuta('/reservar', idioma)}?tour=${tour.id}`} class="tw-tp-res-btn" id="tpReserveBtn" data-astro-prefetch="viewport">
+                <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+                <span>{ajLang.btnReservar || tCore.cta?.reservar}</span>
+              </a>
+            )}
+
             <div class="tw-tp-wa-row">
               {platsActivas.map((plat: any) => {
                 const meta = resolverPlataformaMeta(plat.id);
@@ -599,10 +620,17 @@ const chipEntries = [
                   </a>
                 );
               })}
-              <a href={waInicial} target="_blank" rel="noopener noreferrer" class="tw-tp-wa-btn" id="tpWaBtn">
-                <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
-                <span>{ajLang.btnDetalleWa || ui.bookWaBtn}</span>
-              </a>
+              {tour.agotado ? (
+                <span class="tw-tp-wa-btn is-sold" aria-disabled="true">
+                  <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                  <span>{ui.agotado}</span>
+                </span>
+              ) : (
+                <a href={waInicial} target="_blank" rel="noopener noreferrer" class="tw-tp-wa-btn" id="tpWaBtn">
+                  <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+                  <span>{ajLang.btnDetalleWa || ui.bookWaBtn}</span>
+                </a>
+              )}
             </div>
           </div>
 
@@ -628,7 +656,8 @@ const chipEntries = [
           {otrosTours.map((ot: any) => {
             const otL = getTourLang(ot, idioma, true);
             const otHref = buildRuta(`/${ot.slug}`, idioma);
-            const otPrecio = formatearTarifa(ot.precios?.pen || 0, ot.precios?.usd || 0, monedaDef, 1);
+            const otPr = resolverPrecioTour(ot);
+            const otPrecio = formatearTarifa(otPr.penFinal, otPr.usdFinal, monedaDef, 1);
             return (
               <a href={otHref} class="tw-tp-cross-card">
                 <img src="/img.svg" data-src={ot.imagen || '/repowii/01_portada_sandboard.webp'} alt={otL.titulo || ot.slug} width="220" height="140" loading="lazy" />
@@ -636,7 +665,7 @@ const chipEntries = [
                   {otL.tag && <small>{otL.tag}</small>}
                   <h3>{otL.titulo}</h3>
                   <div class="tw-tp-cross-foot">
-                    <strong data-price-pen={ot.precios?.pen || 0} data-price-usd={ot.precios?.usd || 0}>{otPrecio}</strong>
+                    <strong data-price-pen={otPr.penFinal} data-price-usd={otPr.usdFinal}>{otPrecio}</strong>
                     <span>{ui.exploreTour} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                   </div>
                 </div>
@@ -661,9 +690,23 @@ const chipEntries = [
       </strong>
       <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> <b id="tpStickyMetaTxt">{ui.dateLbl}</b></span>
     </button>
-    <a href={waInicial} target="_blank" rel="noopener noreferrer" class="tw-tp-wa-btn tw-tp-sticky-wa" id="tpStickyWaBtn">
-      <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
-      <span>{ajLang.btnReservar || ui.bookWaBtn}</span>
-    </a>
+    <div class="tw-tp-sticky-acts">
+      {tour.agotado ? (
+        <span class="tw-tp-wa-btn tw-tp-sticky-wa is-sold" aria-disabled="true">
+          <i class="fa-solid fa-ban" aria-hidden="true"></i>
+          <span>{ui.agotado}</span>
+        </span>
+      ) : (
+        <>
+          <a href={`${buildRuta('/reservar', idioma)}?tour=${tour.id}`} class="tw-tp-res-btn tw-tp-sticky-wa" id="tpStickyResBtn" data-astro-prefetch="viewport">
+            <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+            <span>{ajLang.btnReservar || tCore.cta?.reservar}</span>
+          </a>
+          <a href={waInicial} target="_blank" rel="noopener noreferrer" class="tw-tp-wa-btn tw-tp-sticky-wa" id="tpStickyWaBtn" aria-label={ui.bookWaBtn}>
+            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+          </a>
+        </>
+      )}
+    </div>
   </div>
 </section>

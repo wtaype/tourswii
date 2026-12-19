@@ -133,6 +133,17 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
+.sb-tc-tag.is-sold {
+  background: #dc2626;
+}
+
+.sb-btn-wa.is-sold {
+  background: var(--bg3);
+  color: var(--tx2);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
 .sb-tc-rating {
   position: absolute;
   top: 12px;
@@ -434,6 +445,11 @@
 .sb-btn-plat:hover {
   transform: translateY(-2px);
   filter: brightness(1.06);
+}
+
+.sb-btn-plat.is-res {
+  background: var(--gradient-btn, var(--color-primary));
+  color: #ffffff;
 }
 
 .sb-btn-plat img {

@@ -6,6 +6,7 @@ import InicioPage from '@feature/inicio/inicioPage.astro';
 import AcercasPage from '@acercas/AcercasPage.astro';
 import AuthPage from '@feature/auth/AuthPage.astro';
 import TourPage from '@feature/tours/tourPage.astro';
+import ReservarPage from '@feature/reservar/ReservarPage.astro';
 
 import inicioCss from '@feature/inicio/inicio.css?inline';
 import heroCss from '@inicio/secciones/hero/hero.css?inline';
@@ -13,24 +14,28 @@ import toursHomeCss from '@inicio/secciones/tours/tours.css?inline';
 import confianzaCss from '@inicio/secciones/confianza/confianza.css?inline';
 import cosasCss from '@inicio/secciones/cosas/cosas.css?inline';
 import tourPageCss from '@feature/tours/tourPage.css?inline';
+import reservarCss from '@feature/reservar/reservar.css?inline';
 import acercasCss from '@feature/acercas/acercas.css?inline';
 import authCss from '@feature/auth/auth.css?inline';
 
 import { configurar } from '@semillas/configurar.js';
-import { buildInicioSeo, buildTourSeo } from '@widev/seometa.js';
+import { buildInicioSeo, buildTourSeo, buildReservarSeo } from '@widev/seometa.js';
+import { RES_LOCALES } from '@feature/reservar/idioma/index.js';
 import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
 import {
   datosTours,
   datosReviewsResumen,
   datosReviewsPublicas,
   getTourLang,
-  obtenerFaqsCatalogo
+  obtenerFaqsCatalogo,
+  resolverPrecioTour
 } from '@feature/personal/modulos/productos/dataProductos.js';
 import { LISTA_IDIOMAS, buildRuta, getCoreLang, type Idioma } from '@idioma';
 
 export function getStaticPaths() {
   const modulos = [
     { id: 'inicio', href: '/' },
+    { id: 'reservar', href: configurar.rutas.reservar },
     { id: 'login', href: configurar.rutas.login },
     ...configurar.enlacesAcerca.map(({ id, href }) => ({ id, href }))
   ];
@@ -56,6 +61,7 @@ export function getStaticPaths() {
 const CSS_MAP: Record<string, string> = {
   inicio: `${inicioCss}\n${heroCss}\n${toursHomeCss}\n${confianzaCss}\n${cosasCss}`,
   tours: tourPageCss,
+  reservar: reservarCss,
   acercas: acercasCss,
   auth: authCss
 };
@@ -63,9 +69,10 @@ const CSS_MAP: Record<string, string> = {
 const { idioma, modulo, tour } = Astro.props;
 const t = getCoreLang(idioma);
 const esInicio = modulo === 'inicio';
+const esReservar = modulo === 'reservar';
 const esLogin = modulo === 'login';
 const esTour = modulo === 'tour' && Boolean(tour);
-const scriptModulo = esInicio ? 'inicio' : esLogin ? 'auth' : esTour ? 'tours' : 'acercas';
+const scriptModulo = esInicio ? 'inicio' : esReservar ? 'reservar' : esLogin ? 'auth' : esTour ? 'tours' : 'acercas';
 
 const nombreNegocio = datosApp.marca.nombreComercial || '';
 const siteUrl = datosApp.marca.linkweb || configurar.linkweb;
@@ -74,10 +81,22 @@ const rutaActual = rutaRaw === '/' ? '/' : `/${rutaRaw.replace(/^\/|\/$/g, '')}/
 const appLang = getAppLang(datosApp, idioma);
 
 let seo: Record<string, any> = {};
-const politicaRetorno = { country: 'PE', days: 1 };
+const baseDiasCancel = esTour && tour
+  ? (Number(tour.cancelHoras ?? 24) > 0 ? Math.max(1, Math.round(Number(tour.cancelHoras ?? 24) / 24)) : 0)
+  : 1;
+const politicaRetorno = { country: 'PE', days: baseDiasCancel };
+const conPrecioEfectivo = (tr: any) => {
+  const pr = resolverPrecioTour(tr);
+  return {
+    ...tr,
+    precios: { usd: pr.usdFinal, pen: pr.penFinal },
+    ...(pr.enPromo && pr.fin ? { promoFin: pr.fin } : {}),
+    ...(pr.enPromo ? { precioBaseUsd: pr.usdBase, precioBasePen: pr.penBase } : {})
+  };
+};
 if (esTour && tour) {
   seo = buildTourSeo({
-    tour,
+    tour: conPrecioEfectivo(tour),
     getTourLang,
     idioma,
     ruta: rutaActual,
@@ -91,7 +110,7 @@ if (esTour && tour) {
   });
 } else if (esInicio) {
   seo = buildInicioSeo({
-    tours: datosTours,
+    tours: datosTours.map(conPrecioEfectivo),
     getTourLang,
     idioma,
     ruta: rutaActual,
@@ -102,6 +121,17 @@ if (esTour && tour) {
     faqs: obtenerFaqsCatalogo(idioma, 5),
     politica: politicaRetorno,
     touristType: 'Adventure travelers'
+  });
+} else if (esReservar) {
+  const resUi: any = (RES_LOCALES as any)[idioma] || RES_LOCALES.es;
+  seo = buildReservarSeo({
+    idioma,
+    ruta: rutaActual,
+    siteUrl,
+    datosApp,
+    t,
+    titulo: resUi.seoTitulo || resUi.title || 'Reservar',
+    descripcion: resUi.seoDesc || resUi.sub || ''
   });
 } else {
   const label = esLogin ? (t.util?.cuenta || 'Login') : (t.nav?.[modulo]?.label || t.acerca?.enlaces?.[modulo] || modulo);
@@ -116,6 +146,8 @@ if (esTour && tour) {
   <div id="twModuloRoot" data-modulo={scriptModulo} style="display:contents">
     {esInicio ? (
       <InicioPage idioma={idioma} />
+    ) : esReservar ? (
+      <ReservarPage idioma={idioma} />
     ) : esLogin ? (
       <AuthPage idioma={idioma} />
     ) : esTour && tour ? (

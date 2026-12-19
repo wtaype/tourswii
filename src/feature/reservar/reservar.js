@@ -1,0 +1,597 @@
+// src/feature/reservar/reservar.js
+// 🗓️ Controlador /reservar v3 — Promos en Vivo por Fecha, Calendario Lun..Dom, Hawka.jpg (wiGaleria) & widev
+
+import { configurar, STORAGE_KEY, WHATSAPP_DEFECTO, formatearTarifa, buildWaUrl } from '@semillas';
+import { resolverPrecioTour } from '@semillas/tablas/toursTabla.js';
+import { savels, getls, removels } from '@widev/storage.js';
+import { wiSelect } from '@widev/wiselect.js';
+import { wiGaleria } from '@widev/galeria.js';
+import { wiflags } from '@widev/flags.js';
+import { wicopy } from '@widev/copy.js';
+import { wiSpin } from '@widev/spin.js';
+import { Notificacion } from '@widev/mensajes.js';
+import { wiTip } from '@widev/witip.js';
+import { ahoraPeru, parseHoraMinutos, turnoDisponiblePeru, crearReservaFirestore, construirGoogleCalendarUrl } from './reservasDb.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s = '') => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const DRAFT_KEY = 'tw_res_draft';
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const capFirst = (s = '') => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+const fmtFechaHumana = (iso, lang) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return iso || '';
+  const [y, m, d] = iso.split('-').map(Number);
+  return capFirst(new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d)));
+};
+const fmtCorta = (iso, lang) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d));
+};
+
+const getMonedaActual = () => {
+  try {
+    const m = localStorage.getItem(configurar.storageKeys.moneda);
+    return m === 'pen' || m === 'usd' ? m : (getls(STORAGE_KEY)?.tarifas?.monedaPrincipal || 'usd');
+  } catch {
+    return 'usd';
+  }
+};
+
+const leerJson = (id, fb) => {
+  try { return JSON.parse($(id)?.textContent || 'null') || fb; } catch { return fb; }
+};
+
+function descargarIcs({ codigo, titulo, fecha, hora, duracion, lugar, detalle }) {
+  const mins = parseHoraMinutos(hora);
+  const startH = mins !== null ? Math.floor(mins / 60) : 15;
+  const startM = mins !== null ? mins % 60 : 0;
+  const durH = Math.max(1, Number((String(duracion || '').match(/(\d+(?:\.\d+)?)/) || [])[1] || 4));
+  const [y, mo, d] = String(fecha || '').split('-').map(Number);
+  const pad = (n) => String(n).padStart(2, '0');
+  const ini = new Date(Date.UTC(y, (mo || 1) - 1, d || 1, startH + 5, startM));
+  const fin = new Date(ini.getTime() + durH * 3600000);
+  const stamp = (dt) => `${dt.getUTCFullYear()}${pad(dt.getUTCMonth() + 1)}${pad(dt.getUTCDate())}T${pad(dt.getUTCHours())}${pad(dt.getUTCMinutes())}00Z`;
+  const clean = (t = '') => String(t).replace(/[\r\n]+/g, ' ').replace(/[,;]/g, ' ');
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SandBoardEvolution//Tourswii//ES', 'BEGIN:VEVENT',
+    `UID:${codigo}@tourswii`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(ini)}`, `DTEND:${stamp(fin)}`,
+    `SUMMARY:${clean(titulo)}`, `LOCATION:${clean(lugar)}`, `DESCRIPTION:${clean(detalle)}`,
+    'END:VEVENT', 'END:VCALENDAR'
+  ].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  a.download = `${codigo}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+
+export function initReservar() {
+  const root = $('twReservarRoot');
+  const form = $('twResForm');
+  const okCard = $('resSuccessCard');
+  if (!root || !form || !okCard || root.dataset.ready === '1') return;
+  root.dataset.ready = '1';
+
+  wiTip(null);
+  if (!window.__twMeetGal) window.__twMeetGal = wiGaleria('.tw-res-meet-img', { altFallback: 'Punto de encuentro' });
+
+  const catalogo = leerJson('twResCatalogo', []);
+  const ui = leerJson('twResUi', {});
+  if (!catalogo.length) return;
+
+  const lang = root.dataset.lang || document.documentElement?.lang || 'es';
+  const hoyIso = root.dataset.hoy || ahoraPeru().iso;
+  const mananaIso = root.dataset.manana || hoyIso;
+  const encuentroDir = root.dataset.encuentro || 'Av. Ángela Perotti s/n, Huacachina';
+  const encuentroRef = root.dataset.referencia || 'Hospedaje Hawka';
+  const encuentroFull = encuentroRef ? `${encuentroDir} (Ref: ${encuentroRef})` : encuentroDir;
+  const wsTel = (root.dataset.wsTel || WHATSAPP_DEFECTO).replace(/\D/g, '');
+  const waTpl = root.dataset.waTpl || 'Hola, quiero reservar "{tour}" | {fecha} | {pax} pax | {horario} | {total}';
+
+  const tourSel = $('resTourSel');
+  const calGrid = $('resCalGrid');
+  const calMesLbl = $('resCalMesLbl');
+  const calPrev = $('resCalPrev');
+  const calNext = $('resCalNext');
+  const hoursGrid = $('resHoursGrid');
+  const noHoursEl = $('resNoHours');
+  const nomInp = $('resNombre');
+  const mailInp = $('resEmail');
+  const dialSel = $('resDialSel');
+  const dialFlag = $('resDialFlag');
+  const waInp = $('resWa');
+  const notasInp = $('resNotas');
+  const btnSub = $('resBtnSubmit');
+  const mobBar = $('resMobileBar');
+  const mobBtn = $('resMobSubmit');
+
+  let ultimaReserva = null;
+  let enviado = false;
+
+  const estado = {
+    tour: catalogo.find((t) => t.id === Number(tourSel?.value)) || catalogo[0],
+    fecha: mananaIso,
+    hora: '',
+    pax: 1,
+    mesCursor: (() => {
+      const [y, m] = mananaIso.split('-').map(Number);
+      return { y, m: m - 1 };
+    })()
+  };
+
+  // Borrador local (TTL 30 min = 0.5h)
+  let borradorCargado = false;
+  try {
+    const draft = getls(DRAFT_KEY);
+    if (draft && typeof draft === 'object') {
+      const hit = catalogo.find((t) => t.id === Number(draft.tourId));
+      if (hit) { estado.tour = hit; if (tourSel) tourSel.value = String(hit.id); }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(draft.fecha || '') && draft.fecha >= hoyIso) {
+        estado.fecha = draft.fecha;
+        const [dy, dm] = draft.fecha.split('-').map(Number);
+        estado.mesCursor = { y: dy, m: dm - 1 };
+      }
+      if (draft.hora) estado.hora = String(draft.hora);
+      if (draft.pax >= 1 && draft.pax <= 40) estado.pax = Math.trunc(draft.pax);
+      if (nomInp && draft.nombre) nomInp.value = String(draft.nombre);
+      if (mailInp && draft.email) mailInp.value = String(draft.email);
+      if (dialSel && draft.dial) dialSel.value = String(draft.dial);
+      if (waInp && draft.wa) waInp.value = String(draft.wa);
+      if (notasInp && draft.notas) notasInp.value = String(draft.notas);
+      borradorCargado = Boolean(draft.nombre || draft.email || draft.notas);
+    }
+  } catch {}
+
+  // Autocompletar WiSmile
+  try {
+    const rawUser = localStorage.getItem('wismile') || localStorage.getItem('wiSmile');
+    if (rawUser) {
+      const u = (JSON.parse(rawUser)?.value) || JSON.parse(rawUser);
+      if (u && (u.uid || u.email)) {
+        if ($('resAuthPill') && u.uid) $('resAuthPill').hidden = false;
+        if (nomInp && !nomInp.value) nomInp.value = `${u.nombre || ''} ${u.apellidos || ''}`.trim() || (u.usuario || '');
+        if (mailInp && !mailInp.value && u.email) mailInp.value = u.email;
+        const telU = String(u.celular || u.whatsapp || u.telefono || '').trim();
+        if (waInp && !waInp.value && telU) waInp.value = telU;
+      }
+    }
+  } catch {}
+
+  // Parámetros URL (?tour=50001&fecha=...&hora=...&pax=...)
+  try {
+    const qs = new URLSearchParams(window.location.search);
+    const qTour = qs.get('tour') || qs.get('slug') || '';
+    if (qTour) {
+      const hit = catalogo.find((t) => String(t.id) === qTour.trim() || t.slug === qTour.trim());
+      if (hit) { estado.tour = hit; if (tourSel) tourSel.value = String(hit.id); }
+    }
+    const qPax = Math.trunc(Number(qs.get('pax') || 0));
+    if (qPax >= 1 && qPax <= 40) estado.pax = qPax;
+    const qFecha = qs.get('fecha') || '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(qFecha) && qFecha >= hoyIso) {
+      estado.fecha = qFecha;
+      const [qy, qm] = qFecha.split('-').map(Number);
+      estado.mesCursor = { y: qy, m: qm - 1 };
+    }
+    const qHora = (qs.get('hora') || '').trim();
+    if (qHora) {
+      const matchH = (estado.tour.horarios || []).find((h) => h.toLowerCase() === qHora.toLowerCase() || h.toLowerCase().includes(qHora.toLowerCase()));
+      if (matchH) estado.hora = matchH;
+    }
+  } catch {}
+
+  const pintarFlagDial = () => {
+    if (!dialFlag || !(dialSel instanceof HTMLSelectElement)) return;
+    const iso = dialSel.selectedOptions?.[0]?.getAttribute('data-iso') || 'pe';
+    dialFlag.innerHTML = wiflags(iso, { lang }).html || '';
+  };
+  const armarTelefono = () => {
+    const raw = (waInp?.value || '').trim();
+    if (!raw) return '';
+    return raw.startsWith('+') ? raw : `${dialSel?.value || '+51'} ${raw}`;
+  };
+  pintarFlagDial();
+
+  let draftTimer = null;
+  const guardarBorrador = () => {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      savels(DRAFT_KEY, {
+        tourId: estado.tour.id, fecha: estado.fecha, hora: estado.hora, pax: estado.pax,
+        nombre: nomInp?.value || '', email: mailInp?.value || '',
+        dial: dialSel?.value || '+51', wa: waInp?.value || '', notas: notasInp?.value || ''
+      }, 0.5);
+    }, 280);
+  };
+
+  const selectApi = wiSelect('#resTourSel', {
+    placeholder: ui.lblTour || 'Tour',
+    searchPlaceholder: ui.searchTour || 'Buscar tour...',
+    onChange: (val) => {
+      const hit = catalogo.find((t) => String(t.id) === String(val));
+      if (!hit) return;
+      estado.tour = hit;
+      renderHorarios(); syncResumen(); guardarBorrador();
+    }
+  });
+
+  function setErr(inp, errId, ok, showMsg) {
+    const errEl = $(errId);
+    inp?.classList.toggle('is-invalid', Boolean(showMsg && !ok));
+    inp?.classList.toggle('is-valid', Boolean(ok && String(inp?.value || '').trim().length > 0));
+    if (errEl) errEl.hidden = !(showMsg && !ok);
+    return ok;
+  }
+
+  function validarCampo(campo, showMsg = false) {
+    if (campo === 'nombre') return setErr(nomInp, 'errNombre', (nomInp?.value.trim().length || 0) >= 2, showMsg);
+    if (campo === 'email') return setErr(mailInp, 'errEmail', EMAIL_RE.test(mailInp?.value.trim() || ''), showMsg);
+    if (campo === 'wa') return setErr(waInp, 'errWa', armarTelefono().replace(/\D/g, '').length >= 6, showMsg);
+    return true;
+  }
+
+  const mesMinY = Number(hoyIso.slice(0, 4));
+  const mesMinM = Number(hoyIso.slice(5, 7)) - 1;
+  const wdLabels = Array.from({ length: 7 }, (_, i) => ({
+    txt: capFirst(new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(new Date(2026, 11, 14 + i)).replace(/\.$/, '')),
+    wknd: i >= 5
+  }));
+
+  function renderCalendario() {
+    if (!calGrid || !calMesLbl) return;
+    const { y, m } = estado.mesCursor;
+    calMesLbl.textContent = capFirst(new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(new Date(y, m, 1)));
+    if (calPrev instanceof HTMLButtonElement) calPrev.disabled = y < mesMinY || (y === mesMinY && m <= mesMinM);
+
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+    const heads = wdLabels.map((w) => `<span class="tw-res-cal-wd ${w.wknd ? 'is-wknd' : ''}">${esc(w.txt)}</span>`).join('');
+    const empties = Array.from({ length: offset }, () => '<span></span>').join('');
+    const days = Array.from({ length: daysInMonth }, (_, i) => {
+      const d = i + 1;
+      const dow = new Date(y, m, d).getDay();
+      const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const cls = ['tw-res-cal-day', iso === hoyIso ? 'is-today' : '', iso === estado.fecha ? 'is-selected' : '', (dow === 0 || dow === 6) ? 'is-wknd' : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}" data-cal-date="${iso}" aria-label="${iso}" ${iso < hoyIso ? 'disabled' : ''}>${d}</button>`;
+    }).join('');
+    calGrid.innerHTML = `${heads}${empties}${days}`;
+
+    document.querySelectorAll('#resQuickDays .tw-res-chip').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-qdate') === estado.fecha);
+    });
+  }
+
+  function renderHorarios() {
+    if (!hoursGrid) return;
+    const lista = estado.tour.horarios || ['3:00 PM'];
+    const disponibles = lista.filter((h) => turnoDisponiblePeru(estado.fecha, h));
+    if (!disponibles.includes(estado.hora)) estado.hora = disponibles[0] || '';
+
+    hoursGrid.innerHTML = lista.map((h) => {
+      const ok = turnoDisponiblePeru(estado.fecha, h);
+      const on = ok && h === estado.hora;
+      const tip = ok ? '' : ` data-witip="${esc(ui.noHorarios || '')}"`;
+      return `<button type="button" class="tw-res-hour-btn ${on ? 'is-selected' : ''}" data-hour="${esc(h)}"${tip} ${ok ? '' : 'disabled'}><i class="fa-regular fa-clock" aria-hidden="true"></i> <span>${esc(h)}</span></button>`;
+    }).join('');
+    if (noHoursEl) noHoursEl.hidden = disponibles.length > 0;
+  }
+
+  function setStep(id, num, ok) {
+    const li = $(id);
+    if (!li) return;
+    li.classList.toggle('is-ok', ok);
+    const dot = li.querySelector('.tw-res-dot');
+    if (dot) dot.innerHTML = ok ? '<i class="fa-solid fa-check" aria-hidden="true"></i>' : num;
+  }
+
+  function syncResumen(moneda = getMonedaActual()) {
+    const t = estado.tour;
+    const pr = resolverPrecioTour({ precios: { usd: t.usd, pen: t.pen }, promo: t.promo }, estado.fecha);
+    const unitTxt = formatearTarifa(pr.penFinal, pr.usdFinal, moneda, 1);
+    const totTxt = formatearTarifa(pr.penFinal, pr.usdFinal, moneda, estado.pax);
+    const baseTxt = formatearTarifa(pr.penBase, pr.usdBase, moneda, 1);
+
+    const otaAhUsd = Math.max(0, t.refUsd - pr.usdFinal);
+    const otaAhPen = Math.max(0, t.refPen - pr.penFinal);
+    const hasSave = pr.enPromo || (moneda === 'pen' ? otaAhPen : otaAhUsd) > 0;
+    const saveTxt = pr.enPromo
+      ? formatearTarifa(pr.ahorroPen, pr.ahorroUsd, moneda, estado.pax)
+      : (hasSave ? formatearTarifa(otaAhPen, otaAhUsd, moneda, estado.pax) : '');
+    const badgeTxt = pr.enPromo
+      ? (pr.fin ? String(ui.promoBadge || '-{pct}%').replace('{pct}', String(pr.pct)).replace('{fecha}', fmtCorta(pr.fin, lang)) : `-${pr.pct}%`)
+      : (t.ahorroPct > 0 ? String(ui.ahorroTxt || '-{pct}%').replace('{pct}', String(t.ahorroPct)) : '');
+
+    // Trust Card D1
+    if ($('resTrustImg') instanceof HTMLImageElement) { $('resTrustImg').src = t.imagen; $('resTrustImg').alt = t.titulo; }
+    if ($('resTrustTit')) $('resTrustTit').textContent = t.titulo;
+    if ($('resTrustDur')) $('resTrustDur').textContent = t.duracion || '6h';
+    if ($('resTrustLink') instanceof HTMLAnchorElement) $('resTrustLink').href = t.urlDetalle || '/';
+    if ($('resTrustStatus')) {
+      $('resTrustStatus').className = `tw-res-status ${t.agotado ? 'is-sold' : 'is-ok'}`;
+      if ($('resTrustStatusTxt')) $('resTrustStatusTxt').textContent = t.agotado ? (ui.agotadoTag || 'Agotado') : (ui.disponibleHoy || 'Disponible');
+    }
+    if ($('resTourSave')) {
+      $('resTourSave').hidden = !badgeTxt;
+      $('resTourSave').textContent = badgeTxt;
+    }
+    if ($('resTrustRate')) {
+      const hasRev = Number(t.reviewsTotal || 0) > 0;
+      $('resTrustRate').hidden = !hasRev;
+      if (hasRev) {
+        if ($('resTrustRateVal')) $('resTrustRateVal').textContent = t.rating;
+        if ($('resTrustRevCnt')) $('resTrustRevCnt').textContent = `(${String(ui.resumenReviews || '{n}').replace('{n}', String(t.reviewsTotal))})`;
+      }
+    }
+    if ($('resTourCupo')) {
+      const sp = $('resTourCupo').querySelector('span');
+      if (sp) sp.textContent = t.cupoDia > 0 ? String(ui.cuposDia || '{n}/día').replace('{n}', String(t.cupoDia)) : (ui.sinLimite || 'Flexible');
+    }
+    if ($('resTrustIncluye')) {
+      const incs = Array.isArray(t.incluye) ? t.incluye : [];
+      $('resTrustIncluye').hidden = !incs.length;
+      $('resTrustIncluye').innerHTML = incs.map((x) => `<span class="tw-res-inc-chip"><i class="fa-solid fa-check" aria-hidden="true"></i> ${esc(x)}</span>`).join('');
+    }
+    if ($('resSoldBanner')) $('resSoldBanner').hidden = !t.agotado;
+
+    // Aviso si eligió fecha fuera del rango de promo activa
+    const fueraPromo = pr.activa && !pr.enPromo && Boolean(pr.fin);
+    if ($('resPromoNote')) $('resPromoNote').hidden = !fueraPromo;
+    if (fueraPromo && $('resPromoNoteTxt')) {
+      $('resPromoNoteTxt').textContent = String(ui.promoFueraRango || '')
+        .replace('{pct}', String(pr.pct))
+        .replace('{fecha}', fmtCorta(pr.fin, lang));
+    }
+
+    // Pax & chips
+    if ($('resPaxVal')) $('resPaxVal').textContent = String(estado.pax);
+    document.querySelectorAll('#resPaxChips .tw-res-chip').forEach((b) => {
+      b.classList.toggle('is-active', Number(b.getAttribute('data-qpax')) === estado.pax);
+    });
+
+    // Ticket
+    const fechaTxt = estado.hora ? `${fmtFechaHumana(estado.fecha, lang)} · ${estado.hora}` : fmtFechaHumana(estado.fecha, lang);
+    if ($('resSumFecha')) $('resSumFecha').textContent = fechaTxt;
+    if ($('resSumEntrega')) $('resSumEntrega').textContent = encuentroRef;
+    if ($('resSumMath')) $('resSumMath').textContent = String(ui.unitLbl || '{unit} × {pax}').replace('{unit}', unitTxt).replace('{pax}', String(estado.pax));
+    if ($('resSumSub')) $('resSumSub').textContent = totTxt;
+    if ($('resSumSaveRow')) $('resSumSaveRow').hidden = !hasSave;
+    if ($('resSumSaveLbl')) {
+      $('resSumSaveLbl').innerHTML = pr.enPromo
+        ? `<i class="fa-solid fa-tag" aria-hidden="true"></i> ${esc(ui.precioRegular || 'Regular')}: ${esc(baseTxt)}`
+        : `<i class="fa-solid fa-tag" aria-hidden="true"></i> ${esc(String(ui.ahorroTxt || '-{pct}%').replace('{pct}', String(t.ahorroPct)))}`;
+    }
+    if ($('resSumSaveAmt')) $('resSumSaveAmt').textContent = saveTxt ? `-${saveTxt}` : '';
+    if ($('resSumTotal')) {
+      $('resSumTotal').setAttribute('data-price-pen', String(pr.penFinal));
+      $('resSumTotal').setAttribute('data-price-usd', String(pr.usdFinal));
+      $('resSumTotal').setAttribute('data-price-pax', String(estado.pax));
+      $('resSumTotal').textContent = totTxt;
+    }
+    if ($('resCancelTxt')) {
+      $('resCancelTxt').textContent = t.cancelHoras > 0
+        ? String(ui.cancelTxt || '').replace('{h}', String(t.cancelHoras))
+        : (ui.sinCancelTxt || '');
+    }
+
+    // Progreso
+    const p1 = Boolean(t.id && !t.agotado);
+    const p2 = Boolean(estado.fecha && estado.hora);
+    const p3 = validarCampo('nombre', false) && validarCampo('email', false) && validarCampo('wa', false);
+    const pct = enviado ? 100 : (p1 ? 25 : 0) + (p2 ? 25 : 0) + (p3 ? 25 : 0);
+    setStep('resStep1', '1', p1);
+    setStep('resStep2', '2', p2);
+    setStep('resStep3', '3', p3);
+    setStep('resStep4', '4', enviado);
+    if ($('resProgPct')) $('resProgPct').textContent = `${pct}%`;
+    if ($('resProgFill')) $('resProgFill').style.width = `${pct}%`;
+
+    const block = Boolean(t.agotado || !estado.hora);
+    if (btnSub instanceof HTMLButtonElement) btnSub.disabled = block;
+    if (mobBtn instanceof HTMLButtonElement) mobBtn.disabled = block;
+    if ($('resMobTotal')) $('resMobTotal').textContent = totTxt;
+    if ($('resMobMeta')) $('resMobMeta').textContent = `${estado.pax} pax · ${estado.hora || fmtFechaHumana(estado.fecha, lang)}`;
+
+    const msgAlt = waTpl
+      .replace(/\{tour\}/g, t.titulo)
+      .replace(/\{precio\}/g, unitTxt)
+      .replace(/\{fecha\}/g, estado.fecha)
+      .replace(/\{pax\}/g, String(estado.pax))
+      .replace(/\{horario\}/g, estado.hora || t.horarios?.[0] || '3:00 PM')
+      .replace(/\{total\}/g, totTxt);
+    $('resWaAltLink')?.setAttribute('href', buildWaUrl(msgAlt, wsTel));
+  }
+
+  // Eventos
+  $('resSwitchAvailBtn')?.addEventListener('click', () => {
+    const avail = catalogo.find((t) => !t.agotado);
+    if (!avail) return;
+    estado.tour = avail;
+    selectApi?.setValue(String(avail.id));
+    renderHorarios(); syncResumen(); guardarBorrador();
+  });
+
+  $('resPaxMinus')?.addEventListener('click', () => { if (estado.pax > 1) { estado.pax--; syncResumen(); guardarBorrador(); } });
+  $('resPaxPlus')?.addEventListener('click', () => { if (estado.pax < 40) { estado.pax++; syncResumen(); guardarBorrador(); } });
+  $('resPaxChips')?.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('[data-qpax]') : null;
+    const n = Number(b?.getAttribute('data-qpax') || 0);
+    if (n >= 1 && n <= 40) { estado.pax = n; syncResumen(); guardarBorrador(); }
+  });
+
+  calPrev?.addEventListener('click', () => {
+    let { y, m } = estado.mesCursor;
+    m--; if (m < 0) { m = 11; y--; }
+    if (y > mesMinY || (y === mesMinY && m >= mesMinM)) { estado.mesCursor = { y, m }; renderCalendario(); }
+  });
+  calNext?.addEventListener('click', () => {
+    let { y, m } = estado.mesCursor;
+    m++; if (m > 11) { m = 0; y++; }
+    estado.mesCursor = { y, m }; renderCalendario();
+  });
+
+  calGrid?.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-cal-date]') : null;
+    if (!(btn instanceof HTMLButtonElement) || btn.disabled) return;
+    estado.fecha = btn.getAttribute('data-cal-date') || estado.fecha;
+    renderCalendario(); renderHorarios(); syncResumen(); guardarBorrador();
+  });
+
+  $('resQuickDays')?.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-qdate]') : null;
+    const iso = btn?.getAttribute('data-qdate');
+    if (!iso) return;
+    estado.fecha = iso;
+    const [y, m] = iso.split('-').map(Number);
+    estado.mesCursor = { y, m: m - 1 };
+    renderCalendario(); renderHorarios(); syncResumen(); guardarBorrador();
+  });
+
+  hoursGrid?.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-hour]') : null;
+    if (!(btn instanceof HTMLButtonElement) || btn.disabled) return;
+    estado.hora = btn.getAttribute('data-hour') || '';
+    renderHorarios(); syncResumen(); guardarBorrador();
+  });
+
+  dialSel?.addEventListener('change', () => { pintarFlagDial(); validarCampo('wa', false); syncResumen(); guardarBorrador(); });
+
+  [
+    { el: nomInp, key: 'nombre' },
+    { el: mailInp, key: 'email' },
+    { el: waInp, key: 'wa' }
+  ].forEach(({ el, key }) => {
+    if (!(el instanceof HTMLInputElement)) return;
+    el.addEventListener('input', () => { validarCampo(key, el.classList.contains('is-invalid')); syncResumen(); guardarBorrador(); });
+    el.addEventListener('blur', () => { if (el.value.trim()) validarCampo(key, true); syncResumen(); });
+  });
+  notasInp?.addEventListener('input', guardarBorrador);
+
+  $('resNotaChips')?.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('[data-qnote]') : null;
+    const txt = b?.getAttribute('data-qnote');
+    if (!txt || !notasInp) return;
+    const cur = notasInp.value.trim();
+    if (cur.includes(txt)) return;
+    notasInp.value = cur ? `${cur}, ${txt}` : txt;
+    b.classList.add('is-active');
+    guardarBorrador();
+  });
+
+  if (!root.dataset.monedaBound) {
+    root.dataset.monedaBound = '1';
+    window.addEventListener('wimoneda-changed', (e) => syncResumen(e?.detail || getMonedaActual()));
+  }
+
+  mobBtn?.addEventListener('click', () => form.requestSubmit());
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if ($('resTrap')?.value || estado.tour.agotado) return;
+    if (!estado.hora) { Notificacion(ui.errFecha || 'Elige un turno disponible.', 'warning'); return; }
+
+    const checks = [
+      [validarCampo('nombre', true), nomInp, ui.errNombre || ui.errDatos],
+      [validarCampo('email', true), mailInp, ui.errEmail || ui.errDatos],
+      [validarCampo('wa', true), waInp, ui.errWa || ui.errDatos]
+    ];
+    const fail = checks.find(([ok]) => !ok);
+    if (fail) {
+      fail[1]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      fail[1]?.focus();
+      Notificacion(fail[2] || ui.errDatos || 'Completa los campos requeridos.', 'warning');
+      return;
+    }
+
+    const moneda = getMonedaActual();
+    const pr = resolverPrecioTour({ precios: { usd: estado.tour.usd, pen: estado.tour.pen }, promo: estado.tour.promo }, estado.fecha);
+    const precioUnitario = moneda === 'pen' ? pr.penFinal : pr.usdFinal;
+    const sp = wiSpin(btnSub, true, ui.btnSending || 'Registrando...');
+    const spMob = mobBtn ? wiSpin(mobBtn, true, '...') : null;
+
+    try {
+      const res = await crearReservaFirestore({
+        tourId: estado.tour.id, tourSlug: estado.tour.slug, tourTitulo: estado.tour.titulo,
+        agotado: estado.tour.agotado, fecha: estado.fecha, hora: estado.hora, pax: estado.pax,
+        moneda, precioUnitario, ahorroOtaPct: pr.enPromo ? pr.pct : estado.tour.ahorroPct,
+        puntoEncuentro: encuentroFull, recojoTipo: 'encuentro', recojoDetalle: encuentroFull,
+        clienteNombre: nomInp?.value.trim() || '', clienteEmail: mailInp?.value.trim() || '',
+        clienteWhatsapp: armarTelefono(), notas: notasInp?.value.trim() || '', idioma: lang
+      });
+
+      removels(DRAFT_KEY);
+      enviado = true;
+      ultimaReserva = { ...res, duracion: estado.tour.duracion };
+      const totTxt = formatearTarifa(pr.penFinal, pr.usdFinal, moneda, estado.pax);
+      const fechaHum = `${fmtFechaHumana(res.fecha, lang)} · ${res.hora}`;
+
+      if ($('resOkCodigo')) $('resOkCodigo').textContent = res.codigo;
+      if ($('resOkEmailTxt')) $('resOkEmailTxt').textContent = `${ui.okEmail || ''} ${res.clienteEmail}`;
+      if ($('resOkResumen')) {
+        $('resOkResumen').innerHTML = `
+          <div class="tw-res-trow"><span>${esc(ui.lblTour)}</span><strong>#${res.tourId} · ${esc(res.tourTitulo)}</strong></div>
+          <div class="tw-res-trow"><span>${esc(ui.fechaLbl)}</span><strong>${esc(fechaHum)}</strong></div>
+          <div class="tw-res-trow"><span>${esc(ui.viajerosLbl)}</span><strong>${res.pax}</strong></div>
+          <div class="tw-res-trow"><span>${esc(ui.entregaLbl)}</span><strong>${esc(encuentroRef)}</strong></div>
+          <div class="tw-res-trow is-total"><span>${esc(ui.totalLbl)}</span><strong>${esc(totTxt)}</strong></div>
+        `;
+      }
+
+      const msgWs = `[${res.codigo}] ${res.tourTitulo} | ${fechaHum} | ${res.pax} pax | ${totTxt} | ${res.clienteNombre}`;
+      $('resOkWsBtn')?.setAttribute('href', buildWaUrl(msgWs, wsTel));
+      $('resOkCalBtn')?.setAttribute('href', construirGoogleCalendarUrl({
+        titulo: `${res.tourTitulo} (${res.codigo})`, fecha: res.fecha, hora: res.hora,
+        duracion: estado.tour.duracion, direccion: encuentroFull,
+        detalle: `Código: ${res.codigo} · Viajeros: ${res.pax} · Total: ${totTxt}`
+      }));
+
+      syncResumen(moneda);
+      form.hidden = true;
+      if (mobBar) mobBar.hidden = true;
+      okCard.hidden = false;
+      okCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      Notificacion(`${ui.confirmed || '¡Registrada!'} ${res.codigo}`, 'success', 3500);
+    } catch (err) {
+      const code = err?.message || 'errSave';
+      const txt = String(ui[code] || ui.errSave || 'Error').replace('{min}', String(err?.min || 1));
+      Notificacion(txt, 'error', 4000);
+    } finally {
+      sp.restaurar();
+      spMob?.restaurar();
+      if (btnSub instanceof HTMLButtonElement) btnSub.disabled = Boolean(estado.tour.agotado || !estado.hora);
+      if (mobBtn instanceof HTMLButtonElement) mobBtn.disabled = Boolean(estado.tour.agotado || !estado.hora);
+    }
+  });
+
+  $('resOkCopyBtn')?.addEventListener('click', (e) => {
+    const cod = $('resOkCodigo')?.textContent || '';
+    if (cod) wicopy(cod, e.currentTarget, ui.copiado || '¡Copiado!');
+  });
+  $('resOkIcsBtn')?.addEventListener('click', () => {
+    if (!ultimaReserva) return;
+    descargarIcs({
+      codigo: ultimaReserva.codigo, titulo: `${ultimaReserva.tourTitulo} (${ultimaReserva.codigo})`,
+      fecha: ultimaReserva.fecha, hora: ultimaReserva.hora, duracion: ultimaReserva.duracion,
+      lugar: encuentroFull, detalle: `Código: ${ultimaReserva.codigo} · ${ultimaReserva.pax} pax`
+    });
+  });
+  $('resOkPrintBtn')?.addEventListener('click', () => window.print());
+  $('resOkNewBtn')?.addEventListener('click', () => {
+    enviado = false;
+    okCard.hidden = true;
+    form.hidden = false;
+    if (mobBar) mobBar.hidden = false;
+    if (notasInp) notasInp.value = '';
+    document.querySelectorAll('#resNotaChips .tw-res-chip').forEach((b) => b.classList.remove('is-active'));
+    renderCalendario(); renderHorarios(); syncResumen();
+  });
+
+  renderCalendario();
+  renderHorarios();
+  syncResumen();
+  if (borradorCargado && ui.draftRestored) Notificacion(ui.draftRestored, 'info', 2500);
+}
+
+export const init = initReservar;

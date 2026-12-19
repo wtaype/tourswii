@@ -1,9 +1,10 @@
 // src/feature/acercas/acercas.js
-// Orquestador compacto para Contacto y Feedback -> correo-seowii (Resend) + respaldo LocalStorage
+// Orquestador compacto para Contacto y Feedback -> /api/correo (correo-tourswii) + respaldo LocalStorage
 import { savels, getls } from '@widev/storage.js';
+import { agregarAppCheck } from '@servicios/firebase.js';
 import { app } from '@wii';
 
-const CORREO_API = 'https://correo.seowii.com';
+const CORREO_API = (import.meta.env.PUBLIC_CORREO_WORKER || '').trim().replace(/\/+$/, '') || '/api/correo';
 const FORMS = [
   ['formContactoDirecto', 'contactoSuccessBox', 'cntBtnSubmit', 'btnNuevoContacto', 'dv_contacto_msgs', 'contacto'],
   ['formFeedback', 'feedbackSuccessBox', 'fbBtnSubmit', 'btnNuevoFeedback', 'dv_feedback_msgs', 'feedback']
@@ -31,11 +32,12 @@ export function initAcercas() {
       const prev = getls(lsKey);
       savels(lsKey, [entry, ...(Array.isArray(prev) ? prev : [])].slice(0, 20));
 
+      const hdrs = await agregarAppCheck({ 'Content-Type': 'application/json' }).catch(() => ({ 'Content-Type': 'application/json' }));
       await fetch(CORREO_API, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: hdrs,
         body: JSON.stringify({ tipo, app, ...entry, origen: window.location.host })
-      }).catch((err) => console.warn('[correo-seowii]', err));
+      }).catch((err) => console.warn('[correo-tourswii]', err));
 
       form.style.display = 'none';
       box.classList.add('is-visible');

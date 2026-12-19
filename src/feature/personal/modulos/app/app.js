@@ -69,6 +69,8 @@ const CAMPOS_NIVEL1 = [
   ['ap_wa', ['contacto', 'whatsapp'], '', onlyDigits],
   ['ap_correo', ['contacto', 'correo']],
   ['ap_direccion', ['contacto', 'direccion']],
+  ['ap_referencia', ['contacto', 'referencia']],
+  ['ap_referencia_img', ['contacto', 'referenciaImg']],
   ['ap_maps_url', ['contacto', 'mapsUrl']],
   ['ap_maps_embed', ['contacto', 'mapsEmbed']],
   ['ap_bio_img', ['redesBio', 'img']],
@@ -192,6 +194,7 @@ export function inicializarApp() {
     if ($('apPrevFavicon')) $('apPrevFavicon').src = favUrl;
     if ($('apLinkFavicon')) $('apLinkFavicon').href = favUrl;
     if ($('apLinkMaps')) $('apLinkMaps').href = val('ap_maps_url') || '#';
+    if ($('apLinkRefImg')) $('apLinkRefImg').href = val('ap_referencia_img') || '#';
 
     const trayEl = $('apTrayectoriaLive')?.querySelector('span');
     if (trayEl) {
@@ -570,23 +573,21 @@ export function inicializarApp() {
     });
   })();
 
-  // ── Guardado Central (Fase 1 0ms + 10 Idiomas en Firestore + Smart Dock Fase 2) ──
-  async function guardar() {
+  // ── Guardado Central Optimista (0ms local + D1 FIFO en segundo plano + Smart Dock SEO) ──
+  function guardar() {
     const btn = $('btnGuardarApp');
     if (!btn || btn.disabled) return;
 
     leerNivel1AMemoria();
     leerIdiomaAMemoria(idiomaActivo);
 
-    wiSpin(btn, true, 'Guardando...');
-    try {
-      const res = await guardarAppCentral(memoria);
-      if (res?.ok) {
-        memoria = normalizarApp(res.datos || memoria);
-        setDirty(false);
-      }
-    } finally {
-      wiSpin(btn, false);
+    const res = guardarAppCentral(memoria, {
+      enSegundoPlano: true,
+      onError: () => setDirty(true)
+    });
+    if (res?.ok) {
+      memoria = normalizarApp(res.datos || memoria);
+      setDirty(false);
     }
   }
 

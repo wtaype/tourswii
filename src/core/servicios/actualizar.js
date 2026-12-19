@@ -22,6 +22,14 @@ const DOCK_KEY = 'tw_smart_dock';
 
 let _timer = null;
 let _desplegando = false;
+const _colasD1 = new Map();
+
+function encolarRemoto(clave, tarea) {
+  const prev = _colasD1.get(clave) || Promise.resolve();
+  const next = prev.catch(() => {}).then(tarea);
+  _colasD1.set(clave, next);
+  return next;
+}
 
 const getState = () => {
   try { return JSON.parse(sessionStorage.getItem(DOCK_KEY) || 'null'); } catch { return null; }
@@ -295,27 +303,54 @@ export function inicializarProgresoDeploy() {
 }
 
 function emitirVistaLocal(storageKey, evento, paraCache) {
-  savels(storageKey, paraCache, null);
-  savels(`${storageKey}_ts`, Date.now(), null);
-  emitirVivo('tw_vivo', storageKey, paraCache);
+  if (storageKey) {
+    savels(storageKey, paraCache, null);
+    savels(`${storageKey}_ts`, Date.now(), null);
+    emitirVivo('tw_vivo', storageKey, paraCache);
+  }
   if (typeof window !== 'undefined' && evento) {
     window.dispatchEvent(new CustomEvent(evento, { detail: paraCache }));
   }
 }
 
-async function ejecutarSync({ storageKey, evento, paraCache, redeploy, motivo, mensajeExito, persistir }) {
+function ejecutarSync({
+  cola = 'default', storageKey, evento, paraCache, redeploy, motivo,
+  mensajeExito, persistir, enSegundoPlano = false, onSync = null, onError = null
+}) {
+  const snapshotPrevio = storageKey ? getls(storageKey) : null;
   emitirVistaLocal(storageKey, evento, paraCache);
-  try {
-    const out = await persistir();
-    if (out?.emitir !== undefined) emitirVistaLocal(storageKey, evento, out.emitir);
-    if (mensajeExito) Notificacion(mensajeExito, 'success');
-    if (redeploy) activarSmartDock({ motivo });
-    return { ok: true, modificado: true, ...(out?.extra || {}) };
-  } catch (err) {
-    console.error(`[actualizar ${motivo}]`, err);
-    Notificacion(`Activo en vista local (0ms). Error al sincronizar: ${err?.message || err}`, 'warning');
-    return { ok: false, error: err };
+
+  const tareaRemota = () => encolarRemoto(cola, async () => {
+    try {
+      const out = await persistir();
+      if (out?.emitir !== undefined) emitirVistaLocal(storageKey, evento, out.emitir);
+      try { onSync?.(out?.extra?.datos ?? out?.emitir ?? paraCache, out?.extra || {}); } catch {}
+      if (redeploy) activarSmartDock({ motivo });
+      if (mensajeExito) Notificacion(mensajeExito, 'success', 2200);
+      return { ok: true, modificado: true, ...(out?.extra || {}) };
+    } catch (err) {
+      console.error(`[actualizar ${motivo}]`, err);
+      const revertido = Boolean(enSegundoPlano && storageKey && snapshotPrevio !== null && snapshotPrevio !== undefined);
+      if (revertido) emitirVistaLocal(storageKey, evento, snapshotPrevio);
+      try { onError?.(err, snapshotPrevio); } catch {}
+      Notificacion(
+        revertido
+          ? `Error en D1 (${err?.message || err}). Vista restaurada.`
+          : `Activo en vista local (0ms). Error al sincronizar: ${err?.message || err}`,
+        revertido ? 'error' : 'warning',
+        4200
+      );
+      return { ok: false, error: err, revertido };
+    }
+  });
+
+  if (enSegundoPlano) {
+    Notificacion('⚡ Actualizado al instante · guardando en D1...', 'info', 1400);
+    const promesa = tareaRemota();
+    return { ok: true, modificado: true, optimista: true, pendiente: true, datos: paraCache, promesa };
   }
+
+  return tareaRemota();
 }
 
 async function reqD1Gestor(endpoint, method = 'POST', body = undefined) {
@@ -330,7 +365,7 @@ async function reqD1Gestor(endpoint, method = 'POST', body = undefined) {
   return out;
 }
 
-export async function actualizarCentral({
+export function actualizarCentral({
   modulo = 'app',
   coleccion = 'tourswii',
   docId = 'principal',
@@ -341,18 +376,22 @@ export async function actualizarCentral({
   redeploy = true,
   reemplazar = false,
   mensajeExito = '¡Cambios guardados al instante!',
-  forzarWrite = false
+  forzarWrite = false,
+  enSegundoPlano = false,
+  onSync = null,
+  onError = null
 } = {}) {
   const limpios = limpiarFirestore(datos);
 
   // Dirty Checking (cubre objeto único y listas en array)
   if (!forzarWrite) {
     const prev = getls(storageKey);
+    const idStr = String(docId ?? '');
     const hit = Array.isArray(prev) && listaStorage !== undefined
-      ? prev.find((x) => x && (x.docId === docId || x.id === docId || x.slug === docId))
+      ? prev.find((x) => x && (String(x.docId) === idStr || String(x.id) === idStr || x.slug === docId))
       : !Array.isArray(prev) ? prev : null;
     if (hit && JSON.stringify(hit) === JSON.stringify(limpios)) {
-      Notificacion('No hay cambios nuevos para guardar.', 'info');
+      Notificacion('No hay cambios nuevos para guardar.', 'info', 2000);
       return { ok: true, modificado: false, datos: limpios };
     }
   }
@@ -361,7 +400,9 @@ export async function actualizarCentral({
   const recursoD1 = RECURSOS_D1.get(coleccion) || RECURSOS_D1.get(modulo);
 
   return ejecutarSync({
+    cola: recursoD1 || coleccion || modulo,
     storageKey, evento, paraCache, redeploy, motivo: modulo, mensajeExito,
+    enSegundoPlano, onSync, onError,
     persistir: async () => {
       if (recursoD1) {
         const out = await reqD1Gestor(`/api/gestor/${recursoD1}`, 'POST', { datos: limpios });
@@ -381,7 +422,7 @@ export async function actualizarCentral({
   });
 }
 
-export async function eliminarCentral({
+export function eliminarCentral({
   modulo = 'productos',
   coleccion = 'tours',
   docId = '',
@@ -389,12 +430,17 @@ export async function eliminarCentral({
   evento = 'wi:tours-actualizado',
   listaStorage = [],
   redeploy = true,
-  mensajeExito = 'Elemento eliminado correctamente.'
+  mensajeExito = 'Elemento eliminado correctamente.',
+  enSegundoPlano = false,
+  onSync = null,
+  onError = null
 } = {}) {
   if (!docId) return { ok: false, error: new Error('docId requerido para eliminar') };
   const recursoD1 = RECURSOS_D1.get(coleccion) || RECURSOS_D1.get(modulo);
   return ejecutarSync({
+    cola: recursoD1 || coleccion || modulo,
     storageKey, evento, paraCache: listaStorage, redeploy, motivo: modulo, mensajeExito,
+    enSegundoPlano, onSync, onError,
     persistir: async () => {
       if (recursoD1) {
         await reqD1Gestor(`/api/gestor/${recursoD1}?id=${encodeURIComponent(docId)}`, 'DELETE');

@@ -14,8 +14,11 @@ import {
   guardarTourCentral,
   eliminarTourCentral,
   guardarAjustesToursCentral,
+  EVENTO_TOURS_ACTUALIZADO,
   construirUrlWhatsAppTour,
   esTourEnD1,
+  esTourGuardando,
+  generarSiguienteTourId,
   CATEGORIAS_TOUR,
   IDIOMAS_DISPONIBLES
 } from './dataProductos.js';
@@ -124,7 +127,7 @@ export function inicializarProductos() {
       return (
         (t.idiomas?.es?.titulo || '').toLowerCase().includes(q) ||
         (t.slug || '').toLowerCase().includes(q) ||
-        (t.id || '').toLowerCase().includes(q)
+        String(t.id || '').toLowerCase().includes(q)
       );
     });
 
@@ -137,13 +140,15 @@ export function inicializarProductos() {
         const tit = t.idiomas?.es?.titulo || t.slug || 'Tour sin título';
         const cantLang = IDIOMAS_DISPONIBLES.filter((l) => Boolean(t.idiomas?.[l.code]?.titulo)).length;
         const img = t.imagen || '/repowii/01_portada_bodyboarding.webp';
+        const guardando = esTourGuardando(t.id);
         const enD1 = esTourEnD1(t);
+        const estadoTxt = guardando ? 'Guardando D1...' : (enD1 ? 'En D1' : 'Semilla (Sin D1)');
         return `
           <article class="pr-card ${t.activo ? '' : 'is-off'}" data-doc-id="${esc(t.docId)}">
             <div class="pr-card-media">
               <img src="${esc(img)}" alt="${esc(tit)}" loading="lazy" />
               <div class="pr-card-top">
-                <span class="pr-cat-badge"><i class="${esc(cat.icono)}" aria-hidden="true"></i> ${esc(cat.label.split(' · ')[0])}</span>
+                <span class="pr-cat-badge"><i class="${esc(cat.icono)}" aria-hidden="true"></i> ${esc(cat.label.split(' · ')[0])}${t.agotado ? ' · Agotado' : ''}</span>
                 <div class="pr-card-ctrls">
                   <button type="button" class="pr-pin-btn ${t.pin ? 'is-on' : ''}" data-act="pin" data-witip="${t.pin ? 'Quitar pin' : 'Fijar en portada'}">
                     <i class="fa-solid fa-thumbtack" aria-hidden="true"></i>
@@ -157,7 +162,7 @@ export function inicializarProductos() {
 
             <div class="pr-card-body">
               <div class="pr-card-meta">
-                <span class="pr-ord-tag">#${Number(t.orden || 1)} · ${esc(enD1 ? 'En D1' : 'Semilla (Sin D1)')}</span>
+                <span class="pr-ord-tag ${guardando ? 'is-sync' : ''}">#${Number(t.id || 0)} · Ord ${Number(t.orden || 1)} · ${esc(estadoTxt)}</span>
                 <span class="pr-langs-tag ${cantLang === IDIOMAS_DISPONIBLES.length ? 'is-full' : ''}">${cantLang}/${IDIOMAS_DISPONIBLES.length} idiomas</span>
               </div>
               <h3 class="pr-card-title">${esc(tit)}</h3>
@@ -307,8 +312,8 @@ export function inicializarProductos() {
     const actEl = el.closest('[data-act]');
     if (card && actEl) {
       const act = actEl.getAttribute('data-act');
-      const docId = card.getAttribute('data-doc-id');
-      const tour = tours.find((t) => t.docId === docId);
+      const docId = String(card.getAttribute('data-doc-id') || '');
+      const tour = tours.find((t) => String(t.docId) === docId || String(t.id) === docId);
 
       if (act === 'copy-slug') {
         const ruta = actEl.getAttribute('data-slug') || '';
@@ -322,38 +327,40 @@ export function inicializarProductos() {
         return;
       }
       if (act === 'pin') {
-        const res = await guardarTourCentral({ ...tour, pin: !tour.pin }, {
-          mensajeExito: !tour.pin ? 'Tour fijado arriba en portada.' : 'Pin retirado.'
+        const res = guardarTourCentral({ ...tour, pin: !tour.pin }, {
+          enSegundoPlano: true,
+          mensajeExito: !tour.pin ? `Tour #${tour.id} fijado arriba.` : `Pin de #${tour.id} retirado.`
         });
         if (res?.ok) { tours = combinarSemillasEnAdmin(res.tours); renderGrid(); }
         return;
       }
       if (act === 'del') {
         const tit = tour.idiomas?.es?.titulo || tour.slug;
-        const ok = await wiConfirmar(`¿Eliminar definitivamente el tour <strong>${esc(tit)}</strong>?`, {
+        const ok = await wiConfirmar(`¿Eliminar definitivamente el tour <strong>#${Number(tour.id)} · ${esc(tit)}</strong>?`, {
           titulo: 'Eliminar Tour',
           tipo: 'danger',
           siTexto: 'Sí, eliminar',
           noTexto: 'Cancelar'
         });
         if (!ok) return;
-        const res = await eliminarTourCentral(tour.docId);
+        const res = eliminarTourCentral(tour.docId);
         if (res?.ok) { tours = combinarSemillasEnAdmin(res.tours); renderGrid(); }
         return;
       }
     }
   });
 
-  panel.addEventListener('change', async (e) => {
+  panel.addEventListener('change', (e) => {
     const tgt = e.target;
     if (!(tgt instanceof HTMLInputElement)) return;
     if (tgt.getAttribute('data-act') === 'toggle-activo') {
       const card = tgt.closest('.pr-card');
-      const docId = card?.getAttribute('data-doc-id');
-      const tour = tours.find((t) => t.docId === docId);
+      const docId = String(card?.getAttribute('data-doc-id') || '');
+      const tour = tours.find((t) => String(t.docId) === docId || String(t.id) === docId);
       if (!tour) return;
-      const res = await guardarTourCentral({ ...tour, activo: tgt.checked }, {
-        mensajeExito: tgt.checked ? 'Tour visible en la web pública.' : 'Tour ocultado del catálogo público.'
+      const res = guardarTourCentral({ ...tour, activo: tgt.checked }, {
+        enSegundoPlano: true,
+        mensajeExito: tgt.checked ? `Tour #${tour.id} visible en web.` : `Tour #${tour.id} ocultado.`
       });
       if (res?.ok) { tours = combinarSemillasEnAdmin(res.tours); renderGrid(); }
     }
@@ -375,7 +382,11 @@ export function inicializarProductos() {
     }
   });
 
-  const abrirNuevo = () => abrirModalTour(null, { horariosDefecto: ajustes.horariosDefecto, ordenNext: tours.length + 1 });
+  const abrirNuevo = () => abrirModalTour(null, {
+    idNext: generarSiguienteTourId(tours),
+    horariosDefecto: ajustes.horariosDefecto,
+    ordenNext: tours.length + 1
+  });
   $('prBtnNuevo')?.addEventListener('click', abrirNuevo);
   $('prBtnEmptyNuevo')?.addEventListener('click', abrirNuevo);
 
@@ -430,21 +441,25 @@ export function inicializarProductos() {
     }
   });
 
-  async function guardarAjustes() {
+  function guardarAjustes() {
     const btn = $('prBtnGuardarAjustes');
     if (!btn || btn.disabled) return;
     leerAjustesBaseAMemoria();
     leerAjustesIdiomaAMemoria(ajLangActivo);
-    wiSpin(btn, true, 'Guardando...');
-    try {
-      const res = await guardarAjustesToursCentral(ajustes);
-      if (res?.ok) setBadgeSync(false);
-    } finally {
-      wiSpin(btn, false);
-    }
+    const res = guardarAjustesToursCentral(ajustes);
+    if (res?.ok) setBadgeSync(false);
   }
 
   $('prBtnGuardarAjustes')?.addEventListener('click', guardarAjustes);
+  window.addEventListener(
+    EVENTO_TOURS_ACTUALIZADO,
+    () => {
+      tours = combinarSemillasEnAdmin(obtenerToursLocal());
+      renderGrid();
+      renderPreviewWa();
+    },
+    { signal: ctrl.signal }
+  );
   window.addEventListener(
     'wi:guardar-modulo',
     (e) => {

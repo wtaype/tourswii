@@ -2,8 +2,7 @@
 // src/core/componentes/Header.astro
 // 🧭 Header Sticky 64px: Marca, 7 Anclas, Dropdown 10 Idiomas, Tema, Acceso y WhatsApp
 import { configurar } from '@semillas/configurar.js';
-import { buildWaUrl } from '@semillas/tourswii.js';
-import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
 import {
   IDIOMAS,
   LISTA_IDIOMAS,
@@ -21,12 +20,10 @@ interface Props {
 
 const { idioma = langPrincipal, rutaActual = '/' } = Astro.props;
 const t = getCoreLang(idioma);
-const appLang = getAppLang(datosApp, idioma);
-const { marca, contacto, ajustes } = datosApp;
+const { marca, ajustes } = datosApp;
 const currentLang = IDIOMAS[idioma] || IDIOMAS[langPrincipal];
 const homeBase = buildRuta('/', idioma);
 const esHome = rutaActual === homeBase || rutaActual === `${homeBase}/`;
-const waUrl = buildWaUrl(appLang.contacto?.waMsg || '', contacto.whatsapp);
 const usarIcono = Boolean(ajustes?.usarIconoHeader ?? true);
 const tieneLogoCustom = !usarIcono && Boolean(marca.logo && marca.logo !== '/favicon.ico' && (marca.logo.startsWith('http') || marca.logo.startsWith('/')));
 
@@ -180,8 +177,8 @@ const userTxt = USER_TXT[idioma] || USER_TXT[langPrincipal];
         </div>
       </div>
 
-      <a href={waUrl} id="twHeadWa" data-wi-attr="href:lang.contacto.waMsg|wa" target="_blank" rel="noopener noreferrer" class="sb-head-wa">
-        <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+      <a href={buildRuta('/reservar', idioma)} id="twHeadReserve" class="sb-head-wa" data-astro-prefetch="viewport">
+        <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
         <span>{t.cta?.reservar}</span>
       </a>
     </div>

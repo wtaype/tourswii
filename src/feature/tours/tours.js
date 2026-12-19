@@ -40,7 +40,9 @@ export function initTours() {
   root.dataset.ready = '1';
 
   const docId = root.dataset.docId || '';
+  const tourId = root.dataset.tourId || docId;
   const slug = root.dataset.slug || '';
+  const resBase = root.dataset.resBase || '/reservar/';
   const lang = document.documentElement?.lang || 'es';
 
   const cacheTours = getls('tw_tours_cache');
@@ -100,11 +102,13 @@ export function initTours() {
   const horarioSel = $('tpHorario');
   const paxValEl = $('tpPaxVal');
   const totalEl = $('tpTotal');
-  const waBtn = $('tpWaBtn');
+    const waBtn = $('tpWaBtn');
+  const resBtn = $('tpReserveBtn');
   const stickyBar = $('tpStickyBar');
   const stickyPriceEl = $('tpStickyPrice');
   const stickyMetaEl = $('tpStickyMetaTxt');
   const stickyWaBtn = $('tpStickyWaBtn');
+  const stickyResBtn = $('tpStickyResBtn');
   const bookCard = $('tpBookCard');
 
   const fmtIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -134,6 +138,12 @@ export function initTours() {
     const waUrl = construirUrlWa({ pen, usd, titulo, tpl: waTpl, tel: waTel, moneda, pax, fecha: fechaTxt, horario: horaTxt });
     waBtn?.setAttribute('href', waUrl);
     stickyWaBtn?.setAttribute('href', waUrl);
+    const resParams = new URLSearchParams({ tour: tourId, pax: String(pax) });
+    if (rawFecha) resParams.set('fecha', rawFecha);
+    if (horaTxt) resParams.set('hora', horaTxt);
+    const resUrl = `${resBase}?${resParams.toString()}`;
+    resBtn?.setAttribute('href', resUrl);
+    stickyResBtn?.setAttribute('href', resUrl);
   };
 
   $('tpStickyGoForm')?.addEventListener('click', () => {

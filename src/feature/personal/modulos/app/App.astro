@@ -412,6 +412,21 @@ const precioMin = `${formatearTarifa(tarifas.pen, tarifas.usd, 'usd')} · ${form
           </div>
 
           <div class="ap-field">
+            <label for="ap_referencia">Referencia de Llegada</label>
+            <input type="text" id="ap_referencia" class="ap-inp" value={contacto.referencia} placeholder="Ej. Hospedaje Hawka" />
+          </div>
+
+          <div class="ap-field">
+            <label for="ap_referencia_img">Foto de Fachada / Referencia (URL o /repowii/)</label>
+            <div class="ap-input-ico">
+              <input type="text" id="ap_referencia_img" class="ap-inp" value={contacto.referenciaImg} placeholder="/repowii/Hawka.jpg" />
+              <a id="apLinkRefImg" href={contacto.referenciaImg || '#'} target="_blank" rel="noopener noreferrer" class="ap-ico-link" title="Ver foto de referencia">
+                <i class="fa-regular fa-image" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+
+          <div class="ap-field">
             <label for="ap_maps_url">Enlace de Google Maps</label>
             <div class="ap-input-ico">
               <input type="url" id="ap_maps_url" class="ap-inp" value={contacto.mapsUrl} />

@@ -362,6 +362,10 @@
   color: var(--tx3);
 }
 
+.pr-ord-tag.is-sync {
+  color: var(--color-primary);
+}
+
 .pr-langs-tag {
   padding: 2px 8px;
   border-radius: var(--r_pill);

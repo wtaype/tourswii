@@ -111,8 +111,9 @@ export async function sincronizarAppD1(forzar = false) {
 
 export const sincronizarAppFirestore = sincronizarAppD1;
 
-export async function guardarAppCentral(payload, opciones = {}) {
-  const res = await actualizarCentral({
+export function guardarAppCentral(payload, opciones = {}) {
+  const segundoPlano = opciones.enSegundoPlano !== false;
+  const res = actualizarCentral({
     modulo: 'app',
     coleccion: COLECCION_APP,
     docId: DOC_APP_ID,
@@ -121,9 +122,15 @@ export async function guardarAppCentral(payload, opciones = {}) {
     datos: normalizarApp(payload),
     redeploy: opciones.redeploy !== false,
     reemplazar: true,
-    mensajeExito: '¡Mi Negocio guardado en D1! Activo en vivo (0ms).',
-    forzarWrite: Boolean(opciones.forzarWrite || appEnD1 === false)
+    enSegundoPlano: segundoPlano,
+    mensajeExito: '¡Mi Negocio guardado en D1! Activo en vivo.',
+    forzarWrite: Boolean(opciones.forzarWrite || appEnD1 === false),
+    onSync: () => { appEnD1 = true; },
+    onError: opciones.onError
   });
-  if (res?.ok) appEnD1 = true;
-  return res;
+  if (segundoPlano) return res;
+  return Promise.resolve(res).then((r) => {
+    if (r?.ok) appEnD1 = true;
+    return r;
+  });
 }

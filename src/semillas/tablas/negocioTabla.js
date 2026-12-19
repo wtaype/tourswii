@@ -27,6 +27,8 @@ export const NEGOCIO_MAP = [
   ['whatsapp', ['contacto', 'whatsapp']],
   ['correo', ['contacto', 'correo']],
   ['direccion', ['contacto', 'direccion']],
+  ['direccionReferencia', ['contacto', 'referencia']],
+  ['direccionImg', ['contacto', 'referenciaImg']],
   ['mapsUrl', ['contacto', 'mapsUrl']],
   ['mapsEmbed', ['contacto', 'mapsEmbed']],
   ['bioImg', ['redesBio', 'img']],

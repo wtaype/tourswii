@@ -21,10 +21,13 @@ const buildReturnPolicy = (pol = {}) => {
 const buildOffers = ({ tour = {}, url = '', validUntil = '', politica = {} } = {}) => {
   const usd = Number(tour.precios?.usd || 0);
   const pen = Number(tour.precios?.pen || 0);
-  const policy = buildReturnPolicy(politica);
+  const days = tour.cancelHoras !== undefined
+    ? (Number(tour.cancelHoras) > 0 ? Math.max(1, Math.round(Number(tour.cancelHoras) / 24)) : 0)
+    : Number(politica?.days || 0);
+  const policy = buildReturnPolicy({ ...politica, days });
   const maxRefUsd = (Array.isArray(tour.plataformas) ? tour.plataformas : [])
     .filter((p) => p && p.activo !== false && p.url && Number(p.precioRef) > usd)
-    .reduce((mx, p) => Math.max(mx, Number(p.precioRef)), 0);
+    .reduce((mx, p) => Math.max(mx, Number(p.precioRef)), Number(tour.precioBaseUsd || 0));
 
   return [
     ['USD', usd],
@@ -35,16 +38,18 @@ const buildOffers = ({ tour = {}, url = '', validUntil = '', politica = {} } = {
       const strike =
         curr === 'USD' && maxRefUsd > p
           ? maxRefUsd
-          : curr === 'PEN' && maxRefUsd > usd && usd > 0
-            ? Math.round((maxRefUsd * p) / usd)
-            : 0;
+          : curr === 'PEN' && Number(tour.precioBasePen || 0) > p
+            ? Number(tour.precioBasePen)
+            : curr === 'PEN' && maxRefUsd > usd && usd > 0
+              ? Math.round((maxRefUsd * p) / usd)
+              : 0;
       return {
         '@type': 'Offer',
         price: p,
         priceCurrency: curr,
-        availability: 'https://schema.org/InStock',
+        availability: tour.agotado ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
         url,
-        priceValidUntil: validUntil,
+        priceValidUntil: tour.promoFin || validUntil,
         ...(policy ? { hasMerchantReturnPolicy: policy } : {}),
         ...(strike > p
           ? { priceSpecification: { '@type': 'PriceSpecification', priceType: 'https://schema.org/StrikethroughPrice', price: strike, priceCurrency: curr } }
@@ -195,6 +200,29 @@ export function buildTourSeo({ tour = {}, getTourLang = () => ({}), idioma = 'es
     imagenAlt: tour.galeria?.[0]?.alt || tl.titulo || titulo,
     imgLcp: gal[0] || imagen,
     schemaExtra: nodes
+  };
+}
+
+export function buildReservarSeo({ idioma = 'es', ruta = '/reservar/', siteUrl = '', datosApp = {}, t = {}, titulo = '', descripcion = '' } = {}) {
+  const url = abs(ruta, siteUrl);
+  const homeUrl = abs(buildRuta('/', idioma), siteUrl);
+  const brand = datosApp.marca?.nombreComercial || '';
+  return {
+    titulo: brand ? `${titulo} | ${brand}` : titulo,
+    descripcion,
+    imagen: datosApp.portada?.imagen || '',
+    imgLcp: datosApp.portada?.imagen || '',
+    schemaExtra: [
+      { '@type': 'WebPage', '@id': `${url}#webpage`, url, inLanguage: idioma, name: titulo, description: descripcion, isPartOf: { '@id': `${siteUrl}#website` } },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: t.nav?.inicio?.label || 'Inicio', item: homeUrl },
+          { '@type': 'ListItem', position: 2, name: t.cta?.reservar || titulo, item: url }
+        ]
+      }
+    ]
   };
 }
 

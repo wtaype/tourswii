@@ -31,6 +31,8 @@ export const CATALOGO_REDES = [
 const WHATSAPP = WHATSAPP_DEFECTO;
 const CORREO = 'contacto@seowii.com';
 const DIRECCION = 'Av. Ángela Perotti s/n, Balneario de Huacachina 11000, Ica, Perú';
+const REFERENCIA = 'Hospedaje Hawka';
+const REFERENCIA_IMG = '/repowii/Hawka.jpg';
 const MAPS_URL = 'https://maps.google.com/?q=Huacachina+Oasis+Ica+Peru';
 const MAPS_EMBED = 'https://www.google.com/maps?q=Huacachina+Lagoon+Ica+Peru&output=embed';
 
@@ -132,6 +134,8 @@ export const tourswii = {
     whatsapp: WHATSAPP,
     correo: CORREO,
     direccion: DIRECCION,
+    referencia: REFERENCIA,
+    referenciaImg: REFERENCIA_IMG,
     mapsUrl: MAPS_URL,
     mapsEmbed: MAPS_EMBED
   },

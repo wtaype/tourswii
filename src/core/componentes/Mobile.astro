@@ -28,16 +28,17 @@ const getLabel = (id: string) => {
 <nav class="sb-mobile-dock" aria-label={t.nav?.inicio?.label || 'Mobile'}>
   {configurar.navMobile.map((item, idx) => {
     const isWa = item.tipo === 'whatsapp';
-    const href = isWa ? waUrl : (esHome ? item.href : `${homeBase}${item.href}`);
+    const isRoute = item.tipo === 'route';
+    const href = isWa ? waUrl : isRoute ? buildRuta(item.href || '/reservar', idioma) : (esHome ? item.href : `${homeBase}${item.href}`);
     return (
       <a
         href={href}
         target={isWa ? '_blank' : undefined}
         rel={isWa ? 'noopener noreferrer' : undefined}
-        class={`${idx === 0 && esHome ? 'is-active' : ''} ${isWa ? 'is-wa' : ''}`}
+        class={`${idx === 0 && esHome ? 'is-active' : ''} ${isRoute ? 'is-wa' : isWa ? 'is-wa' : ''}`}
         data-wi-attr={isWa ? 'href:lang.contacto.waMsg|wa' : undefined}
-        data-mob-anchor={!isWa ? item.href : undefined}
-        data-astro-prefetch={!isWa && !esHome ? 'viewport' : undefined}
+        data-mob-anchor={!isWa && !isRoute ? item.href : undefined}
+        data-astro-prefetch={!isWa ? 'viewport' : undefined}
       >
         <i class={item.icono} aria-hidden="true"></i>
         <span>{getLabel(item.id)}</span>

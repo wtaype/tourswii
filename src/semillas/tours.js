@@ -187,11 +187,12 @@ export const AJUSTES_TOURS_SEED = {
 // Semilla completa inicial (Los 3 Tours completos en los 10 idiomas es..ko)
 export const TOURS_SEMILLA = [
   {
-    docId: 'SbeTour01Bodyboard99',
-    id: 'tour-bodyboard-fogata',
+    docId: 50001,
+    id: 50001,
     slug: 'bodyboard-buggy-tour-huacachina-fogata-cocteles',
     categoria: 'grupal',
     activo: true,
+    agotado: false,
     pin: false,
     orden: 1,
     imagen: '/repowii/01_portada_bodyboarding.webp',
@@ -205,7 +206,8 @@ export const TOURS_SEMILLA = [
       { src: '/repowii/08_grupo_al_atardecer.webp', alt: 'Parada panorámica dorada en las crestas del desierto de Huacachina' },
       { src: '/repowii/10_recuerdo_en_las_dunas.webp', alt: 'Fotos y videos HD incluidos durante todo el tour de bodyboard' }
     ],
-    precios: { usd: 20, pen: 70 },
+    precios: { usd: 40, pen: 140 },
+    promo: { activa: true, pct: 50, inicio: '', fin: '2026-12-31' },
     plataformas: [
       {
         id: 'getyourguide',
@@ -216,8 +218,8 @@ export const TOURS_SEMILLA = [
         activo: true
       }
     ],
-    rating: 4.9,
-    reservasQ: 584,
+    cupoDia: 40,
+    cancelHoras: 24,
     duracion: '6h aprox.',
     horaSalida: '3:00 PM',
     fecha: '2026/11/29',
@@ -696,11 +698,12 @@ export const TOURS_SEMILLA = [
     }
   },
   {
-    docId: 'SbeTour02Sandboard98',
-    id: 'tour-sandboard-pro-botas',
+    docId: 50002,
+    id: 50002,
     slug: 'sandboarding-tour-huacachina-fogata-cocteles',
     categoria: 'pro',
     activo: true,
+    agotado: false,
     pin: false,
     orden: 2,
     imagen: '/repowii/01_portada_sandboard.webp',
@@ -713,8 +716,9 @@ export const TOURS_SEMILLA = [
       { src: '/repowii/08_cascos_gafas_y_tablas.webp', alt: 'Casco, antiparras y equipo completo de sandboarding' }
     ],
     precios: { usd: 35, pen: 120 },
-    rating: 5.0,
-    reservasQ: 412,
+    promo: { activa: false, pct: 0, inicio: '', fin: '' },
+    cupoDia: 40,
+    cancelHoras: 24,
     duracion: '6h aprox.',
     horaSalida: '3:00 PM',
     fecha: '2026/11/29',
@@ -1193,11 +1197,12 @@ export const TOURS_SEMILLA = [
     }
   },
   {
-    docId: 'SbeTour03Glamping097',
-    id: 'tour-glamping-dunas-fogata',
+    docId: 50003,
+    id: 50003,
     slug: 'camping-dunas-huacachina-fogata-musica-cocteles',
     categoria: 'glamping',
     activo: true,
+    agotado: false,
     pin: false,
     orden: 3,
     imagen: '/repowii/04_grupo_fogata_atardecer.webp',
@@ -1209,8 +1214,9 @@ export const TOURS_SEMILLA = [
       { src: '/repowii/10_fogata_grupo_y_atardecer.webp', alt: 'Atardecer dorado y noche inolvidable de camping en Huacachina' }
     ],
     precios: { usd: 53, pen: 183 },
-    rating: 5.0,
-    reservasQ: 196,
+    promo: { activa: false, pct: 0, inicio: '', fin: '' },
+    cupoDia: 40,
+    cancelHoras: 24,
     duracion: 'Sunset + Noche',
     horaSalida: '3:00 PM',
     fecha: '2026/11/29',

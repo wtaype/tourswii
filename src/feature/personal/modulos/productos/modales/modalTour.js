@@ -12,6 +12,7 @@ import { wiGaleria, abrirGaleria } from '@widev/galeria.js';
 import {
   normalizarTour,
   guardarTourCentral,
+  generarSiguienteTourId,
   slugifyTour,
   SLUG_MIN_LEN,
   normalizarFechaIntl,
@@ -31,19 +32,24 @@ const setVal = (id, v) => { const el = $(id); if (el) el.value = v ?? ''; };
 const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const CAMPOS_FIJOS_TOUR = [
-  ['mt_id', ['id'], 'slug'],
+  ['mt_id', ['id'], 'num'],
   ['mt_fecha', ['fecha'], 'date'],
   ['mt_slug', ['slug'], 'slug'],
   ['mt_orden', ['orden'], 'num'],
   ['mt_imagen', ['imagen']],
   ['mt_usd', ['precios', 'usd'], 'num0'],
   ['mt_pen', ['precios', 'pen'], 'num0'],
+  ['mt_promo_on', ['promo', 'activa'], 'bool'],
+  ['mt_promo_pct', ['promo', 'pct'], 'num0'],
+  ['mt_promo_ini', ['promo', 'inicio']],
+  ['mt_promo_fin', ['promo', 'fin']],
   ['mt_cat', ['categoria'], 'cat'],
   ['mt_dur', ['duracion']],
   ['mt_hora', ['horaSalida']],
-  ['mt_rating', ['rating'], 'num0'],
-  ['mt_reservas', ['reservasQ'], 'num0'],
+  ['mt_cupo', ['cupoDia'], 'num0'],
+  ['mt_cancel', ['cancelHoras'], 'num0'],
   ['mt_activo', ['activo'], 'bool'],
+  ['mt_agotado', ['agotado'], 'bool'],
   ['mt_pin', ['pin'], 'bool'],
   ['mt_horarios', ['horarios'], 'lines']
 ];
@@ -96,7 +102,6 @@ let draft = null;
 let langActual = 'es';
 let onSavedCb = null;
 let slugManual = false;
-let idManual = false;
 let esNuevoDraft = false;
 
 export function inicializarModalTour({ onSaved } = {}) {
@@ -201,6 +206,18 @@ export function inicializarModalTour({ onSaved } = {}) {
     }
 
     const delAct = el.closest('[data-mt-del]');
+    const presetBtn = e.target instanceof Element ? e.target.closest('[data-mt-promo-preset]') : null;
+    if (presetBtn) {
+      const k = presetBtn.getAttribute('data-mt-promo-preset');
+      const pe = new Date(Date.now() + new Date().getTimezoneOffset() * 60000 - 5 * 3600000);
+      const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const finDate = k === 'eoy' ? new Date(pe.getFullYear(), 11, 31) : new Date(pe.getFullYear(), pe.getMonth(), pe.getDate() + (k === '7d' ? 7 : 30));
+      if ($('mt_promo_on')) $('mt_promo_on').checked = true;
+      setVal('mt_promo_fin', iso(finDate));
+      actualizarPreviewPromo();
+      return;
+    }
+
     const tipo = delAct?.getAttribute('data-mt-del');
     if (delAct && ACC_DIN[tipo]) {
       leerListasDinamicasADraft();
@@ -240,7 +257,7 @@ export function inicializarModalTour({ onSaved } = {}) {
   });
 
   $('mt_btn_slug')?.addEventListener('click', () => {
-    const gen = slugifyTour(val('mt_titulo') || draft.idiomas?.es?.titulo || val('mt_id'));
+    const gen = slugifyTour(val('mt_titulo') || draft.idiomas?.es?.titulo || `tour-${draft.id}`);
     setVal('mt_slug', gen);
     slugManual = false;
     actualizarSerpYContadores();
@@ -249,15 +266,9 @@ export function inicializarModalTour({ onSaved } = {}) {
   modal.addEventListener('input', (e) => {
     const tgt = e.target;
     if (!(tgt instanceof HTMLInputElement || tgt instanceof HTMLTextAreaElement)) return;
-    if (tgt.id === 'mt_id') idManual = true;
-    if (tgt.id === 'mt_slug') {
-      slugManual = true;
-      if (esNuevoDraft && !idManual) setVal('mt_id', slugifyTour(tgt.value));
-    }
+    if (tgt.id === 'mt_slug') slugManual = true;
     if (tgt.id === 'mt_titulo' && langActual === 'es' && !slugManual && !esTourEnD1(draft)) {
-      const s = slugifyTour(tgt.value);
-      setVal('mt_slug', s);
-      if (esNuevoDraft && !idManual) setVal('mt_id', s);
+      setVal('mt_slug', slugifyTour(tgt.value));
     }
     if (tgt.id === 'mt_imagen' && $('mt_prev_img')) {
       $('mt_prev_img').src = tgt.value.trim() || '/repowii/01_portada_bodyboarding.webp';
@@ -273,6 +284,13 @@ export function inicializarModalTour({ onSaved } = {}) {
     if (tgt.id === 'mt_seo_tit' || tgt.id === 'mt_seo_desc' || tgt.id === 'mt_slug') {
       actualizarSerpYContadores();
     }
+    if (['mt_usd', 'mt_pen', 'mt_promo_pct', 'mt_promo_ini', 'mt_promo_fin'].includes(tgt.id)) {
+      actualizarPreviewPromo();
+    }
+  });
+
+  modal.addEventListener('change', (e) => {
+    if (e.target?.id === 'mt_promo_on') actualizarPreviewPromo();
   });
 
   $('mt_fecha')?.addEventListener('blur', (e) => {
@@ -316,7 +334,7 @@ export function inicializarModalTour({ onSaved } = {}) {
     }
   });
 
-  form.addEventListener('submit', async (e) => {
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
     const btn = $('mtBtnGuardar');
     if (!btn || btn.disabled) return;
@@ -334,35 +352,49 @@ export function inicializarModalTour({ onSaved } = {}) {
       return;
     }
 
-    wiSpin(btn, true, 'Guardando...');
-    try {
-      const res = await guardarTourCentral(draft, { forzarWrite: true });
-      if (res?.ok) {
-        wiModal.close('prTourModal');
-        onSavedCb?.(res);
-      }
-    } finally {
-      wiSpin(btn, false);
+    const res = guardarTourCentral(draft, { forzarWrite: true, enSegundoPlano: true });
+    if (res?.ok) {
+      wiModal.close('prTourModal');
+      onSavedCb?.(res);
     }
   });
+}
+
+function actualizarPreviewPromo() {
+  const prev = $('mt_promo_preview');
+  const box = $('mt_promo_fields');
+  const on = Boolean($('mt_promo_on')?.checked);
+  const usd = Number(val('mt_usd') || 0);
+  const pen = Number(val('mt_pen') || 0);
+  const pct = Math.max(0, Math.min(90, Math.trunc(Number(val('mt_promo_pct') || 0))));
+  const fin = val('mt_promo_fin');
+  if (box) box.style.opacity = on ? '1' : '0.45';
+  if (!prev) return;
+  if (!on || pct <= 0) {
+    prev.textContent = `Precio regular: $ ${usd.toFixed(2)} USD · S/ ${pen.toFixed(0)}`;
+    return;
+  }
+  const usdF = (usd * (1 - pct / 100)).toFixed(2);
+  const penF = Math.round(pen * (1 - pct / 100));
+  prev.textContent = `Final: $ ${usdF} USD · S/ ${penF} (-${pct}%${fin ? ` hasta ${fin}` : ''})`;
 }
 
 export function abrirModalTour(tour = null, opts = {}) {
   esNuevoDraft = !tour;
   draft = normalizarTour(
     tour || {
+      id: opts.idNext || generarSiguienteTourId(),
       orden: opts.ordenNext || 1,
       horarios: opts.horariosDefecto || ['3:00 PM (Atardecer & Fogata)'],
       imagen: '/repowii/01_portada_bodyboarding.webp',
-      precios: { usd: 20, pen: 70 }
+      precios: { usd: 20, pen: 70 },
+      cupoDia: 40,
+      cancelHoras: 24,
+      agotado: false
     }
   );
-  if (esNuevoDraft) {
-    draft.id = '';
-    draft.slug = '';
-  }
+  if (esNuevoDraft) draft.slug = '';
   slugManual = Boolean(tour?.slug);
-  idManual = Boolean(tour?.id);
   langActual = 'es';
 
   if ($('mtHeaderTitle')) {
@@ -372,8 +404,8 @@ export function abrirModalTour(tour = null, opts = {}) {
   }
   if ($('mtUidBadge')) {
     $('mtUidBadge').textContent = esNuevoDraft
-      ? 'Nuevo Tour (sin guardar)'
-      : esTourEnD1(draft) ? `D1: ${draft.id}` : `Semilla local: ${draft.id}`;
+      ? `Nuevo #${draft.id} (sin guardar)`
+      : esTourEnD1(draft) ? `D1: #${draft.id}` : `Semilla: #${draft.id}`;
   }
 
   aplicarCamposDOM(draft, CAMPOS_FIJOS_TOUR);
@@ -384,12 +416,15 @@ export function abrirModalTour(tour = null, opts = {}) {
   renderGaleria();
   renderPlataformas();
   llenarIdiomaModalEnDOM('es');
+  actualizarPreviewPromo();
   wiModal.open('prTourModal', '#mt_titulo');
 }
 
 function leerFijoModalADraft() {
+  const idFijo = Number(draft.id) || generarSiguienteTourId();
   recogerCamposDOM(draft, CAMPOS_FIJOS_TOUR);
-  draft.id = draft.id || draft.slug || 'tour';
+  draft.id = idFijo;
+  draft.docId = idFijo;
   draft.slug = draft.slug || slugifyTour(val('mt_titulo'));
   leerGaleriaDOM();
   leerPlataformasDOM();

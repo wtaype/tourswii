@@ -25,8 +25,8 @@ import { CATEGORIAS_TOUR, IDIOMAS_DISPONIBLES } from '../dataProductos.js';
       <aside class="pr-modal-left">
         <div class="pr-m-grid-2">
           <div class="pr-field">
-            <label for="mt_id"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i> ID Interno *</label>
-            <input type="text" id="mt_id" class="pr-inp pr-mono" placeholder="tour-bodyboard" required />
+            <label for="mt_id"><i class="fa-solid fa-hashtag" aria-hidden="true"></i> Tour ID (D1)</label>
+            <input type="text" id="mt_id" class="pr-inp pr-mono" readonly placeholder="50001" />
           </div>
           <div class="pr-field">
             <label for="mt_fecha"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Fecha (YYYY/MM/DD)</label>
@@ -44,10 +44,6 @@ import { CATEGORIAS_TOUR, IDIOMAS_DISPONIBLES } from '../dataProductos.js';
           <input type="text" id="mt_slug" class="pr-inp pr-mono" minlength="7" placeholder="bodyboard-buggy-tour-huacachina..." required />
         </div>
 
-        <div class="pr-m-preview" data-witip="Clic para ampliar portada">
-          <img id="mt_prev_img" src="/repowii/01_portada_bodyboarding.webp" alt="Portada del tour" />
-        </div>
-
         <div class="pr-field">
           <div class="pr-label-row">
             <label for="mt_imagen"><i class="fa-regular fa-image" aria-hidden="true"></i> Imagen Principal (WebP / URL)</label>
@@ -57,6 +53,10 @@ import { CATEGORIAS_TOUR, IDIOMAS_DISPONIBLES } from '../dataProductos.js';
             <input type="file" id="mt_file_r2" accept="image/*" hidden />
           </div>
           <input type="text" id="mt_imagen" class="pr-inp pr-mono" placeholder="/repowii/01_portada_bodyboarding.webp" />
+        </div>
+
+        <div class="pr-m-preview" data-witip="Clic para ampliar portada">
+          <img id="mt_prev_img" src="/repowii/01_portada_bodyboarding.webp" alt="Portada del tour" />
         </div>
 
         <div class="pr-m-grid-3">
@@ -71,6 +71,35 @@ import { CATEGORIAS_TOUR, IDIOMAS_DISPONIBLES } from '../dataProductos.js';
           <div class="pr-field">
             <label for="mt_orden"><i class="fa-solid fa-arrow-down-1-9" aria-hidden="true"></i> Orden</label>
             <input type="number" id="mt_orden" class="pr-inp" min="1" value="1" />
+          </div>
+        </div>
+
+        <div class="pr-promo-box">
+          <label class="pr-switch-row pr-promo-sw" for="mt_promo_on">
+            <span class="pr-switch-info">
+              <strong><i class="fa-solid fa-bolt" aria-hidden="true"></i> Promo / Descuento por Fechas</strong>
+              <small id="mt_promo_preview">Calcula el precio final según la fecha elegida.</small>
+            </span>
+            <input type="checkbox" id="mt_promo_on" class="pr-switch" />
+          </label>
+          <div class="pr-m-grid-3 pr-promo-fields" id="mt_promo_fields">
+            <div class="pr-field">
+              <label for="mt_promo_pct"><i class="fa-solid fa-percent" aria-hidden="true"></i> Desc. %</label>
+              <input type="number" id="mt_promo_pct" class="pr-inp" min="0" max="90" step="1" placeholder="50" />
+            </div>
+            <div class="pr-field">
+              <label for="mt_promo_ini">Desde</label>
+              <input type="date" id="mt_promo_ini" class="pr-inp" />
+            </div>
+            <div class="pr-field">
+              <label for="mt_promo_fin">Hasta</label>
+              <input type="date" id="mt_promo_fin" class="pr-inp" />
+            </div>
+          </div>
+          <div class="pr-promo-presets">
+            <button type="button" class="pr-mini-link" data-mt-promo-preset="eoy">Fin de año</button>
+            <button type="button" class="pr-mini-link" data-mt-promo-preset="7d">+7 días</button>
+            <button type="button" class="pr-mini-link" data-mt-promo-preset="30d">+30 días</button>
           </div>
         </div>
 
@@ -93,12 +122,12 @@ import { CATEGORIAS_TOUR, IDIOMAS_DISPONIBLES } from '../dataProductos.js';
             <input type="text" id="mt_hora" class="pr-inp" placeholder="3:00 PM" />
           </div>
           <div class="pr-field">
-            <label for="mt_rating"><i class="fa-solid fa-star" aria-hidden="true"></i> Rating</label>
-            <input type="number" id="mt_rating" class="pr-inp" min="0" max="5" step="0.1" value="4.9" />
+            <label for="mt_cupo"><i class="fa-solid fa-users" aria-hidden="true"></i> Cupo/día (0=∞)</label>
+            <input type="number" id="mt_cupo" class="pr-inp" min="0" value="40" />
           </div>
           <div class="pr-field">
-            <label for="mt_reservas"><i class="fa-regular fa-comments" aria-hidden="true"></i> Reseñas</label>
-            <input type="number" id="mt_reservas" class="pr-inp" min="0" value="0" />
+            <label for="mt_cancel"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Cancel. (h)</label>
+            <input type="number" id="mt_cancel" class="pr-inp" min="0" step="12" value="24" />
           </div>
         </div>
 
@@ -109,6 +138,14 @@ import { CATEGORIAS_TOUR, IDIOMAS_DISPONIBLES } from '../dataProductos.js';
               <small>Se muestra en portada y genera su página /{ '{slug}' }</small>
             </span>
             <input type="checkbox" id="mt_activo" class="pr-switch" checked />
+          </label>
+
+          <label class="pr-switch-row" for="mt_agotado">
+            <span class="pr-switch-info">
+              <strong><i class="fa-solid fa-ban" aria-hidden="true"></i> Agotado Temporalmente</strong>
+              <small>Mantiene el SEO activo pero pausa nuevas reservas.</small>
+            </span>
+            <input type="checkbox" id="mt_agotado" class="pr-switch" />
           </label>
 
           <label class="pr-switch-row" for="mt_pin">

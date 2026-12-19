@@ -16,6 +16,7 @@ const ROL_PATH = { personal: '/personal', gestor: '/personal', admin: '/personal
 const MODULOS_PUBLICOS = {
   inicio: () => import('../../feature/inicio/inicio.js'),
   tours: () => import('../../feature/tours/tours.js'),
+  reservar: () => import('../../feature/reservar/reservar.js'),
   auth: () => import('../../feature/auth/auth.js'),
   acercas: () => import('../../feature/acercas/acercas.js')
 };
@@ -170,7 +171,7 @@ function despacharModulo() {
       .then((m) => (m.init || m.initTours || m.initInicio || m.initAuth || m.initAcercas)?.())
       .catch(console.error);
 
-  if (mod === 'auth' || mod === 'tours' || getls('wiSmart')) {
+  if (mod === 'auth' || mod === 'tours' || mod === 'reservar' || getls('wiSmart')) {
     run();
     return;
   }
