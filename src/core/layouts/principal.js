@@ -15,6 +15,7 @@ const MONEDA_DEFECTO = 'usd';
 const ROL_PATH = { personal: '/personal', gestor: '/personal', admin: '/personal' };
 const MODULOS_PUBLICOS = {
   inicio: () => import('../../feature/inicio/inicio.js'),
+  toursCat: () => import('../../feature/inicio/secciones/tours/toursLikes.js'),
   tours: () => import('../../feature/tours/tours.js'),
   blogs: () => import('../../feature/inicio/secciones/blog/blogHome.js'),
   noticias: () => import('../../feature/noticias/noticias.js'),
@@ -175,7 +176,7 @@ function despacharModulo() {
       .then((m) => (m.init || m.initTours || m.initInicio || m.initAuth || m.initAcercas)?.())
       .catch(console.error);
 
-  if (mod === 'auth' || mod === 'tours' || mod === 'reservar' || mod === 'blogs' || mod === 'noticias' || getls('wiSmart')) {
+  if (mod === 'auth' || mod === 'tours' || mod === 'toursCat' || mod === 'reservar' || mod === 'blogs' || mod === 'noticias' || getls('wiSmart')) {
     run();
     return;
   }

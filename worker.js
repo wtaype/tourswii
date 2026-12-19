@@ -690,9 +690,10 @@ async function handlePublicMedia(request, env, url, ctx) {
 
 async function handlePublicMetrica(request, env, url) {
   if (!env.DB) return json({ ok: false, error: 'D1 binding DB no configurado' }, 503);
+  const esTablaMetrica = (t) => t === 'blogs' || t === 'noticias' || t === 'tours';
   if (request.method === 'GET') {
     const tabla = (url.searchParams.get('tabla') || '').trim();
-    const db = await getDbLista(request, env, tabla === 'blogs' || tabla === 'noticias' ? [tabla] : null);
+    const db = await getDbLista(request, env, esTablaMetrica(tabla) ? [tabla] : null);
     const out = await leerMetricaD1(db, tabla, url.searchParams.get('id'));
     return json(out.ok ? out : { ok: false, error: out.error }, out.ok ? 200 : (out.status || 400), { 'Cache-Control': 'no-store' }, db);
   }
@@ -703,7 +704,7 @@ async function handlePublicMetrica(request, env, url) {
   }
   const body = await request.json().catch(() => null);
   const tabla = String(body?.tabla || '').trim();
-  const db = await getDbLista(request, env, tabla === 'blogs' || tabla === 'noticias' ? [tabla] : null);
+  const db = await getDbLista(request, env, esTablaMetrica(tabla) ? [tabla] : null);
   const out = await actualizarMetricaD1(db, { tabla, id: body?.id, tipo: body?.tipo === 'like' ? 'like' : 'vista', delta: body?.delta });
   return json(out.ok ? out : { ok: false, error: out.error }, out.ok ? 200 : (out.status || 400), {}, db);
 }

@@ -62,6 +62,7 @@ export function initInicio() {
   actualizarEnlacesWhatsAppTours();
   wiVista('#tours .sb-tour-card', null, { anim: 'wi_fadeUp', stagger: 110 });
   syncResumenReviewsInicio();
+  observarSeccion('#tours', () => import('./secciones/tours/toursLikes.js').then((m) => m.initToursLikes()));
   observarSeccion('#blog', () => import('./secciones/blog/blogHome.js').then((m) => m.initBlogHome()));
   observarSeccion('#confianza', () => import('./secciones/confianza/confianza.js').then((m) => m.initConfianza()));
   observarSeccion('#que-llevar', () => import('./secciones/cosas/cosas.js').then((m) => m.initCosas()));

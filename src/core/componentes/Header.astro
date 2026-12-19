@@ -91,8 +91,12 @@ const userTxt = USER_TXT[idioma] || USER_TXT[langPrincipal];
         const isRoute = item.tipo === 'route';
         const href = isRoute ? buildRuta(item.href, idioma) : (esHome ? item.href : `${homeBase}${item.href}`);
         const activo = isRoute && (rutaActual === href || rutaActual === `${href}/`);
+        const NEWS_LBL: Record<string, string> = {
+          es: 'Noticias', en: 'News', pt: 'Notícias', fr: 'Actualités', de: 'News',
+          nl: 'Nieuws', it: 'Notizie', ja: 'お知らせ', zh: '新闻', ko: '소식'
+        };
         const label = t.nav?.[item.id]?.label || t.acerca?.enlaces?.[item.id] || ({
-          tours: 'Tours', blogs: 'Blogs', noticias: 'Noticias', nosotros: 'Nosotros', contacto: 'Contacto'
+          tours: 'Tours', blogs: 'Blogs', noticias: NEWS_LBL[idioma] || 'News', nosotros: 'Nosotros', contacto: 'Contacto'
         } as Record<string, string>)[item.id] || item.id;
         return (
           <a

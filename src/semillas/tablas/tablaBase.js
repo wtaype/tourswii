@@ -161,24 +161,30 @@ export async function asegurarEsquemaD1(db, definiciones = [], soloTablas = null
   return tarea;
 }
 
-const TABLAS_METRICA = new Set(['blogs', 'noticias']);
+const TABLAS_METRICA = new Set(['blogs', 'noticias', 'tours']);
+const TABLAS_CON_VISTAS = new Set(['blogs', 'noticias']);
 
 export async function leerMetricaD1(db, tabla = '', id = 0) {
   const cleanId = Math.trunc(Number(id) || 0);
   if (!TABLAS_METRICA.has(tabla) || cleanId < 1) return { ok: false, status: 400, error: 'Parámetros inválidos.' };
-  const row = await db.prepare(`SELECT id, likes, vistas FROM ${tabla} WHERE id = ? LIMIT 1`).bind(cleanId).first();
-  return row ? { ok: true, id: Math.trunc(Number(row.id)), likes: Number(row.likes || 0), vistas: Number(row.vistas || 0) } : { ok: false, status: 404, error: 'No encontrado.' };
+  const conVistas = TABLAS_CON_VISTAS.has(tabla);
+  const cols = conVistas ? 'id, likes, vistas' : 'id, likes';
+  const row = await db.prepare(`SELECT ${cols} FROM ${tabla} WHERE id = ? LIMIT 1`).bind(cleanId).first();
+  return row ? { ok: true, id: Math.trunc(Number(row.id)), likes: Number(row.likes || 0), vistas: conVistas ? Number(row.vistas || 0) : 0 } : { ok: false, status: 404, error: 'No encontrado.' };
 }
 
 /** Incremento atómico de vistas (+1) y toggle de likes (+1 / -1, nunca < 0) en D1. */
 export async function actualizarMetricaD1(db, { tabla = '', id = 0, tipo = 'vista', delta = 1 } = {}) {
   const cleanId = Math.trunc(Number(id) || 0);
   if (!TABLAS_METRICA.has(tabla) || cleanId < 1) return { ok: false, status: 400, error: 'Parámetros inválidos.' };
+  const conVistas = TABLAS_CON_VISTAS.has(tabla);
+  if (tipo !== 'like' && !conVistas) return { ok: false, status: 400, error: 'Solo likes soportados.' };
+  const retCols = conVistas ? 'id, likes, vistas' : 'id, likes';
   const d = tipo === 'like' ? (Number(delta) < 0 ? -1 : 1) : 1;
   const sql = tipo === 'like'
-    ? `UPDATE ${tabla} SET likes = MAX(0, likes + ?) WHERE id = ? RETURNING id, likes, vistas`
-    : `UPDATE ${tabla} SET vistas = vistas + 1 WHERE id = ? RETURNING id, likes, vistas`;
+    ? `UPDATE ${tabla} SET likes = MAX(0, likes + ?) WHERE id = ? RETURNING ${retCols}`
+    : `UPDATE ${tabla} SET vistas = vistas + 1 WHERE id = ? RETURNING ${retCols}`;
   const stmt = tipo === 'like' ? db.prepare(sql).bind(d, cleanId) : db.prepare(sql).bind(cleanId);
   const row = await stmt.first();
-  return row ? { ok: true, id: Math.trunc(Number(row.id)), likes: Number(row.likes || 0), vistas: Number(row.vistas || 0) } : { ok: false, status: 404, error: 'No encontrado.' };
+  return row ? { ok: true, id: Math.trunc(Number(row.id)), likes: Number(row.likes || 0), vistas: conVistas ? Number(row.vistas || 0) : 0 } : { ok: false, status: 404, error: 'No encontrado.' };
 }

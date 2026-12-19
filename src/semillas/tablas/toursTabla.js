@@ -35,6 +35,7 @@ export const TOUR_MAP = [
   ['activo', ['activo'], 'bool'],
   ['agotado', ['agotado'], 'bool'],
   ['pin', ['pin'], 'bool'],
+  ['likes', ['likes'], 'int'],
   ['slug', ['slug']],
   ['categoria', ['categoria']],
   ['precioUsd', ['precios', 'usd'], 'num'],
@@ -86,6 +87,7 @@ export const DEF_TOURS = {
       orden: 'INTEGER NOT NULL DEFAULT 1',
       activo: 'INTEGER NOT NULL DEFAULT 0',
       agotado: 'INTEGER NOT NULL DEFAULT 0',
+      likes: 'INTEGER NOT NULL DEFAULT 0',
       categoria: "TEXT NOT NULL DEFAULT 'grupal'",
       slug: 'TEXT NOT NULL',
       cupoDia: 'INTEGER NOT NULL DEFAULT 40',
@@ -239,6 +241,7 @@ export function normalizarTour(raw = {}) {
     activo: d.activo !== undefined ? Boolean(d.activo) : Boolean(seedMatch.activo ?? false),
     agotado: Boolean(d.agotado ?? seedMatch.agotado ?? false),
     pin: Boolean(d.pin ?? d.destacado ?? seedMatch.pin ?? false),
+    likes: Math.max(0, Math.trunc(Number(d.likes || 0))),
     orden: Number(d.orden ?? seedMatch.orden ?? 1) || 1,
     imagen: String(d.imagen ?? seedMatch.imagen ?? ''),
     galeria,
@@ -379,7 +382,7 @@ export async function guardarTourD1(db, payload = {}, { userId = '' } = {}) {
   if (dup) return { ok: false, status: 409, error: `El slug "${tour.slug}" ya pertenece al tour #${dup.id}.` };
 
   const stmts = [
-    ...upsertStmts(db, TABLA_TOURS, TOURS_COLS, [tourFila]),
+    ...upsertStmts(db, TABLA_TOURS, TOURS_COLS, [tourFila], 'id', ['likes', 'creado']),
     ...upsertStmts(db, TABLA_TOURS_IDIOMAS, TOURS_IDIOMAS_COLS, idiomaFilas)
   ];
   await db.batch(stmts);

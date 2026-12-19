@@ -50,8 +50,12 @@ export function initTours() {
   const cacheAj = getls('tw_tours_ajustes_cache');
   const cacheApp = getls(STORAGE_KEY);
 
-  const pen = Number(cachedTour?.precios?.pen ?? root.dataset.pen ?? 0);
-  const usd = Number(cachedTour?.precios?.usd ?? root.dataset.usd ?? 0);
+  const hoyIso = new Date().toISOString().slice(0, 10);
+  const pr = cachedTour?.promo;
+  const enPromo = Boolean(pr?.activa && Number(pr?.pct) > 0 && (!pr.inicio || hoyIso >= pr.inicio) && (!pr.fin || hoyIso <= pr.fin));
+  const mult = enPromo ? (100 - Math.min(90, Math.max(0, Number(pr.pct)))) / 100 : 1;
+  const pen = cachedTour?.precios?.pen !== undefined ? Math.round(Number(cachedTour.precios.pen) * mult) : Number(root.dataset.pen ?? 0);
+  const usd = cachedTour?.precios?.usd !== undefined ? Math.round(Number(cachedTour.precios.usd) * mult * 100) / 100 : Number(root.dataset.usd ?? 0);
   const tLang = cachedTour?.idiomas?.[lang] || cachedTour?.idiomas?.es || {};
   const titulo = tLang?.detalle?.tituloLargo || tLang?.titulo || root.dataset.titulo || slug;
   const horarioDef = cachedTour?.horaSalida || root.dataset.horarioDef || '3:00 PM';

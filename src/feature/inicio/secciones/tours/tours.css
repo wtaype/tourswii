@@ -93,10 +93,16 @@
 
 .sb-tc-media {
   position: relative;
-  display: block;
   aspect-ratio: 16 / 10;
   overflow: hidden;
   background: var(--bg3);
+}
+
+.sb-tc-media-link {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .sb-tc-media img {
@@ -125,6 +131,10 @@
   top: 12px;
   left: 12px;
   z-index: 2;
+  max-width: calc(100% - 92px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 5px 11px;
   border-radius: var(--r_pill);
   background: var(--gradient-btn, linear-gradient(135deg, #f59e0b, #d97706));
@@ -133,6 +143,91 @@
   font-weight: 800;
   letter-spacing: 0.01em;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* Botón Like estilo TikTok (glassmorphism + pop + anillo radial) */
+.sb-tc-like {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  min-width: 48px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: var(--r_pill);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sb-tc-like::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 2px solid #ff2d55;
+  opacity: 0;
+  transform: scale(0.75);
+  pointer-events: none;
+}
+
+.sb-tc-like:hover {
+  transform: scale(1.06);
+  background: rgba(15, 23, 42, 0.74);
+}
+
+.sb-tc-like:active {
+  transform: scale(0.92);
+}
+
+.sb-tc-like i {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.92);
+  transition: color 0.18s ease, transform 0.22s cubic-bezier(0.17, 0.89, 0.32, 1.49);
+}
+
+.sb-tc-like.is-liked {
+  background: rgba(255, 45, 85, 0.18);
+  border-color: rgba(255, 45, 85, 0.55);
+}
+
+.sb-tc-like.is-liked i {
+  color: #ff2d55;
+  filter: drop-shadow(0 0 6px rgba(255, 45, 85, 0.55));
+}
+
+.sb-tc-like.is-pop i {
+  animation: tcHeartPop 0.38s cubic-bezier(0.17, 0.89, 0.32, 1.49);
+}
+
+.sb-tc-like.is-liked.is-pop::after {
+  animation: tcHeartRing 0.45s ease-out;
+}
+
+@keyframes tcHeartPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.42); }
+  75% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
+@keyframes tcHeartRing {
+  0% { opacity: 0.8; transform: scale(0.8); }
+  100% { opacity: 0; transform: scale(1.38); }
 }
 
 .sb-tc-tag.is-sold {
@@ -148,7 +243,7 @@
 
 .sb-tc-rating {
   position: absolute;
-  top: 12px;
+  top: 52px;
   right: 12px;
   z-index: 2;
   display: inline-flex;

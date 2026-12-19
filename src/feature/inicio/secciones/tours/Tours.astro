@@ -111,28 +111,41 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
 
         return (
           <article class="sb-tour-card" data-doc-id={tour.docId} data-slug={tour.slug}>
-            <a href={urlDetalle} class="sb-tc-media" aria-label={tl.titulo || tour.slug}>
-              <img src="/img.svg" data-src={imgSrc} alt={tl.titulo || tour.slug} width="480" height="300" loading="lazy" decoding="async" />
-              {tour.agotado
-                ? <span class="sb-tc-tag is-sold"><i class="fa-solid fa-ban" aria-hidden="true"></i> {t.agotado}</span>
-                : tl.tag && <span class="sb-tc-tag">{tl.tag}</span>}
-              <span class="sb-tc-rating" data-rev-top hidden={!(revTotal > 0)}>
-                <i class="fa-solid fa-star" aria-hidden="true"></i>
-                <b>{revProm}</b>
-              </span>
-              {chipIzq && (
-                <span class="sb-tc-chip is-left">
-                  <i class="fa-regular fa-clock" aria-hidden="true"></i>
-                  <span>{chipIzq}</span>
+            <div class="sb-tc-media">
+              <a href={urlDetalle} class="sb-tc-media-link" aria-label={tl.titulo || tour.slug}>
+                <img src="/img.svg" data-src={imgSrc} alt={tl.titulo || tour.slug} width="480" height="300" loading="lazy" decoding="async" />
+                {tour.agotado
+                  ? <span class="sb-tc-tag is-sold"><i class="fa-solid fa-ban" aria-hidden="true"></i> {t.agotado}</span>
+                  : tl.tag && <span class="sb-tc-tag">{tl.tag}</span>}
+                <span class="sb-tc-rating" data-rev-top hidden={!(revTotal > 0)}>
+                  <i class="fa-solid fa-star" aria-hidden="true"></i>
+                  <b>{revProm}</b>
                 </span>
-              )}
-              {chipDer && (
-                <span class="sb-tc-chip is-right">
-                  <i class="fa-solid fa-camera" aria-hidden="true"></i>
-                  <span>{chipDer}</span>
-                </span>
-              )}
-            </a>
+                {chipIzq && (
+                  <span class="sb-tc-chip is-left">
+                    <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                    <span>{chipIzq}</span>
+                  </span>
+                )}
+                {chipDer && (
+                  <span class="sb-tc-chip is-right">
+                    <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                    <span>{chipDer}</span>
+                  </span>
+                )}
+              </a>
+              <button
+                type="button"
+                class="sb-tc-like"
+                data-tc-like={tour.id}
+                data-base-likes={tour.likes || 0}
+                aria-pressed="false"
+                aria-label={`Like ${tl.titulo || tour.slug}`}
+              >
+                <i class="fa-solid fa-heart" aria-hidden="true"></i>
+                <b data-tc-likes={tour.id}>{tour.likes || 0}</b>
+              </button>
+            </div>
 
             <div class="sb-tc-body">
               <div class="sb-tc-meta">
