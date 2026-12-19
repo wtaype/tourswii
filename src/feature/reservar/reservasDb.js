@@ -3,6 +3,7 @@
 
 import { auth, getDb, agregarAppCheck } from '@servicios/firebase.js';
 import { wiRateLimit } from '@widev/ratelimit.js';
+import { wiCodigo } from '@widev/datauid.js';
 
 export const COLECCION_RESERVAS = 'reservas';
 export const CODIGO_RE = /^[a-z0-9]{5}$/;
@@ -17,7 +18,6 @@ export const REQUIRED_RESERVA_KEYS = [
 
 const CORREO_ENDPOINT = (import.meta.env?.PUBLIC_CORREO_WORKER || '').trim().replace(/\/+$/, '') || '/api/correo';
 const PERU_OFFSET_MS = -5 * 3600000;
-const CODIGO_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Fecha actual YYYY-MM-DD y minutos del día en zona horaria Perú (UTC-5). */
@@ -54,18 +54,8 @@ export function turnoDisponiblePeru(fechaIso = '', horaTxt = '') {
   return minsTurno === null ? true : minsTurno > pe.mins + 30;
 }
 
-/** Genera un Doc ID corto de 5 caracteres [a-z0-9] (60,466,176 combinaciones, muestreo uniforme). */
-export function generarCodigoReserva() {
-  const out = [];
-  const buf = new Uint8Array(8);
-  while (out.length < 5) {
-    crypto.getRandomValues(buf);
-    for (let i = 0; i < buf.length && out.length < 5; i++) {
-      if (buf[i] < 252) out.push(CODIGO_CHARS[buf[i] % 36]);
-    }
-  }
-  return out.join('');
-}
+/** Genera un Doc ID corto de 5 caracteres [a-z0-9] (60,466,176 combinaciones uniformes). */
+export const generarCodigoReserva = () => wiCodigo(5);
 
 /** Construye enlace directo /reservar?n=xxxxx respetando idioma activo. */
 export function construirUrlReserva(codigo = '', lang = 'es', origin = '') {

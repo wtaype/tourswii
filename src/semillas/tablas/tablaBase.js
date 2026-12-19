@@ -79,22 +79,23 @@ export function filaAObjeto(row = {}, mapa = [], base = {}) {
   return out;
 }
 
-export function upsertSql(tabla, columnas, pk = 'id') {
-  const key = `${tabla}:${pk}:${columnas.join(',')}`;
+export function upsertSql(tabla, columnas, pk = 'id', excluir = ['creado']) {
+  const skip = new Set([pk, ...excluir]);
+  const key = `${tabla}:${pk}:${columnas.join(',')}:${[...skip].join(',')}`;
   const hit = _sqlCache.get(key);
   if (hit) return hit;
 
   const colsSql = columnas.join(', ');
   const marksSql = columnas.map(() => '?').join(', ');
-  const updatesSql = columnas.filter((c) => c !== pk && c !== 'creado').map((c) => `${c} = excluded.${c}`).join(', ');
+  const updatesSql = columnas.filter((c) => !skip.has(c)).map((c) => `${c} = excluded.${c}`).join(', ');
   const sql = `INSERT INTO ${tabla} (${colsSql}) VALUES (${marksSql}) ON CONFLICT(${pk}) DO UPDATE SET ${updatesSql}`;
   _sqlCache.set(key, sql);
   return sql;
 }
 
-export function upsertStmts(db, tabla, columnas, filas = [], pk = 'id') {
+export function upsertStmts(db, tabla, columnas, filas = [], pk = 'id', excluir = ['creado']) {
   if (!db || !Array.isArray(filas) || !filas.length) return [];
-  const sql = upsertSql(tabla, columnas, pk);
+  const sql = upsertSql(tabla, columnas, pk, excluir);
   return filas.map((fila) => db.prepare(sql).bind(...columnas.map((c) => (fila[c] === undefined ? '' : fila[c]))));
 }
 
@@ -159,4 +160,26 @@ export async function asegurarEsquemaD1(db, definiciones = []) {
 
   _esquemaPromesas.set(db, tarea);
   return tarea;
+}
+
+const TABLAS_METRICA = new Set(['blogs', 'noticias']);
+
+export async function leerMetricaD1(db, tabla = '', id = 0) {
+  const cleanId = Math.trunc(Number(id) || 0);
+  if (!TABLAS_METRICA.has(tabla) || cleanId < 1) return { ok: false, status: 400, error: 'Parámetros inválidos.' };
+  const row = await db.prepare(`SELECT id, likes, vistas FROM ${tabla} WHERE id = ? LIMIT 1`).bind(cleanId).first();
+  return row ? { ok: true, id: Math.trunc(Number(row.id)), likes: Number(row.likes || 0), vistas: Number(row.vistas || 0) } : { ok: false, status: 404, error: 'No encontrado.' };
+}
+
+/** Incremento atómico de vistas (+1) y toggle de likes (+1 / -1, nunca < 0) en D1. */
+export async function actualizarMetricaD1(db, { tabla = '', id = 0, tipo = 'vista', delta = 1 } = {}) {
+  const cleanId = Math.trunc(Number(id) || 0);
+  if (!TABLAS_METRICA.has(tabla) || cleanId < 1) return { ok: false, status: 400, error: 'Parámetros inválidos.' };
+  const d = tipo === 'like' ? (Number(delta) < 0 ? -1 : 1) : 1;
+  const sql = tipo === 'like'
+    ? `UPDATE ${tabla} SET likes = MAX(0, likes + ?) WHERE id = ? RETURNING id, likes, vistas`
+    : `UPDATE ${tabla} SET vistas = vistas + 1 WHERE id = ? RETURNING id, likes, vistas`;
+  const stmt = tipo === 'like' ? db.prepare(sql).bind(d, cleanId) : db.prepare(sql).bind(cleanId);
+  const row = await stmt.first();
+  return row ? { ok: true, id: Math.trunc(Number(row.id)), likes: Number(row.likes || 0), vistas: Number(row.vistas || 0) } : { ok: false, status: 404, error: 'No encontrado.' };
 }

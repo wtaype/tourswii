@@ -2,7 +2,7 @@
 // ✍️ Controlador del Redactor Markdown, Slug Anti-Colisión, R2 WebP e IA Gemini
 import { Notificacion } from '@widev/mensajes.js';
 import { wiSpin } from '@widev/spin.js';
-import { wiFirebaseUID } from '@widev/firebaseuid.js';
+import { wiUid } from '@widev/datauid.js';
 import { countWords, mdToHtml, slugifyBlog } from '@feature/blog/lib/procesarmd.js';
 import {
   IDIOMAS_BLOG,
@@ -236,7 +236,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
       id: '',
       postId: siguientePostId(lista),
       lang: 'es',
-      langId: wiFirebaseUID(20),
+      langId: wiUid(20),
       titulo: '',
       slug: '',
       descripcion: '',
@@ -255,7 +255,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     slugManual = Boolean(post?.slug);
     seleccionCluster.clear();
     setVal('blDocId', base.id || '');
-    setVal('blLangId', base.langId || wiFirebaseUID(20));
+    setVal('blLangId', base.langId || wiUid(20));
     setVal('blPinVal', base.pin ? '1' : '0');
     setVal('blTitulo', base.titulo);
     setVal('blSlug', base.slug);
@@ -349,10 +349,10 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
     wiSpin(btn, true, estadoFinal === 'borrador' ? 'Guardando...' : 'Publicando...');
     try {
       const payload = {
-        id: getVal('blDocId') || wiFirebaseUID(20),
+        id: String(rId.num),
         postId: rId.num,
         lang: getVal('blLang') || 'es',
-        langId: getVal('blLangId') || wiFirebaseUID(20),
+        langId: getVal('blLangId') || wiUid(20),
         titulo,
         slug: rSlug.slug,
         descripcion: getVal('blDesc').trim(),
@@ -436,7 +436,7 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
         tags: getVal('blTags').split(',').map((s) => s.trim()).filter(Boolean),
         md
       };
-      const clusterId = getVal('blLangId') || wiFirebaseUID(20);
+      const clusterId = getVal('blLangId') || wiUid(20);
       setVal('blLangId', clusterId);
 
       // Asegura base guardada primero para que el cluster quede vinculado al instante en Firestore
@@ -456,9 +456,10 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
           const trad = await traducirBlogIA(origenBlog, { origenLang, destinoLang, timeoutMs: 55000 });
           const lista = obtenerBlogsLocal();
           const baseIdActual = getVal('blLangId') || clusterId;
+          const assignedId = siguientePostId(lista);
           const nuevoPost = {
-            id: wiFirebaseUID(20),
-            postId: siguientePostId(lista),
+            id: String(assignedId),
+            postId: assignedId,
             lang: destinoLang,
             langId: baseIdActual,
             titulo: trad.titulo || titulo,
@@ -474,10 +475,11 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
             estado: 'borrador',
             pin: false
           };
-          await guardarBlog(nuevoPost, { redeploy: true });
-          cargarPost(nuevoPost);
+          const resSave = await guardarBlog(nuevoPost, { redeploy: true });
+          const saved = resSave?.datos || nuevoPost;
+          cargarPost({ ...nuevoPost, ...saved, id: String(saved.id ?? assignedId), postId: Number(saved.postId ?? assignedId) });
           onSaved?.();
-          Notificacion(`[${destinoLang.toUpperCase()}] traducido, vinculado (#${nuevoPost.postId}) y guardado en borrador.`, 'success');
+          Notificacion(`[${destinoLang.toUpperCase()}] traducido, vinculado (#${assignedId}) y guardado en borrador.`, 'success');
         } catch (err) {
           Notificacion(err?.message || 'Error al traducir con Gemini IA.', 'error');
         } finally {

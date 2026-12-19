@@ -30,7 +30,12 @@ import {
   guardarAjustesBlogD1,
   leerGaleriaD1,
   guardarGaleriaLoteD1,
-  eliminarImagenD1
+  eliminarImagenD1,
+  leerNoticiasD1,
+  guardarNoticiaD1,
+  eliminarNoticiaD1,
+  leerMetricaD1,
+  actualizarMetricaD1
 } from './src/semillas/tablas/tablas.js';
 
 const AUTH_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -407,6 +412,21 @@ const GESTOR_RUTAS = {
       return json({ ok: true, id: del.id }, 200, {}, db);
     }
   },
+  noticias: {
+    reqDb: true,
+    GET: async ({ url, db }) => json({ ok: true, ...(await leerNoticiasD1(db, { lang: (url.searchParams.get('lang') || '').trim().toLowerCase() })) }, 200, {}, db),
+    POST: async ({ request, auth, db }) => {
+      const payload = await leerJsonReq(request);
+      if (!payload) return json({ ok: false, error: 'JSON inválido' }, 400);
+      const saved = await guardarNoticiaD1(db, payload, { userId: auth.uid });
+      return json(saved.ok ? saved : { ok: false, error: saved.error }, saved.ok ? 200 : (saved.status || 400), {}, db);
+    },
+    DELETE: async ({ request, url, db }) => {
+      const body = await leerJsonReq(request, false);
+      const del = await eliminarNoticiaD1(db, url.searchParams.get('id') || body?.id);
+      return json(del.ok ? del : { ok: false, error: del.error }, del.ok ? 200 : (del.status || 400), {}, db);
+    }
+  },
   ai: { POST: async ({ request, env }) => runAiProxy(request, env) },
   redeploy: {
     POST: async ({ env }) => {
@@ -663,6 +683,24 @@ async function handlePublicMedia(request, env, url, ctx) {
   return res;
 }
 
+async function handlePublicMetrica(request, env, url) {
+  if (!env.DB) return json({ ok: false, error: 'D1 binding DB no configurado' }, 503);
+  if (request.method === 'GET') {
+    const db = await getDbLista(request, env);
+    const out = await leerMetricaD1(db, (url.searchParams.get('tabla') || '').trim(), url.searchParams.get('id'));
+    return json(out.ok ? out : { ok: false, error: out.error }, out.ok ? 200 : (out.status || 400), { 'Cache-Control': 'no-store' }, db);
+  }
+  if (request.method !== 'POST') return json({ ok: false, error: 'Método no permitido' }, 405);
+  const origin = request.headers.get('Origin') || '';
+  if (origin && origin !== url.origin && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+    return json({ ok: false, error: 'Origen no permitido' }, 403);
+  }
+  const body = await request.json().catch(() => null);
+  const db = await getDbLista(request, env);
+  const out = await actualizarMetricaD1(db, { tabla: String(body?.tabla || '').trim(), id: body?.id, tipo: body?.tipo === 'like' ? 'like' : 'vista', delta: body?.delta });
+  return json(out.ok ? out : { ok: false, error: out.error }, out.ok ? 200 : (out.status || 400), {}, db);
+}
+
 async function handleCorreoProxy(request, env, url) {
   if (request.method !== 'POST') return json({ ok: false, error: 'Método no permitido' }, 405);
   const esStaff = url.pathname === '/api/correo/enviar' || Boolean(request.headers.get('Authorization'));
@@ -705,6 +743,7 @@ export default {
       if (url.pathname.startsWith('/media/')) return await handlePublicMedia(request, env, url, ctx);
       if (url.pathname === '/api/public/tourswii') return await handlePublicTourswii(request, env, url, ctx);
       if (url.pathname === '/api/reviews') return await handlePublicReviews(request, env, url, ctx);
+      if (url.pathname === '/api/metrica') return await handlePublicMetrica(request, env, url);
       if (url.pathname === '/api/correo' || url.pathname === '/api/correo/enviar') return await handleCorreoProxy(request, env, url);
       if (url.pathname === '/api/ai') return handleGestorRuta('ai', request, env, url);
       if (url.pathname.startsWith('/api/gestor/')) return await handleGestorRuta(url.pathname.slice('/api/gestor/'.length), request, env, url);

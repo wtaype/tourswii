@@ -7,6 +7,7 @@ import { DEF_TOURSWII } from './tourswiiTabla.js';
 import { DEF_REVIEWS } from './reviewsTabla.js';
 import { DEF_TOURS, DEF_TOURS_IDIOMAS } from './toursTabla.js';
 import { DEF_BLOGS, DEF_BLOGS_AJUSTES } from './blogsTabla.js';
+import { DEF_NOTICIAS } from './noticiasTabla.js';
 import { DEF_GALERIA } from './galeriaTabla.js';
 
 export const ESQUEMA_D1 = [
@@ -16,6 +17,7 @@ export const ESQUEMA_D1 = [
   DEF_TOURS_IDIOMAS,
   DEF_BLOGS,
   DEF_BLOGS_AJUSTES,
+  DEF_NOTICIAS,
   DEF_GALERIA,
   DEF_REVIEWS
 ];
@@ -26,5 +28,6 @@ export * from './negocioTabla.js';
 export * from './tourswiiTabla.js';
 export * from './toursTabla.js';
 export * from './blogsTabla.js';
+export * from './noticiasTabla.js';
 export * from './galeriaTabla.js';
 export * from './reviewsTabla.js';

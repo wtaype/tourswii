@@ -15,6 +15,7 @@ const RECURSOS_D1 = new Map([
   ['ajustesTours', 'ajustes-tours'],
   ['blogs', 'blogs'],
   ['blogs-ajustes', 'blogs-ajustes'],
+  ['noticias', 'noticias'],
   ['galeria', 'galeria']
 ]);
 
@@ -409,7 +410,7 @@ export function actualizarCentral({
     persistir: async () => {
       if (recursoD1) {
         const out = await reqD1Gestor(`/api/gestor/${recursoD1}`, 'POST', { datos: limpios });
-        const datoFinal = out.tour || out.blog || out.imagen || out.datos || limpios;
+        const datoFinal = out.tour || out.blog || out.noticia || out.imagen || out.datos || limpios;
         return { emitir: listaStorage === undefined ? datoFinal : undefined, extra: { datos: datoFinal, out } };
       }
 

@@ -17,8 +17,11 @@ export const ID_BLOGS_AJUSTES = 'principal';
 export const BASE_BLOG_ID = 20001;
 
 export const BLOG_MAP = [
+  ['likes', ['likes'], 'int'],
+  ['vistas', ['vistas'], 'int'],
+  ['estado', ['estado']],
   ['lang', ['lang']],
-  ['clusterId', ['langId']],
+  ['langId', ['langId']],
   ['titulo', ['titulo']],
   ['slug', ['slug']],
   ['descripcion', ['descripcion']],
@@ -29,7 +32,6 @@ export const BLOG_MAP = [
   ['tags', ['tags'], 'json'],
   ['autor', ['autor']],
   ['fecha', ['fecha']],
-  ['estado', ['estado']],
   ['pin', ['pin'], 'bool']
 ];
 
@@ -51,10 +53,12 @@ export const DEF_BLOGS = {
   columnas: {
     id: 'INTEGER PRIMARY KEY',
     ...defsDesdeMapa(BLOG_MAP, {
+      likes: 'INTEGER NOT NULL DEFAULT 0',
+      vistas: 'INTEGER NOT NULL DEFAULT 0',
+      estado: "TEXT NOT NULL DEFAULT 'borrador'",
       lang: "TEXT NOT NULL DEFAULT 'es'",
-      clusterId: "TEXT NOT NULL DEFAULT ''",
-      slug: 'TEXT NOT NULL',
-      estado: "TEXT NOT NULL DEFAULT 'borrador'"
+      langId: "TEXT NOT NULL DEFAULT ''",
+      slug: 'TEXT NOT NULL'
     }),
     userId: "TEXT NOT NULL DEFAULT ''",
     creado: 'TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP',
@@ -124,6 +128,8 @@ export function normalizarBlogDto(raw = {}, fallbackId = BASE_BLOG_ID) {
     postId: id,
     lang: String(raw.lang || 'es').trim().toLowerCase().slice(0, 5),
     langId: String(raw.langId || raw.clusterId || `cl${id}`).trim(),
+    likes: Math.max(0, Math.trunc(Number(raw.likes || 0))),
+    vistas: Math.max(0, Math.trunc(Number(raw.vistas || 0))),
     titulo,
     slug,
     descripcion: String(raw.descripcion || raw.resumen || '').trim(),
@@ -193,7 +199,7 @@ export async function guardarBlogsLoteD1(db, lista = [], { userId = '' } = {}) {
     filas.push(objetoAFila(dto, BLOG_MAP, { id: dto.id, userId: String(userId || ''), creado: ts, actualizado: ts }));
   }
 
-  await db.batch(upsertStmts(db, TABLA_BLOGS, BLOGS_COLS, filas));
+  await db.batch(upsertStmts(db, TABLA_BLOGS, BLOGS_COLS, filas, 'id', ['vistas', 'likes', 'creado']));
   return { ok: true, blog: guardados[0], blogs: guardados, actualizado: ts, filas: filas.length };
 }
 

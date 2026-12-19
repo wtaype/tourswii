@@ -1,0 +1,114 @@
+---
+// src/feature/personal/modulos/noticias/Noticias.astro
+// Módulo /personal/noticias — Avisos, temporadas y promociones en Huacachina (D1 30001+)
+import { LISTA_IDIOMAS } from '@idioma';
+---
+
+<section class="ps-panel" id="panel-noticias">
+  <header class="nt-head">
+    <div>
+      <h1><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Noticias &amp; Temporadas</h1>
+      <p>Publica avisos, fechas especiales o novedades de Huacachina visibles para tus viajeros.</p>
+    </div>
+    <div class="nt-head-acts">
+      <button type="button" class="ps-btn nt-btn-sync" id="ntBtnSync">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualizar
+      </button>
+      <button type="button" class="ps-btn ps-btn-primary" id="ntBtnNueva">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> Nueva Noticia
+      </button>
+    </div>
+  </header>
+
+  <div class="nt-grid">
+    <section class="nt-box">
+      <div class="nt-filters" id="ntFiltros">
+        <button type="button" class="nt-pill is-on" data-nt-est="todas">Todas <b id="ntCntAll">0</b></button>
+        <button type="button" class="nt-pill" data-nt-est="activo">Activas <b id="ntCntAct">0</b></button>
+        <button type="button" class="nt-pill" data-nt-est="borrador">Borradores <b id="ntCntBor">0</b></button>
+        <button type="button" class="nt-pill" data-nt-est="finalizado">Finalizadas <b id="ntCntFin">0</b></button>
+      </div>
+      <div class="nt-list" id="ntList">
+        <p class="nt-empty">Cargando noticias...</p>
+      </div>
+    </section>
+
+    <aside class="nt-box nt-editor">
+      <div class="nt-ed-head">
+        <strong id="ntEdTit">Nueva Noticia</strong>
+        <button type="button" class="nt-ghost" id="ntBtnLimpiar">Limpiar</button>
+      </div>
+
+      <form id="ntForm" class="nt-form">
+        <input type="hidden" id="ntId" value="" />
+        <input type="hidden" id="ntLangId" value="" />
+
+        <div class="nt-row2">
+          <label class="nt-field">
+            <span>Estado</span>
+            <select id="ntEstado" class="nt-inp">
+              <option value="borrador">Borrador</option>
+              <option value="activo">Activo</option>
+              <option value="finalizado">Finalizado</option>
+            </select>
+          </label>
+          <label class="nt-field">
+            <span>Idioma</span>
+            <select id="ntLang" class="nt-inp">
+              {LISTA_IDIOMAS.map((l) => <option value={l.code}>{l.nombre} ({l.code.toUpperCase()})</option>)}
+            </select>
+          </label>
+        </div>
+
+        <div class="nt-row2">
+          <label class="nt-field">
+            <span>Etiqueta corta</span>
+            <input type="text" id="ntBadge" class="nt-inp" maxlength="40" placeholder="Temporada / Aviso" value="Temporada" />
+          </label>
+          <label class="nt-field">
+            <span>Fijar arriba</span>
+            <select id="ntPin" class="nt-inp">
+              <option value="0">Normal</option>
+              <option value="1">Fijada</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="nt-field">
+          <span>Título *</span>
+          <input type="text" id="ntTitulo" class="nt-inp" maxlength="140" required placeholder="Ej. Feriado largo: cupos Sunset 3:00 PM" />
+        </label>
+
+        <label class="nt-field">
+          <span>Descripción</span>
+          <textarea id="ntDesc" class="nt-inp is-area" rows="3" maxlength="420" placeholder="Detalle breve para viajeros..."></textarea>
+        </label>
+
+        <label class="nt-field">
+          <span>Imagen (URL o /repowii/...)</span>
+          <input type="text" id="ntImg" class="nt-inp" placeholder="/repowii/01_portada_bodyboarding.webp" value="/repowii/01_portada_bodyboarding.webp" />
+        </label>
+
+        <div class="nt-row2">
+          <label class="nt-field">
+            <span>Inicio</span>
+            <input type="date" id="ntInicio" class="nt-inp" />
+          </label>
+          <label class="nt-field">
+            <span>Fin</span>
+            <input type="date" id="ntFin" class="nt-inp" />
+          </label>
+        </div>
+
+        <label class="nt-field">
+          <span>Mensaje sugerido WhatsApp</span>
+          <input type="text" id="ntWsMsg" class="nt-inp" maxlength="300" placeholder="Hola, quiero info de la temporada..." />
+        </label>
+
+        <button type="submit" class="ps-btn ps-btn-primary nt-save" id="ntBtnSave">
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar noticia
+        </button>
+      </form>
+    </aside>
+  </div>
+</section>

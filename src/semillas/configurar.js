@@ -95,6 +95,7 @@ export const configurarPersonal = {
     { id: 'productos', nombre: 'Tours',      icono: 'person-snowboarding', mostrar: true,  posicion: 'arriba' },
     { id: 'clientes',  nombre: 'Clientes',   icono: 'address-book',        mostrar: true,  posicion: 'arriba' },
     { id: 'blogs',     nombre: 'Blogs',      icono: 'newspaper',           mostrar: true,  posicion: 'arriba' },
+    { id: 'noticias',  nombre: 'Noticias',   icono: 'bullhorn',            mostrar: true,  posicion: 'arriba' },
     { id: 'galeria',   nombre: 'Galería',    icono: 'images',              mostrar: true,  posicion: 'arriba' },
     { id: 'personal',  nombre: 'Equipo',     icono: 'users',               mostrar: false, posicion: 'arriba' },
     { id: 'perfil',    nombre: 'Mi Perfil',  icono: 'user-gear',           mostrar: true,  posicion: 'arriba' },
