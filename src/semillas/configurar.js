@@ -80,7 +80,7 @@ export const configurar = {
     { id: 'tours', href: '/tours', tipo: 'route', icono: 'fa-solid fa-person-snowboarding' },
     { id: 'ubicacion', href: '#ubicacion', icono: 'fa-solid fa-location-dot' },
     { id: 'blogs', href: '/blogs', tipo: 'route', icono: 'fa-solid fa-newspaper' },
-    { id: 'reservar', href: '/reservar', tipo: 'route', icono: 'fa-solid fa-calendar-check' }
+    { id: 'whatsapp', tipo: 'whatsapp', icono: 'fa-brands fa-whatsapp' }
   ],
 
   enlacesAcerca: [

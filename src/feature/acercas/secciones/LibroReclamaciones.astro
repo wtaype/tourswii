@@ -108,7 +108,7 @@ const txt = es ? {
         <i class="fa-solid fa-building-shield" aria-hidden="true"></i>
         <span>{txt.provTit}</span>
       </div>
-      <div class="reclamos-prov-grid" style={!correo ? 'grid-template-columns: repeat(3, minmax(0, 1fr))' : undefined}>
+      <div class={`reclamos-prov-grid ${!correo ? 'is-cols-3' : ''}`}>
         <div class="reclamos-prov-item"><span class="reclamos-prov-lbl">{txt.provRazon}</span><span class="reclamos-prov-val">{nombre}</span></div>
         <div class="reclamos-prov-item"><span class="reclamos-prov-lbl">{txt.provDir}</span><span class="reclamos-prov-val">{dir}</span></div>
         {correo && <div class="reclamos-prov-item"><span class="reclamos-prov-lbl">{txt.provMail}</span><span class="reclamos-prov-val">{correo}</span></div>}

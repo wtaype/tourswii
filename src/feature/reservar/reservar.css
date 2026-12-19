@@ -9,6 +9,8 @@
 
 .tw-res-sec {
   padding: 20px 0 64px;
+  box-sizing: border-box;
+  overflow-x: clip;
 }
 
 /* Cabecera compacta estilo checkout editorial */
@@ -65,6 +67,8 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .tw-res-aside {
@@ -85,6 +89,9 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .tw-res-sec-tit {
@@ -106,6 +113,8 @@
   flex-direction: column;
   gap: 6px;
   position: relative;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .tw-res-field label {
@@ -152,7 +161,21 @@
 }
 
 /* Overrides locales limpios para wiSelect y wiSugerencias (sin tocar witema.css) */
+.tw-res-sec .wi-select,
+.tw-res-sec select.tw-res-inp {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .tw-res-sec .wi-select-trigger {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: visible;
   min-height: 44px;
   height: auto;
   padding: 9px 12px;
@@ -169,6 +192,11 @@
 }
 
 .tw-res-sec .wi-select-label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--fz_m);
   font-weight: 700;
   color: var(--tx1);
@@ -176,11 +204,20 @@
 
 .tw-res-sec .wi-select-panel,
 .tw-res-sec .wi-sugerencias-panel {
+  left: 0;
+  right: 0;
+  width: 100%;
+  box-sizing: border-box;
   background: var(--bg2);
   border: 1.5px solid var(--border-accent, var(--border));
   border-radius: var(--r_m);
   box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.25);
   z-index: 65;
+}
+
+.tw-res-sec .wi-select-option {
+  white-space: normal;
+  line-height: 1.35;
 }
 
 .tw-res-sec .wi-select-option:hover,
@@ -310,6 +347,12 @@
   display: flex;
   gap: 6px;
   align-items: stretch;
+  min-width: 0;
+}
+
+.tw-res-phone-wrap .tw-res-inp {
+  min-width: 0;
+  flex: 1;
 }
 
 .tw-res-dial-box {
@@ -463,6 +506,10 @@
   border: 1px solid var(--border);
   border-radius: var(--r_m);
   padding: 12px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .tw-res-cal-nav {
@@ -1292,11 +1339,11 @@
 
 @media (max-width: 960px) {
   .tw-res-sec {
-    padding-bottom: 104px;
+    padding-bottom: calc(148px + env(safe-area-inset-bottom));
   }
 
   .tw-res-form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .tw-res-aside {
@@ -1307,16 +1354,22 @@
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 0;
-    z-index: 90;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    z-index: 55;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    gap: 10px;
+    padding: 9px 14px;
     background: var(--bg2);
     border-top: 1px solid var(--border);
-    box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.14);
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.12);
+    box-sizing: border-box;
+  }
+
+  .tw-res-mbar > div {
+    min-width: 0;
+    flex: 1;
   }
 
   .tw-res-mbar small {
@@ -1324,6 +1377,9 @@
     font-size: 11px;
     font-weight: 600;
     color: var(--tx2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .tw-res-mbar strong {
@@ -1336,28 +1392,78 @@
 
   .tw-res-mbar .tw-res-submit {
     width: auto;
-    min-width: 158px;
-    height: 44px;
-    padding: 0 18px;
-    font-size: 13px;
+    min-width: 132px;
+    flex-shrink: 0;
+    height: 42px;
+    padding: 0 14px;
+    font-size: 12.5px;
     box-shadow: none;
   }
 }
 
 @media (max-width: 600px) {
+  .tw-res-sec {
+    width: 94vw;
+    max-width: 94vw;
+    margin-inline: auto;
+    padding-top: 14px;
+  }
+
+  .tw-res-head h1 {
+    font-size: clamp(1.3rem, 5.8vw, 1.65rem);
+  }
+
   .tw-res-row-2,
   .tw-res-pickup-opts,
   .tw-res-hours,
   .tw-res-ok-acts {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .tw-res-card {
-    padding: 16px 14px;
+    padding: 15px 12px;
+  }
+
+  .tw-res-cal-box {
+    padding: 10px 7px;
+  }
+
+  .tw-res-cal-grid {
+    gap: 3px;
+  }
+
+  .tw-res-cal-wd {
+    font-size: 10px;
+    padding: 3px 0;
+  }
+
+  .tw-res-cal-day {
+    height: 36px;
+    padding: 0;
+    font-size: 12px;
+  }
+
+  .tw-res-pax-wrap {
+    gap: 6px;
   }
 
   .tw-res-steps {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tw-res-ok-code,
+  .tw-res-ok-link {
+    flex-wrap: wrap;
+  }
+
+  .tw-res-meet {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tw-res-meet-img {
+    width: 100%;
+    height: 150px;
   }
 }
 

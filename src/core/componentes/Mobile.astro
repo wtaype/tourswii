@@ -19,6 +19,7 @@ const esHome = rutaActual === homeBase || rutaActual === `${homeBase}/`;
 const waUrl = buildWaUrl(appLang.contacto?.waMsg || '', datosApp.contacto.whatsapp);
 
 const getLabel = (id: string) => {
+  if (id === 'whatsapp') return 'WhatsApp';
   if (id === 'reservar') return t.cta?.reservar;
   if (id === 'ubicacion') return t.cta?.mapa || t.nav?.ubicacion?.label;
   if (id === 'blogs') return t.nav?.blogs?.label || (idioma === 'en' ? 'Blogs' : 'Blogs');
