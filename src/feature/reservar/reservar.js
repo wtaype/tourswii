@@ -160,7 +160,7 @@ export function initReservar() {
     }
   } catch {}
 
-  // Parámetros URL (?tour=50001&fecha=...&hora=...&pax=...)
+  // Parámetros URL (?tour=10001&fecha=...&hora=...&pax=...)
   try {
     const qs = new URLSearchParams(window.location.search);
     const qTour = qs.get('tour') || qs.get('slug') || '';

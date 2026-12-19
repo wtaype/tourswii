@@ -22,7 +22,7 @@ import {
 
 export const TABLA_TOURS = 'tours';
 export const TABLA_TOURS_IDIOMAS = 'toursIdiomas';
-export const BASE_TOUR_ID = 50001;
+export const BASE_TOUR_ID = 10001;
 export const LANGS_TOURS = ['es', 'en', 'pt', 'fr', 'de', 'nl', 'it', 'ja', 'zh', 'ko'];
 export const SLUG_MIN_LEN = 5;
 

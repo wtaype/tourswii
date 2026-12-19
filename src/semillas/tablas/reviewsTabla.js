@@ -4,6 +4,7 @@
 import { safeJson } from './tablaBase.js';
 
 export const TABLA_REVIEWS = 'reviews';
+export const BASE_REVIEW_ID = 50001;
 export const ESTADOS_REV = new Set(['pendiente', 'aprobada', 'rechazada']);
 export const MAX_FOTOS_REVIEW = 3;
 
@@ -117,8 +118,8 @@ export async function validarLimiteReviewD1(db, tourSlug, ipHash) {
 export async function crearReviewD1(db, { tourSlug, autorNombre, autorPais, autorEmail, rating, comentario, fotos = [], ipHash }) {
   const fotosJson = JSON.stringify(fotos.slice(0, MAX_FOTOS_REVIEW));
   const res = await db.prepare(
-    `INSERT INTO ${TABLA_REVIEWS} (tourSlug, autorNombre, autorPais, autorEmail, rating, comentario, fotos, estado, ipHash)
-     SELECT ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?
+    `INSERT INTO ${TABLA_REVIEWS} (id, tourSlug, autorNombre, autorPais, autorEmail, rating, comentario, fotos, estado, ipHash)
+     SELECT (SELECT COALESCE(MAX(id), ${BASE_REVIEW_ID - 1}) + 1 FROM ${TABLA_REVIEWS}), ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?
      WHERE NOT EXISTS (
        SELECT 1 FROM ${TABLA_REVIEWS} WHERE tourSlug = ? AND ipHash = ? AND creado >= datetime('now', '-10 minutes')
      )`

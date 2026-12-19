@@ -98,7 +98,7 @@ const toursCatalogo = ordenarTours(datosTours)
   });
 
 const tourInit = toursCatalogo.find((t: any) => !t.agotado) || toursCatalogo[0] || {
-  id: 50001, slug: '', urlDetalle: '/', titulo: '', imagen: '/repowii/01_portada_bodyboarding.webp',
+  id: 10001, slug: '', urlDetalle: '/', titulo: '', imagen: '/repowii/01_portada_bodyboarding.webp',
   usd: 40, pen: 140, promo: { activa: false, pct: 0, inicio: '', fin: '' },
   cupoDia: 40, agotado: false, cancelHoras: 24, duracion: '6h', horarios: ['3:00 PM'],
   incluye: [], rating: '', reviewsTotal: 0, ahorroPct: 0, refUsd: 0, refPen: 0
@@ -489,7 +489,7 @@ const notasChips: string[] = Array.isArray(ui.notasChips) ? ui.notasChips : [];
       <div class="tw-res-ok-code">
         <div>
           <small>{ui.okCodigo}</small>
-          <strong id="resOkCodigo">TW-50001-XXXX</strong>
+          <strong id="resOkCodigo">TW-10001-XXXX</strong>
         </div>
         <button type="button" class="tw-res-copy-btn" id="resOkCopyBtn" data-witip={ui.copiarCodigo}>
           <i class="fa-regular fa-copy" aria-hidden="true"></i> <span>{ui.copiarCodigo}</span>

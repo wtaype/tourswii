@@ -187,8 +187,8 @@ export const AJUSTES_TOURS_SEED = {
 // Semilla completa inicial (Los 3 Tours completos en los 10 idiomas es..ko)
 export const TOURS_SEMILLA = [
   {
-    docId: 50001,
-    id: 50001,
+    docId: 10001,
+    id: 10001,
     slug: 'bodyboard-buggy-tour-huacachina-fogata-cocteles',
     categoria: 'grupal',
     activo: true,
@@ -698,8 +698,8 @@ export const TOURS_SEMILLA = [
     }
   },
   {
-    docId: 50002,
-    id: 50002,
+    docId: 10002,
+    id: 10002,
     slug: 'sandboarding-tour-huacachina-fogata-cocteles',
     categoria: 'pro',
     activo: true,
@@ -1197,8 +1197,8 @@ export const TOURS_SEMILLA = [
     }
   },
   {
-    docId: 50003,
-    id: 50003,
+    docId: 10003,
+    id: 10003,
     slug: 'camping-dunas-huacachina-fogata-musica-cocteles',
     categoria: 'glamping',
     activo: true,

@@ -43,10 +43,10 @@ export function turnoDisponiblePeru(fechaIso = '', horaTxt = '') {
   return minsTurno === null ? true : minsTurno > pe.mins + 30;
 }
 
-export function generarCodigoReserva(tourId = 50001) {
+export function generarCodigoReserva(tourId = 10001) {
   const bytes = crypto.getRandomValues(new Uint8Array(4));
   const sufijo = Array.from(bytes, (b) => CODIGO_CHARS[b % CODIGO_CHARS.length]).join('');
-  return `TW-${Math.trunc(Number(tourId) || 50001)}-${sufijo}`;
+  return `TW-${Math.trunc(Number(tourId) || 10001)}-${sufijo}`;
 }
 
 export function construirGoogleCalendarUrl({ titulo = '', fecha = '', hora = '', duracion = '', direccion = '', detalle = '' } = {}) {
