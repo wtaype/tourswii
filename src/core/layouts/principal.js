@@ -16,6 +16,9 @@ const ROL_PATH = { personal: '/personal', gestor: '/personal', admin: '/personal
 const MODULOS_PUBLICOS = {
   inicio: () => import('../../feature/inicio/inicio.js'),
   tours: () => import('../../feature/tours/tours.js'),
+  blogs: () => import('../../feature/inicio/secciones/blog/blogHome.js'),
+  noticias: () => import('../../feature/noticias/noticias.js'),
+  blog: () => import('../../feature/blog/blog.js'),
   reservar: () => import('../../feature/reservar/reservar.js'),
   auth: () => import('../../feature/auth/auth.js'),
   acercas: () => import('../../feature/acercas/acercas.js')
@@ -66,7 +69,8 @@ function syncMonedaUI(curr = getMoneda()) {
   });
   document.querySelectorAll('[data-price-pen][data-price-usd]').forEach((el) => {
     const pax = Number(el.dataset.pricePax || 1);
-    el.textContent = formatearTarifa(el.dataset.pricePen, el.dataset.priceUsd, curr, pax);
+    const fmt = formatearTarifa(el.dataset.pricePen, el.dataset.priceUsd, curr, pax);
+    el.textContent = el.dataset.priceShort === '1' ? fmt.replace(/\s*USD$/, '') : fmt;
   });
 }
 
@@ -171,7 +175,7 @@ function despacharModulo() {
       .then((m) => (m.init || m.initTours || m.initInicio || m.initAuth || m.initAcercas)?.())
       .catch(console.error);
 
-  if (mod === 'auth' || mod === 'tours' || mod === 'reservar' || getls('wiSmart')) {
+  if (mod === 'auth' || mod === 'tours' || mod === 'reservar' || mod === 'blogs' || mod === 'noticias' || getls('wiSmart')) {
     run();
     return;
   }

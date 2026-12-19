@@ -68,7 +68,7 @@ export function inicializarNoticias() {
 
     listEl.innerHTML = vis.map((n) => `
       <article class="nt-card">
-        <img src="${esc(n.flyerImg)}" alt="${esc(n.titulo)}" loading="lazy" />
+        <img src="${esc(String(n.flyerImg || '').split(/[\n,|]+/)[0].trim() || '/repowii/01_portada_bodyboarding.webp')}" alt="${esc(n.titulo)}" loading="lazy" />
         <div>
           <div class="nt-meta">
             <span class="nt-chip is-id">#${n.id}</span>

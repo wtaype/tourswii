@@ -21,6 +21,7 @@ const waUrl = buildWaUrl(appLang.contacto?.waMsg || '', datosApp.contacto.whatsa
 const getLabel = (id: string) => {
   if (id === 'reservar') return t.cta?.reservar;
   if (id === 'ubicacion') return t.cta?.mapa || t.nav?.ubicacion?.label;
+  if (id === 'blogs') return t.nav?.blogs?.label || (idioma === 'en' ? 'Blogs' : 'Blogs');
   return t.nav?.[id]?.label || id;
 };
 ---
@@ -29,13 +30,15 @@ const getLabel = (id: string) => {
   {configurar.navMobile.map((item, idx) => {
     const isWa = item.tipo === 'whatsapp';
     const isRoute = item.tipo === 'route';
+    const isReservar = item.id === 'reservar';
     const href = isWa ? waUrl : isRoute ? buildRuta(item.href || '/reservar', idioma) : (esHome ? item.href : `${homeBase}${item.href}`);
+    const isAct = (idx === 0 && esHome) || (isRoute && !isReservar && (rutaActual === href || rutaActual === `${href}/`));
     return (
       <a
         href={href}
         target={isWa ? '_blank' : undefined}
         rel={isWa ? 'noopener noreferrer' : undefined}
-        class={`${idx === 0 && esHome ? 'is-active' : ''} ${isRoute ? 'is-wa' : isWa ? 'is-wa' : ''}`}
+        class={`${isAct ? 'is-active' : ''} ${isReservar || isWa ? 'is-wa' : ''}`}
         data-wi-attr={isWa ? 'href:lang.contacto.waMsg|wa' : undefined}
         data-mob-anchor={!isWa && !isRoute ? item.href : undefined}
         data-astro-prefetch={!isWa ? 'viewport' : undefined}

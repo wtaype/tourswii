@@ -1,0 +1,109 @@
+---
+// src/feature/blog/components/BlogHero.astro
+// Hero integrado estilo card (Img 1): portada + acciones flotantes (←, Pin, ♥) + H1 + resumen tintado + meta + TOC interno
+import { LISTA_IDIOMAS } from '@idioma';
+
+interface Props {
+  post: any;
+  headings?: { depth: number; text: string; id: string }[];
+  alternativas?: any[];
+  idioma: string;
+  homeHref: string;
+  blogsHref: string;
+  fechaIso: string;
+  fechaLegible: string;
+  ui: Record<string, string>;
+}
+
+const { post, headings = [], alternativas = [], idioma, blogsHref, fechaIso, fechaLegible, ui } = Astro.props;
+---
+
+<div class="blp-hero">
+  <div class="blp-cover">
+    <img src={post.imagen} alt="" aria-hidden="true" class="blp-cover-bg" decoding="async" />
+    <img
+      src={post.imagen}
+      alt={post.imagenAlt || post.titulo}
+      width="1200"
+      height="675"
+      fetchpriority="high"
+      decoding="async"
+      class="blp-cover-img wi_img_clickable"
+    />
+    <div class="blp-cover-over">
+      <a href={blogsHref} class="blp-over-btn" aria-label={ui.back} title={ui.back}>
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+      </a>
+      <div class="blp-over-right">
+        {post.pin && (
+          <span class="blp-pin-badge" title="Destacado" aria-label="Destacado">
+            <i class="fa-solid fa-thumbtack" aria-hidden="true"></i>
+          </span>
+        )}
+        <button
+          type="button"
+          class="blp-over-like"
+          data-blp-like
+          data-base-likes={post.likes || 0}
+          aria-pressed="false"
+          aria-label={ui.likes}
+        >
+          <i class="fa-solid fa-heart" aria-hidden="true"></i>
+          <b data-blp-likes>{post.likes || 0}</b>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <header class="blp-head">
+    <div class="blp-pills">
+      {post.categoria && (
+        <span class="blp-cat-pill">
+          <i class="fa-solid fa-tag" aria-hidden="true"></i> {post.categoria}
+        </span>
+      )}
+      {alternativas.length > 1 && (
+        <div class="blp-langs" aria-label={ui.langs}>
+          {alternativas.map((alt: any) => {
+            const meta = LISTA_IDIOMAS.find((l) => l.code === alt.code);
+            return (
+              <a href={alt.path} class={`blp-lang-a ${alt.code === idioma ? 'is-on' : ''}`} hreflang={alt.code}>
+                {meta?.label || alt.code.toUpperCase()}
+              </a>
+            );
+          })}
+        </div>
+      )}
+    </div>
+
+    <h1 class="blp-title">{post.titulo}</h1>
+    {post.descripcion && <p class="blp-lead">{post.descripcion}</p>}
+
+    <div class="blp-meta">
+      <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i> {post.autor}</span>
+      <time datetime={fechaIso}><i class="fa-regular fa-calendar" aria-hidden="true"></i> {fechaLegible}</time>
+      <span><i class="fa-regular fa-clock" aria-hidden="true"></i> {post.lecturaMin} {ui.min}</span>
+      <span><i class="fa-solid fa-eye" aria-hidden="true"></i> <b data-blp-views>{post.vistas || 0}</b> {ui.views}</span>
+      <button type="button" class="blp-meta-like" data-blp-like data-base-likes={post.likes || 0} aria-pressed="false">
+        <i class="fa-solid fa-heart" aria-hidden="true"></i>
+        <b data-blp-likes>{post.likes || 0}</b> {ui.likes}
+      </button>
+    </div>
+  </header>
+
+  {headings.length > 1 && (
+    <details class="blp-toc-box" open>
+      <summary class="blp-toc-head">
+        <span><i class="fa-solid fa-list-ul" aria-hidden="true"></i> {ui.toc}</span>
+        <i class="fa-solid fa-chevron-down blp-toc-chev" aria-hidden="true"></i>
+      </summary>
+      <ul class="blp-toc-list">
+        {headings.map((h) => (
+          <li class={h.depth === 3 ? 'is-h3' : ''}>
+            <a href={`#${h.id}`} data-toc-link={h.id}>{h.text}</a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )}
+</div>

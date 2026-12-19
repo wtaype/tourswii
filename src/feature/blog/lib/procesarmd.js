@@ -67,8 +67,8 @@ const inlineMd = (str = '', preview = false) =>
       const a = String(alt || '').replace(/"/g, '&quot;');
       const s = String(src || '').replace(/"/g, '&quot;');
       const imgTag = preview
-        ? `<img alt="${a}" src="${s}" loading="lazy" class="wi_img_clickable" />`
-        : `<img alt="${a}" src="/img.svg" data-src="${s}" loading="lazy" decoding="async" class="wi_img_clickable" />`;
+        ? `<img alt="${a}" src="${s}" width="800" height="500" loading="lazy" class="wi_img_clickable" />`
+        : `<img alt="${a}" src="/img.svg" data-src="${s}" width="800" height="500" loading="lazy" decoding="async" class="wi_img_clickable" />`;
       return `<figure class="po_figure">${imgTag}${a ? `<figcaption class="po_figcaption"><i class="fa-regular fa-image" aria-hidden="true"></i><span>${a}</span></figcaption>` : ''}</figure>`;
     })
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\)/g, (_, txt, url) => {

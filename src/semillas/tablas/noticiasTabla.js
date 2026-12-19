@@ -109,6 +109,58 @@ export async function guardarNoticiaD1(db, payload = {}, { userId = '' } = {}) {
   return { ok: true, noticia: dto, actualizado: ts };
 }
 
+export const NOTICIAS_SEED = [
+  {
+    id: 30001,
+    likes: 0,
+    vistas: 0,
+    estado: 'activo',
+    lang: 'es',
+    langId: 'nt30001',
+    badge: 'Promo Fin de Año',
+    titulo: 'Bodyboard & Buggy Tour con -50% Directo hasta el 31 de Diciembre',
+    descripcion: 'Reserva directo desde nuestra web a $20 USD (antes $40 USD): equipo completo, descenso en dunas gigantes, fotos HD, fogata nocturna y cócteles al atardecer.',
+    flyerImg: '/repowii/01_portada_bodyboarding.webp,/repowii/02_bodyboarding_accion.webp,/repowii/04_grupo_fogata_atardecer.webp,/repowii/05_brindis_atardecer.webp',
+    fechaInicio: '2026-12-01',
+    fechaFin: '2026-12-31',
+    wsMsg: 'Hola, quiero aprovechar la promo de fin de año (-50%) del Tour Bodyboard en Huacachina.',
+    pin: true
+  },
+  {
+    id: 30002,
+    likes: 0,
+    vistas: 0,
+    estado: 'activo',
+    lang: 'es',
+    langId: 'nt30002',
+    badge: 'Base Oficial',
+    titulo: 'Nueva Base Oficial en Hospedaje Hawka · Salida a Pasos de las Dunas',
+    descripcion: 'Ahora te recibimos en Av. Ángela Perotti s/n, dentro de Hospedaje Hawka (al lado de Jaku Coffee). Check-in 2:50 PM (máx. 3:20 PM) y acceso caminando directo a las dunas.',
+    flyerImg: '/repowii/Hawka.webp,/repowii/06_viajeras_con_sandboards.webp,/repowii/08_cascos_gafas_y_tablas.webp',
+    fechaInicio: '2026-12-01',
+    fechaFin: '',
+    wsMsg: 'Hola, por favor envíame la ubicación GPS del punto de encuentro en Hospedaje Hawka.',
+    pin: false
+  }
+];
+
+export const parseImgsNoticia = (raw = '') =>
+  String(raw || '')
+    .split(/[\n,|]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+export const stmtNoticiasPublicasD1 = (db, lang = '') =>
+  lang
+    ? db.prepare(`SELECT * FROM ${TABLA_NOTICIAS} WHERE lang = ? AND estado IN ('activo','finalizado') ORDER BY pin DESC, id DESC`).bind(lang)
+    : db.prepare(`SELECT * FROM ${TABLA_NOTICIAS} WHERE estado IN ('activo','finalizado') ORDER BY pin DESC, id DESC`);
+
+export const mapearNoticiasPublicas = (rows = []) =>
+  rows.map((r) => {
+    const id = Math.trunc(Number(r.id));
+    return normalizarNoticiaDto({ ...filaAObjeto(r, NOTICIA_MAP), id, actualizado: r.actualizado || '' }, id);
+  });
+
 export async function eliminarNoticiaD1(db, id) {
   const cleanId = Math.trunc(Number(id));
   if (!Number.isInteger(cleanId) || cleanId < BASE_NOTICIA_ID) return { ok: false, status: 400, error: 'ID numérico de noticia requerido.' };

@@ -743,6 +743,50 @@
   font-size: var(--fz_s3);
 }
 
+.ap-mini-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: var(--r_m);
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--tx2);
+  font-size: var(--fz_s3);
+  line-height: 1.48;
+  text-wrap: pretty;
+}
+
+.ap-mini-preview i {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: var(--fz_s2);
+  margin-top: 1px;
+}
+
+.ap-mini-preview strong {
+  color: var(--tx1);
+  font-weight: 700;
+}
+
+.ap-mini-preview a {
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ap-mini-preview a:hover {
+  text-decoration: underline;
+}
+
 /* Apple Switch (Tab Más · ajustes{}) */
 .ap-switch-list {
   display: grid;

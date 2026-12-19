@@ -6,6 +6,7 @@ import { configurar } from '@semillas';
 import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
 import Topbar from '@componentes/Topbar.astro';
 import Header from '@componentes/Header.astro';
+import Footer from '@componentes/Footer.astro';
 import Mobile from '@componentes/Mobile.astro';
 import Whatsapp from '@componentes/Whatsapp.astro';
 import {
@@ -29,6 +30,7 @@ interface Props {
   ogType?: string;
   noindex?: boolean;
   metaArticulo?: { publishedTime?: string; modifiedTime?: string; section?: string } | null;
+  hreflangsOverride?: { code: string; href: string }[] | null;
   schemaExtra?: Record<string, any> | Record<string, any>[] | null;
   moduloCss?: string;
   idioma?: Idioma;
@@ -51,6 +53,7 @@ const {
   ogType = 'website',
   noindex = false,
   metaArticulo = null,
+  hreflangsOverride = null,
   schemaExtra = null,
   moduloCss = '',
   ruta = Astro.url.pathname || '/',
@@ -68,10 +71,12 @@ const keywordsMeta = keywords || appLang.seo?.keywords || '';
 const sameAs = (redes || [])
   .filter((r: any) => r.visible !== false && typeof r.url === 'string' && r.url.startsWith('http'))
   .map((r: any) => r.url);
-const hreflangs = LISTA_IDIOMAS.map((l) => ({
-  code: l.code,
-  href: new URL(resolverRutaIdioma(rutaCanon, l.code), siteUrl).href
-}));
+const hreflangs = Array.isArray(hreflangsOverride) && hreflangsOverride.length
+  ? hreflangsOverride
+  : LISTA_IDIOMAS.map((l) => ({
+      code: l.code,
+      href: new URL(resolverRutaIdioma(rutaCanon, l.code), siteUrl).href
+    }));
 
 const graphLd: Record<string, any>[] = [
   {
@@ -100,11 +105,15 @@ const graphLd: Record<string, any>[] = [
       addressCountry: 'PE'
     },
     geo: { '@type': 'GeoCoordinates', latitude: -14.0875, longitude: -75.7626 },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: tarifas.rating,
-      reviewCount: tarifas.reservasQ
-    }
+    ...(Number(tarifas.rating) > 0 && Number(tarifas.reservasQ) > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: tarifas.rating,
+            reviewCount: tarifas.reservasQ
+          }
+        }
+      : {})
   }
 ];
 if (Array.isArray(schemaExtra)) graphLd.push(...schemaExtra);
@@ -170,12 +179,13 @@ const bootScript = `(()=>{try{var d=document.documentElement,s=matchMedia('(pref
     </div>
 
     <Topbar idioma={idiomaActivo} />
-    <Header idioma={idiomaActivo} rutaActual={rutaCanon} />
+    <Header idioma={idiomaActivo} rutaActual={rutaCanon} hreflangsOverride={hreflangsOverride} />
 
     <main id="wimain">
       <slot />
     </main>
 
+    <Footer idioma={idiomaActivo} />
     <Whatsapp idioma={idiomaActivo} />
     <Mobile idioma={idiomaActivo} rutaActual={rutaCanon} />
     <div class="tw-toast" id="twToast" role="status" aria-live="polite"></div>

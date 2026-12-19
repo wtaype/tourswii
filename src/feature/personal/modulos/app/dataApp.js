@@ -1,6 +1,6 @@
 // src/feature/personal/modulos/app/dataApp.js
 // Capa Canónica de Mi Negocio (1. D1 Edge / localStorage -> 2. semillas/tourswii.js -> 3. "")
-// Reutiliza el esquema único de tourswiiTabla.js (0 duplicación de campos ni mapeadores)
+// Reutiliza el esquema único de negocioTabla.js (0 duplicación de campos ni mapeadores)
 
 import tourswiiSeed, {
   COLECCION_APP,
@@ -11,10 +11,10 @@ import tourswiiSeed, {
   CATALOGO_REDES
 } from '@semillas/tourswii.js';
 import {
-  normalizarTourswii as normalizarApp,
-  normalizarIdiomaTourswii,
+  normalizarNegocio as normalizarApp,
+  normalizarIdiomaNegocio,
   normalizarLinkRed
-} from '@semillas/tablas/tourswiiTabla.js';
+} from '@semillas/tablas/negocioTabla.js';
 import { LISTA_IDIOMAS } from '@idioma';
 import { getls, savels } from '@widev/storage.js';
 import { leerTourswiiBuild, leerTourswiiPublico } from '@servicios/apiPublic.js';
@@ -29,7 +29,7 @@ const STORAGE_TS_KEY = `${STORAGE_KEY}_ts`;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
 export function getSeedIdioma(lang = 'es') {
-  return normalizarIdiomaTourswii(tourswiiSeed.idiomas?.[lang]);
+  return normalizarIdiomaNegocio(tourswiiSeed.idiomas?.[lang]);
 }
 
 export function getAppLang(appData, lang = 'es') {

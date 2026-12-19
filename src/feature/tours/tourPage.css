@@ -108,7 +108,9 @@
 
 .tw-tp-gal-main {
   position: relative;
-  height: 440px;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: 470px;
   border-radius: 12px;
   overflow: hidden;
   background: #0f172a;
@@ -119,6 +121,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 30%;
   display: block;
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -429,20 +432,52 @@
   color: var(--tx2);
 }
 
-/* Mapa */
+/* Mapa & Punto de Encuentro (2 cols arriba + Fachada grande abajo) */
+.tw-tp-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tw-tp-map-head .tw-tp-h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tw-tp-ref-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--r_pill);
+  background: var(--mco-light);
+  color: var(--color-primary);
+  font-size: var(--fz_s2);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 .tw-tp-map-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   gap: 16px;
+  align-items: stretch;
 }
 
 .tw-tp-map-frame {
   height: 100%;
-  min-height: 250px;
+  min-height: 280px;
   border-radius: var(--r_l);
   overflow: hidden;
   border: 1px solid var(--border);
   background: var(--bg3);
+  box-sizing: border-box;
 }
 
 .tw-tp-map-frame iframe {
@@ -459,8 +494,9 @@
   border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: space-between;
   gap: 16px;
+  min-width: 0;
 }
 
 .tw-tp-map-list {
@@ -469,7 +505,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 13px;
 }
 
 .tw-tp-map-list li {
@@ -482,30 +518,42 @@
   color: var(--color-primary);
   font-size: 15px;
   margin-top: 3px;
+  flex-shrink: 0;
 }
 
 .tw-tp-map-list small {
   display: block;
-  font-size: 10.5px;
+  font-size: var(--fz_s1);
   font-weight: 700;
   color: var(--tx3);
   text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .tw-tp-map-list strong {
-  font-size: 13px;
+  display: block;
+  font-size: var(--fz_s3);
   color: var(--tx1);
+  line-height: 1.35;
+}
+
+.tw-tp-map-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fz_s2);
+  color: var(--tx2);
+  line-height: 1.35;
 }
 
 .tw-tp-maps-btn {
-  width: fit-content;
+  width: 100%;
   height: 40px;
   padding: 0 16px;
   border-radius: var(--r_m);
   background: var(--color-primary);
   color: #ffffff;
   font-family: inherit;
-  font-size: var(--fz_m);
+  font-size: var(--fz_s4);
   font-weight: 700;
   text-decoration: none;
   display: inline-flex;
@@ -519,6 +567,72 @@
 .tw-tp-maps-btn:hover {
   transform: translateY(-1px);
   filter: brightness(1.06);
+}
+
+.tw-tp-ref-card {
+  margin: 16px 0 0;
+  border-radius: var(--r_l);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg1);
+}
+
+.tw-tp-ref-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 420px;
+  overflow: hidden;
+  background: var(--bg3);
+}
+
+.tw-tp-ref-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 32%;
+  display: block;
+  cursor: zoom-in;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tw-tp-ref-media:hover .tw-tp-ref-img {
+  transform: scale(1.025);
+}
+
+.tw-tp-ref-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  font-size: var(--fz_s3);
+  color: var(--tx2);
+}
+
+.tw-tp-ref-cap-txt {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tw-tp-ref-cap-txt i {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.tw-tp-ref-cap-txt strong {
+  color: var(--tx1);
+  font-weight: 800;
+}
+
+.tw-tp-ref-zoom-ico {
+  color: var(--tx3);
+  flex-shrink: 0;
+  font-size: var(--fz_s3);
 }
 
 /* FAQs */
@@ -1866,7 +1980,8 @@
   }
 
   .tw-tp-gal-main {
-    height: 270px;
+    height: auto;
+    aspect-ratio: 16 / 10;
   }
 
   .tw-tp-inout,
@@ -1875,7 +1990,56 @@
     grid-template-columns: 1fr;
   }
 
+  .tw-tp-map-frame {
+    min-height: 240px;
+  }
+
+  .tw-tp-ref-media {
+    aspect-ratio: 16 / 10;
+  }
+
   .tw-tp-maps-btn {
     width: 100%;
   }
+}
+
+/* Fila 2 Tarjetas de Reseñas Verificadas (Google + GetYourGuide) */
+.tw-tp-trust-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.tw-tp-trust-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r_xl);
+  padding: 18px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tw-tp-trust-top { display: flex; align-items: center; gap: 12px; }
+.tw-tp-trust-ico {
+  width: 40px; height: 40px; border-radius: var(--r_m);
+  display: grid; place-items: center; color: #fff; font-size: 17px; flex-shrink: 0;
+}
+.tw-tp-trust-ico.is-g, .tw-tp-trust-btn.is-g { background: #2563eb; }
+.tw-tp-trust-ico.is-gyg, .tw-tp-trust-btn.is-gyg { background: #ea580c; }
+.tw-tp-trust-top strong { display: block; font-size: 14.5px; color: var(--tx1); line-height: 1.2; }
+.tw-tp-trust-top small { font-size: 11.5px; font-weight: 700; color: var(--color-primary); }
+.tw-tp-trust-card p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--tx2); flex: 1; }
+.tw-tp-trust-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 10px 14px; border-radius: var(--r_m); color: #fff; font-size: 12.5px;
+  font-weight: 800; text-decoration: none; transition: transform var(--tr_f), filter var(--tr_f);
+}
+.tw-tp-trust-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.tw-tp-book-save.is-promo {
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--color-primary);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+@media (max-width: 640px) {
+  .tw-tp-trust-grid { grid-template-columns: 1fr; }
 }

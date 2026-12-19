@@ -10,7 +10,10 @@ export const WHATSAPP_DEFECTO = '51985496463';
 
 export function formatearTarifa(pen = 0, usd = 0, moneda = 'usd', pax = 1) {
   const n = Math.max(1, Number(pax) || 1);
-  return moneda === 'pen' ? `S/ ${Number(pen) * n}.00` : `$ ${Number(usd) * n}.00 USD`;
+  const raw = (moneda === 'pen' ? Number(pen) : Number(usd)) * n;
+  const val = Math.round((Number.isFinite(raw) ? raw : 0) * 100) / 100;
+  const txt = Number.isInteger(val) ? String(val) : val.toFixed(2);
+  return moneda === 'pen' ? `S/ ${txt}` : `$${txt} USD`;
 }
 
 export function buildWaUrl(texto = '', numero = WHATSAPP_DEFECTO) {
@@ -35,6 +38,9 @@ export const configurar = {
 
   rutas: {
     inicio: '/',
+    tours: '/tours',
+    blogs: '/blogs',
+    noticias: '/noticias',
     reservar: '/reservar',
     login: '/login',
     personal: '/personal',
@@ -44,26 +50,35 @@ export const configurar = {
     feedback: '/feedback',
     privacidad: '/privacidad',
     terminos: '/terminos',
-    cookies: '/cookies'
+    cookies: '/cookies',
+    reclamos: '/reclamos'
   },
 
-  // 7 anclas de navegación en Header.astro
+  canalesOficiales: {
+    googleReviewsUrl: 'https://share.google/z7Pdf2erjNqK8YM97',
+    getYourGuideUrl: 'https://www.getyourguide.com/es-es/sand-board-evolution-s796215/',
+    getYourGuideRating: '5.0',
+    getYourGuideLabel: 'Partner Oficial'
+  },
+
+  disqusShortname: 'superwii',
+
+  // 6 enlaces limpios en Header.astro (+ botón Reservar a la derecha)
   navPrincipal: [
-    { id: 'tours', href: '#tours', icono: 'fa-solid fa-person-snowboarding' },
-    { id: 'confianza', href: '#confianza', icono: 'fa-solid fa-shield-halved' },
-    { id: 'que-llevar', href: '#que-llevar', icono: 'fa-solid fa-suitcase-rolling' },
-    { id: 'blog', href: '#blog', icono: 'fa-solid fa-newspaper' },
-    { id: 'resenas', href: '#resenas', icono: 'fa-solid fa-star' },
+    { id: 'tours', href: '/tours', tipo: 'route', icono: 'fa-solid fa-person-snowboarding' },
+    { id: 'blogs', href: '/blogs', tipo: 'route', icono: 'fa-solid fa-newspaper' },
+    { id: 'noticias', href: '/noticias', tipo: 'route', icono: 'fa-solid fa-bullhorn' },
     { id: 'ubicacion', href: '#ubicacion', icono: 'fa-solid fa-location-dot' },
-    { id: 'faq', href: '#faq', icono: 'fa-solid fa-circle-question' }
+    { id: 'nosotros', href: '/nosotros', tipo: 'route', icono: 'fa-solid fa-users' },
+    { id: 'contacto', href: '/contacto', tipo: 'route', icono: 'fa-solid fa-envelope' }
   ],
 
   // 5 accesos en Mobile.astro (dock fijo inferior <= 960px)
   navMobile: [
     { id: 'inicio', href: '#hero', icono: 'fa-solid fa-house' },
-    { id: 'tours', href: '#tours', icono: 'fa-solid fa-person-snowboarding' },
+    { id: 'tours', href: '/tours', tipo: 'route', icono: 'fa-solid fa-person-snowboarding' },
     { id: 'ubicacion', href: '#ubicacion', icono: 'fa-solid fa-location-dot' },
-    { id: 'blog', href: '#blog', icono: 'fa-solid fa-newspaper' },
+    { id: 'blogs', href: '/blogs', tipo: 'route', icono: 'fa-solid fa-newspaper' },
     { id: 'reservar', href: '/reservar', tipo: 'route', icono: 'fa-solid fa-calendar-check' }
   ],
 
@@ -73,7 +88,8 @@ export const configurar = {
     { id: 'feedback', href: '/feedback', icono: 'fa-solid fa-comment-dots' },
     { id: 'privacidad', href: '/privacidad', icono: 'fa-solid fa-shield-halved' },
     { id: 'terminos', href: '/terminos', icono: 'fa-solid fa-file-contract' },
-    { id: 'cookies', href: '/cookies', icono: 'fa-solid fa-cookie-bite' }
+    { id: 'cookies', href: '/cookies', icono: 'fa-solid fa-cookie-bite' },
+    { id: 'reclamos', href: '/reclamos', icono: 'fa-solid fa-book-open' }
   ]
 };
 

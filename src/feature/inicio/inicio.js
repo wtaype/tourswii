@@ -3,6 +3,7 @@
 
 import { wiVista } from '@widev/animacion.js';
 import { getls, savels } from '@widev/storage.js';
+import { wicopy } from '@widev/copy.js';
 import '@widev/witip.js';
 import { configurar, STORAGE_KEY, formatearTarifa, buildWaUrl } from '@semillas';
 
@@ -61,8 +62,31 @@ export function initInicio() {
   actualizarEnlacesWhatsAppTours();
   wiVista('#tours .sb-tour-card', null, { anim: 'wi_fadeUp', stagger: 110 });
   syncResumenReviewsInicio();
+  observarSeccion('#blog', () => import('./secciones/blog/blogHome.js').then((m) => m.initBlogHome()));
   observarSeccion('#confianza', () => import('./secciones/confianza/confianza.js').then((m) => m.initConfianza()));
   observarSeccion('#que-llevar', () => import('./secciones/cosas/cosas.js').then((m) => m.initCosas()));
+  observarSeccion('#ubicacion', async () => {
+    const ifr = document.querySelector('#ubicacion iframe[data-map-src]');
+    if (ifr && !ifr.getAttribute('src')) ifr.setAttribute('src', ifr.getAttribute('data-map-src') || '');
+  });
+
+  const copyBtn = document.querySelector('#ubicacion [data-copy-addr]');
+  if (copyBtn instanceof HTMLElement && !copyBtn.dataset.bound) {
+    copyBtn.dataset.bound = '1';
+    copyBtn.addEventListener('click', () => {
+      const addr = copyBtn.dataset.copyAddr || '';
+      const msg = copyBtn.dataset.copiedTxt || '¡Copiado!';
+      wicopy(addr, copyBtn, msg);
+      copyBtn.classList.add('is-copied');
+      const ico = copyBtn.querySelector('i');
+      if (ico) ico.className = 'fa-solid fa-check';
+      clearTimeout(Number(copyBtn.dataset.tm || 0));
+      copyBtn.dataset.tm = String(setTimeout(() => {
+        copyBtn.classList.remove('is-copied');
+        if (ico) ico.className = 'fa-regular fa-copy';
+      }, 1800));
+    });
+  }
 
   if (import.meta.env.DEV) {
     Promise.all([

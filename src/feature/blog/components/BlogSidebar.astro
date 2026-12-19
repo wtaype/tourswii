@@ -1,0 +1,101 @@
+---
+// src/feature/blog/components/BlogSidebar.astro
+// Sidebar derecho (Img 7 y Img 9): 1) Últimas guías (imgwii) → 2) Experiencia recomendada STICKY al bajar
+import { formatearTarifa } from '@semillas';
+import { buildRuta } from '@idioma';
+import { fmtFechaBlog } from '../lib/blogUi.js';
+import { urlBlog } from '../blogPublico.js';
+
+interface Props {
+  ultimos?: any[];
+  tourRel: any;
+  tlTour: any;
+  prTour: any;
+  waTour: string;
+  finCorto: string;
+  monedaDef: string;
+  idioma: string;
+  ui: Record<string, string>;
+}
+
+const { ultimos = [], tourRel, tlTour, prTour, waTour, finCorto, monedaDef, idioma, ui } = Astro.props;
+---
+
+<aside class="blp-side">
+  {ultimos.length > 0 && (
+    <div class="blp-side-card blp-latest">
+      <div class="blp-side-tit">
+        <i class="fa-regular fa-clock" aria-hidden="true"></i>
+        <span>{ui.latest}</span>
+      </div>
+      <div class="blp-latest-list">
+        {ultimos.map((r: any) => (
+          <a href={urlBlog(r)} class="blp-lat-item" data-blp-lat-id={r.id}>
+            <div class="blp-lat-img">
+              <img
+                src="/img.svg"
+                data-src={r.imagen}
+                alt={r.imagenAlt || r.titulo}
+                width="96"
+                height="72"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+            <div class="blp-lat-info">
+              {r.categoria && <span class="blp-lat-cat">{r.categoria}</span>}
+              <strong>{r.titulo}</strong>
+              <span class="blp-lat-meta">
+                <i class="fa-regular fa-calendar" aria-hidden="true"></i> {fmtFechaBlog(r.fecha, idioma)}
+                · <i class="fa-solid fa-eye" aria-hidden="true"></i> <b data-lat-views={r.id}>{r.vistas || 0}</b>
+                · <i class="fa-solid fa-heart blp-heart" aria-hidden="true"></i> <b data-lat-likes={r.id}>{r.likes || 0}</b>
+              </span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  )}
+
+  {tourRel && tlTour && prTour && (
+    <div class="blp-side-card blp-tour-sticky">
+      <div class="blp-tc-img">
+        <img
+          src="/img.svg"
+          data-src={tourRel.imagen}
+          alt={tlTour.titulo || tourRel.slug}
+          width="320"
+          height="200"
+          loading="lazy"
+          decoding="async"
+        />
+        {prTour.enPromo && (
+          <span class="blp-promo-badge">
+            <i class="fa-solid fa-fire" aria-hidden="true"></i> -{prTour.pct}%{finCorto ? ` · ${finCorto}` : ''}
+          </span>
+        )}
+      </div>
+      <div class="blp-tc-body">
+        <small class="blp-tc-kicker">{ui.tourKicker}</small>
+        <h3><a href={buildRuta(`/${tourRel.slug}`, idioma)}>{tlTour.titulo}</a></h3>
+        <div class="blp-tc-price">
+          <span>{ui.from}</span>
+          <strong data-price-pen={prTour.penFinal} data-price-usd={prTour.usdFinal}>
+            {formatearTarifa(prTour.penFinal, prTour.usdFinal, monedaDef, 1)}
+          </strong>
+          {prTour.enPromo && (
+            <s data-price-pen={prTour.penBase} data-price-usd={prTour.usdBase} data-price-short="1">
+              {formatearTarifa(prTour.penBase, prTour.usdBase, monedaDef, 1).replace(/\s*USD$/, '')}
+            </s>
+          )}
+        </div>
+        <a href={`${buildRuta('/reservar', idioma)}?tour=${tourRel.id}`} class="blp-cta-btn is-full">
+          <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> {ui.book}
+        </a>
+        <a href={waTour} target="_blank" rel="noopener noreferrer" class="blp-cta-btn is-wa is-full">
+          <i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp
+        </a>
+      </div>
+    </div>
+  )}
+</aside>

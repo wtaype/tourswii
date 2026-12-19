@@ -193,6 +193,64 @@ export async function leerBlogsD1(db, lang = '') {
   return { blogs, ajustes, enD1: true, enD1Ajustes: Boolean(ajRow), actualizado };
 }
 
+/** Lectura pública ligera de blogs publicados (SIN columna md) para /api/public/tourswii. */
+export function stmtBlogsPublicosD1(db, lang = '') {
+  const cols = 'id, likes, vistas, estado, lang, langId, tourId, titulo, slug, descripcion, imagen, imagenAlt, categoria, tags, autor, fecha, pin, actualizado, LENGTH(md) AS mdLen';
+  return lang
+    ? db.prepare(`SELECT ${cols} FROM ${TABLA_BLOGS} WHERE estado = 'publicado' AND lang = ? ORDER BY pin DESC, id DESC`).bind(lang)
+    : db.prepare(`SELECT ${cols} FROM ${TABLA_BLOGS} WHERE estado = 'publicado' ORDER BY pin DESC, id DESC`);
+}
+
+export function mapearBlogsPublicos(rows = []) {
+  return (rows || []).map((r) => {
+    const id = Math.trunc(Number(r.id));
+    const lecturaMin = Math.max(1, Math.ceil((Number(r.mdLen || 0) / 5.5) / 200));
+    return {
+      id,
+      postId: id,
+      likes: Math.max(0, Math.trunc(Number(r.likes || 0))),
+      vistas: Math.max(0, Math.trunc(Number(r.vistas || 0))),
+      estado: 'publicado',
+      lang: String(r.lang || 'es'),
+      langId: String(r.langId || `cl${id}`),
+      tourId: r.tourId ? Math.trunc(Number(r.tourId)) : null,
+      titulo: String(r.titulo || ''),
+      slug: String(r.slug || ''),
+      descripcion: String(r.descripcion || ''),
+      imagen: String(r.imagen || '/repowii/02_sandboard_en_accion.webp'),
+      imagenAlt: String(r.imagenAlt || ''),
+      categoria: String(r.categoria || ''),
+      tags: safeJson(r.tags, []),
+      autor: String(r.autor || AJUSTES_BLOG_DEF.autorDefecto),
+      fecha: normalizarFechaIso(r.fecha),
+      pin: Boolean(Number(r.pin)),
+      actualizado: String(r.actualizado || ''),
+      lecturaMin
+    };
+  });
+}
+
+/** Lectura pública completa (incluye md) para SSG build (?all=1) o artículo puntual (?lang=&slug=). */
+export async function leerBlogsPublicosCompletosD1(db, { lang = '', slug = '', all = false } = {}) {
+  const [listRes, ajRes] = await db.batch([
+    all
+      ? db.prepare(`SELECT * FROM ${TABLA_BLOGS} WHERE estado = 'publicado' ORDER BY pin DESC, id DESC`)
+      : slug
+        ? db.prepare(`SELECT * FROM ${TABLA_BLOGS} WHERE estado = 'publicado' AND lang = ? AND slug = ? LIMIT 1`).bind(lang || 'es', slug)
+        : db.prepare(`SELECT * FROM ${TABLA_BLOGS} WHERE estado = 'publicado' AND lang = ? ORDER BY pin DESC, id DESC`).bind(lang || 'es'),
+    db.prepare(`SELECT * FROM ${TABLA_BLOGS_AJUSTES} WHERE id = ? LIMIT 1`).bind(ID_BLOGS_AJUSTES)
+  ]);
+  const rows = listRes?.results || [];
+  const ajRow = ajRes?.results?.[0] || null;
+  const ajustes = ajRow ? normalizarAjustesBlogDto(filaAObjeto(ajRow, BLOG_AJUSTES_MAP)) : AJUSTES_BLOG_DEF;
+  const blogs = rows.map((r) => {
+    const id = Math.trunc(Number(r.id));
+    return normalizarBlogDto({ ...filaAObjeto(r, BLOG_MAP), id, postId: id, actualizado: r.actualizado || '' }, id);
+  });
+  const actualizado = rows.reduce((mx, r) => (r.actualizado && r.actualizado > mx ? r.actualizado : mx), ajRow?.actualizado || '');
+  return { blogs, ajustes, actualizado };
+}
+
 export async function guardarBlogsLoteD1(db, lista = [], { userId = '' } = {}) {
   const arr = (Array.isArray(lista) ? lista : [lista]).filter((x) => x && typeof x === 'object');
   if (!arr.length) return { ok: false, status: 400, error: 'Sin artículos para guardar.' };

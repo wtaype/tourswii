@@ -380,8 +380,8 @@ const precioMin = `${formatearTarifa(tarifas.pen, tarifas.usd, 'usd')} · ${form
       <article class="ap-card">
         <div class="ap-card-head">
           <div>
-            <h2><i class="fa-solid fa-comments" aria-hidden="true"></i> Atención al Cliente</h2>
-            <p>WhatsApp principal para reservas y correo de soporte.</p>
+            <h2><i class="fa-solid fa-comments" aria-hidden="true"></i> Atención &amp; Enlaces de Mapa</h2>
+            <p>Canales directos, foto de fachada y enlaces GPS del local.</p>
           </div>
         </div>
 
@@ -394,38 +394,15 @@ const precioMin = `${formatearTarifa(tarifas.pen, tarifas.usd, 'usd')} · ${form
             <label for="ap_correo">Correo Oficial</label>
             <input type="email" id="ap_correo" class="ap-inp" value={contacto.correo} />
           </div>
-        </div>
-      </article>
-
-      <article class="ap-card">
-        <div class="ap-card-head">
-          <div>
-            <h2><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Dirección &amp; Google Maps</h2>
-            <p>Punto de encuentro visible para tus viajeros.</p>
-          </div>
-        </div>
-
-        <div class="ap-form-stack">
-          <div class="ap-field">
-            <label for="ap_direccion">Dirección / Punto de Encuentro</label>
-            <input type="text" id="ap_direccion" class="ap-inp" value={contacto.direccion} />
-          </div>
-
-          <div class="ap-field">
-            <label for="ap_referencia">Referencia de Llegada</label>
-            <input type="text" id="ap_referencia" class="ap-inp" value={contacto.referencia} placeholder="Ej. Hospedaje Hawka" />
-          </div>
-
           <div class="ap-field">
             <label for="ap_referencia_img">Foto de Fachada / Referencia (URL o /repowii/)</label>
             <div class="ap-input-ico">
-              <input type="text" id="ap_referencia_img" class="ap-inp" value={contacto.referenciaImg} placeholder="/repowii/Hawka.jpg" />
+              <input type="text" id="ap_referencia_img" class="ap-inp" value={contacto.referenciaImg} placeholder="/repowii/Hawka.webp" />
               <a id="apLinkRefImg" href={contacto.referenciaImg || '#'} target="_blank" rel="noopener noreferrer" class="ap-ico-link" title="Ver foto de referencia">
                 <i class="fa-regular fa-image" aria-hidden="true"></i>
               </a>
             </div>
           </div>
-
           <div class="ap-field">
             <label for="ap_maps_url">Enlace de Google Maps</label>
             <div class="ap-input-ico">
@@ -435,10 +412,37 @@ const precioMin = `${formatearTarifa(tarifas.pen, tarifas.usd, 'usd')} · ${form
               </a>
             </div>
           </div>
-
           <div class="ap-field">
             <label for="ap_maps_embed">Mapa Incrustado (URL Embed)</label>
             <input type="url" id="ap_maps_embed" class="ap-inp" value={contacto.mapsEmbed} />
+          </div>
+        </div>
+      </article>
+
+      <article class="ap-card">
+        <div class="ap-card-head">
+          <div>
+            <h2><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Dirección &amp; Punto de Encuentro</h2>
+            <p>Datos globales válidos en los 10 idiomas.</p>
+          </div>
+        </div>
+
+        <div class="ap-form-stack">
+          <div class="ap-field">
+            <label for="ap_direccion">Dirección / Punto de Encuentro</label>
+            <input type="text" id="ap_direccion" class="ap-inp" value={contacto.direccion} />
+          </div>
+          <div class="ap-field">
+            <label for="ap_referencia">Referencia de Llegada (nombre del local)</label>
+            <input type="text" id="ap_referencia" class="ap-inp" value={contacto.referencia} placeholder="Ej. Hospedaje Hawka" />
+          </div>
+          <div class="ap-field">
+            <label for="ap_checkin_horario">Ventana de Check-in (formato universal)</label>
+            <input type="text" id="ap_checkin_horario" class="ap-inp" value={contacto.checkinHorario || ''} placeholder="Ej. 2:50 PM – 3:20 PM" />
+          </div>
+          <div class="ap-mini-preview">
+            <i class="fa-solid fa-language" aria-hidden="true"></i>
+            <span>¿Textos por idioma? Edita el <strong>Horario</strong> y las <strong>Indicaciones de Llegada</strong> abajo, en <a href="#ap_lang_direccion_nota">1. Identidad, Horario &amp; Llegada</a>.</span>
           </div>
         </div>
       </article>
@@ -606,7 +610,8 @@ const precioMin = `${formatearTarifa(tarifas.pen, tarifas.usd, 'usd')} · ${form
 
       <div class="ap-split-preview is-hero">
         <div class="ap-form-stack">
-          <div class="ap-row-3">
+          <div class="ap-subhead">1. Identidad, Horario &amp; Llegada</div>
+          <div class="ap-row-2">
             <div class="ap-field">
               <label for="ap_lang_slogan">Frase del Negocio (Slogan)</label>
               <input type="text" id="ap_lang_slogan" class="ap-inp" value={es.marca?.slogan || ''} />
@@ -615,12 +620,19 @@ const precioMin = `${formatearTarifa(tarifas.pen, tarifas.usd, 'usd')} · ${form
               <label for="ap_lang_horario">Horario de Atención</label>
               <input type="text" id="ap_lang_horario" class="ap-inp" value={es.contacto?.horario || ''} />
             </div>
+          </div>
+          <div class="ap-row-2">
+            <div class="ap-field">
+              <label for="ap_lang_direccion_nota">Indicaciones de Llegada</label>
+              <input type="text" id="ap_lang_direccion_nota" class="ap-inp" value={es.contacto?.direccionNota || ''} placeholder="Ej. Al lado de Jaku Coffee · En recepción o dentro de Hawka Café." />
+            </div>
             <div class="ap-field">
               <label for="ap_lang_wamsg">Mensaje Base de WhatsApp</label>
               <input type="text" id="ap_lang_wamsg" class="ap-inp" value={es.contacto?.waMsg || ''} />
             </div>
           </div>
 
+          <div class="ap-subhead">2. Portada Principal (Hero)</div>
           <div class="ap-row-3">
             <div class="ap-field">
               <label for="ap_hero_badge">Etiqueta Superior</label>
@@ -647,6 +659,7 @@ const precioMin = `${formatearTarifa(tarifas.pen, tarifas.usd, 'usd')} · ${form
             </div>
           </div>
 
+          <div class="ap-subhead">3. Tarjeta de Foto &amp; 4 Beneficios Rápidos</div>
           <div class="ap-row-4">
             <div class="ap-field">
               <label for="ap_hero_show_title">Título de Tarjeta Foto</label>
@@ -666,7 +679,6 @@ const precioMin = `${formatearTarifa(tarifas.pen, tarifas.usd, 'usd')} · ${form
             </div>
           </div>
 
-          <div class="ap-subhead">4 Beneficios Rápidos</div>
           <div class="ap-row-4">
             <div class="ap-field">
               <label for="ap_perk_fogata">Beneficio 1</label>
@@ -686,7 +698,7 @@ const precioMin = `${formatearTarifa(tarifas.pen, tarifas.usd, 'usd')} · ${form
             </div>
           </div>
 
-          <div class="ap-subhead">2 Modalidades de Reserva</div>
+          <div class="ap-subhead">4. Modalidades de Reserva</div>
           <div class="ap-row-2">
             <div class="ap-subbox">
               <strong class="ap-box-lbl"><i class="fa-solid fa-sun" aria-hidden="true"></i> Salida Diaria</strong>

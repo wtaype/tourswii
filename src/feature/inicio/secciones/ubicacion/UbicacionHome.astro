@@ -1,0 +1,252 @@
+---
+// src/feature/inicio/secciones/ubicacion/UbicacionHome.astro
+// 📍 Sección #ubicacion (Img 6 / 136.astro V19 · Hawka.webp + Google Maps lazy al hacer scroll)
+import { buildWaUrl } from '@semillas';
+import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
+import { langPrincipal, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+const appLang = getAppLang(datosApp, idioma);
+const c = datosApp.contacto || {};
+const direccion = c.direccion || 'Av. Ángela Perotti s/n, Balneario de Huacachina 11000, Ica, Perú';
+const referencia = c.referencia || 'Hospedaje Hawka';
+const referenciaImg = c.referenciaImg || '/repowii/Hawka.webp';
+const direccionNota = appLang.contacto?.direccionNota || '';
+const checkinHorario = c.checkinHorario || '2:50 PM – 3:20 PM';
+const nombreComercial = datosApp.marca?.nombreComercial || 'Sand Board Evolution';
+const horario = appLang.contacto?.horario || 'Lunes a Domingo: 3:00 p.m. (Turno Sunset)';
+const whatsapp = c.whatsapp || '';
+const mapsUrl = c.mapsUrl || 'https://maps.google.com/?q=Hospedaje+Hawka+Huacachina+Ica+Peru';
+const rawEmbed = c.mapsEmbed || 'https://www.google.com/maps?q=Hospedaje+Hawka+Huacachina+Ica+Peru&output=embed';
+const mapsEmbed = /[?&]z=/.test(rawEmbed) ? rawEmbed : `${rawEmbed}${rawEmbed.includes('?') ? '&' : '?'}z=17`;
+const waGps = buildWaUrl(`Hola, por favor envíame la ubicación GPS del punto de encuentro (${referencia})`, whatsapp);
+const fmtTel = (raw = '') => {
+  const d = String(raw || '').replace(/\D/g, '');
+  if (d.length === 11 && d.startsWith('51')) return `+51 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}`;
+  return d ? `+${d}` : '';
+};
+const telTxt = fmtTel(whatsapp);
+
+const UI: Record<string, Record<string, string>> = {
+  es: {
+    pill: 'BASE DE OPERACIONES', tit: 'Punto de Encuentro Oficial en', hl: 'Huacachina', sub: 'A solo 50 metros del malecón principal de la laguna. Salida puntual todos los días.',
+    dir: 'DIRECCIÓN CENTRAL', hor: 'HORARIO DE SALIDA', tel: 'TELÉFONO / WHATSAPP',
+    copy: 'Copiar dirección', copied: '¡Dirección copiada!',
+    exact: 'UBICACIÓN EXACTA', mapTit: 'Mapa de Llegada & GPS', badge: '10 min desde Terminal de Ica',
+    go: 'Cómo Llegar (GPS)', ask: 'Pedir GPS WhatsApp',
+    facPill: 'FACHADA OFICIAL', facTit: 'Reconoce el Local', facBadge: 'A 50 m del malecón', cap: 'Base Oficial',
+    s1t: 'Llega a', s1Fallback: 'A 50 m del malecón principal de la laguna.',
+    s2t: 'Pregunta por', s2d: 'En recepción o al ingresar al local.',
+    s3t: 'Check-in', s3d: 'Acceso caminando directo a las dunas de al lado.'
+  },
+  en: {
+    pill: 'MEETING BASE', tit: 'Official Meeting Point in', hl: 'Huacachina', sub: 'Just 50 meters from the main lagoon boardwalk. Daily punctual departure.',
+    dir: 'CENTRAL ADDRESS', hor: 'DEPARTURE TIME', tel: 'PHONE / WHATSAPP',
+    copy: 'Copy address', copied: 'Address copied!',
+    exact: 'EXACT LOCATION', mapTit: 'Arrival Map & GPS', badge: '10 min from Ica Bus Terminal',
+    go: 'Get Directions (GPS)', ask: 'Ask GPS on WhatsApp',
+    facPill: 'OFFICIAL ENTRANCE', facTit: 'Spot the Entrance', facBadge: '50 m from the lagoon', cap: 'Official Base',
+    s1t: 'Head to', s1Fallback: '50 m from the main lagoon boardwalk.',
+    s2t: 'Ask for', s2d: 'At reception or upon entering.',
+    s3t: 'Check-in', s3d: 'Walk straight onto the dunes right next door.'
+  },
+  pt: {
+    pill: 'BASE OFICIAL', tit: 'Ponto de Encontro em', hl: 'Huacachina', sub: 'A 50 metros do calçadão principal da lagoa. Saída pontual todos os dias.',
+    dir: 'ENDEREÇO', hor: 'HORÁRIO', tel: 'WHATSAPP',
+    copy: 'Copiar endereço', copied: 'Endereço copiado!',
+    exact: 'LOCAL EXATO', mapTit: 'Mapa & GPS', badge: '10 min do Terminal de Ica',
+    go: 'Como Chegar (GPS)', ask: 'Pedir GPS WhatsApp',
+    facPill: 'FACHADA OFICIAL', facTit: 'Reconheça o Local', facBadge: 'A 50 m da lagoa', cap: 'Base Oficial',
+    s1t: 'Chegue ao', s1Fallback: 'A 50 m do calçadão da lagoa.',
+    s2t: 'Pergunte por', s2d: 'Na recepção ou ao entrar no local.',
+    s3t: 'Check-in', s3d: 'Acesso a pé direto para as dunas ao lado.'
+  },
+  fr: {
+    pill: 'BASE OFFICIELLE', tit: 'Point de Rendez-vous à', hl: 'Huacachina', sub: 'À 50 mètres de la promenade principale du lagon. Départ ponctuel chaque jour.',
+    dir: 'ADRESSE', hor: 'HORAIRE', tel: 'WHATSAPP',
+    copy: 'Copier l’adresse', copied: 'Adresse copiée !',
+    exact: 'POSITION EXACTE', mapTit: 'Plan & GPS', badge: '10 min du Terminal d’Ica',
+    go: 'Itinéraire (GPS)', ask: 'GPS via WhatsApp',
+    facPill: 'FAÇADE OFFICIELLE', facTit: 'Repérer l’Entrée', facBadge: 'À 50 m du lagon', cap: 'Base Officielle',
+    s1t: 'Rejoignez', s1Fallback: 'À 50 m de la promenade du lagon.',
+    s2t: 'Demandez', s2d: 'À la réception ou à l’entrée.',
+    s3t: 'Check-in', s3d: 'Accès à pied direct aux dunes juste à côté.'
+  },
+  de: {
+    pill: 'TREFFPUNKT', tit: 'Offizieller Treffpunkt in', hl: 'Huacachina', sub: 'Nur 50 Meter von der Hauptpromenade der Lagune entfernt.',
+    dir: 'ADRESSE', hor: 'ABFAHRT', tel: 'WHATSAPP',
+    copy: 'Adresse kopieren', copied: 'Adresse kopiert!',
+    exact: 'GENAUER STANDORT', mapTit: 'Anfahrtskarte & GPS', badge: '10 Min. vom Terminal Ica',
+    go: 'Route (GPS)', ask: 'GPS per WhatsApp',
+    facPill: 'EINGANG', facTit: 'Den Eingang finden', facBadge: '50 m zur Lagune', cap: 'Offizielle Basis',
+    s1t: 'Gehen Sie zu', s1Fallback: '50 m von der Hauptpromenade der Lagune.',
+    s2t: 'Fragen Sie nach', s2d: 'An der Rezeption oder am Eingang.',
+    s3t: 'Check-in', s3d: 'Direkt zu Fuß zu den Dünen nebenan.'
+  },
+  nl: {
+    pill: 'ONTMOETINGSPUNT', tit: 'Officieel Ontmoetingspunt in', hl: 'Huacachina', sub: 'Slechts 50 meter van de hoofdpromenade van de lagune.',
+    dir: 'ADRES', hor: 'VERTREK', tel: 'WHATSAPP',
+    copy: 'Kopieer adres', copied: 'Adres gekopieerd!',
+    exact: 'EXACTE LOCATIE', mapTit: 'Kaart & GPS', badge: '10 min vanaf Ica Terminal',
+    go: 'Route (GPS)', ask: 'GPS via WhatsApp',
+    facPill: 'INGANG', facTit: 'Herken de Locatie', facBadge: '50 m van de lagune', cap: 'Officiële Basis',
+    s1t: 'Ga naar', s1Fallback: '50 m van de hoofdpromenade van de lagune.',
+    s2t: 'Vraag naar', s2d: 'Bij de receptie of bij binnenkomst.',
+    s3t: 'Check-in', s3d: 'Te voet direct naar de duinen ernaast.'
+  },
+  it: {
+    pill: 'BASE OPERATIVA', tit: 'Punto d’Incontro Ufficiale a', hl: 'Huacachina', sub: 'A soli 50 metri dal lungolago principale. Partenza puntuale ogni giorno.',
+    dir: 'INDIRIZZO', hor: 'ORARIO', tel: 'WHATSAPP',
+    copy: 'Copia indirizzo', copied: 'Indirizzo copiato!',
+    exact: 'POSIZIONE ESATTA', mapTit: 'Mappa & GPS', badge: '10 min dal Terminal di Ica',
+    go: 'Indicazioni (GPS)', ask: 'GPS su WhatsApp',
+    facPill: 'INGRESSO', facTit: 'Riconosci l’Ingresso', facBadge: 'A 50 m dalla laguna', cap: 'Base Ufficiale',
+    s1t: 'Raggiungi', s1Fallback: 'A 50 m dal lungolago principale.',
+    s2t: 'Chiedi di', s2d: 'Alla reception o all’ingresso.',
+    s3t: 'Check-in', s3d: 'Accesso a piedi diretto alle dune accanto.'
+  },
+  ja: {
+    pill: '集合拠点', tit: '公式集合場所：', hl: 'ワカチナ', sub: 'ラグーンのメイン通りから徒歩50m。毎日定刻出発。',
+    dir: '住所', hor: '出発時間', tel: 'WHATSAPP',
+    copy: '住所をコピー', copied: 'コピーしました！',
+    exact: '正確な場所', mapTit: '地図・GPS', badge: 'イカバーミナルから10分',
+    go: '経路案内', ask: 'WhatsAppでGPS',
+    facPill: '外観', facTit: '入口の目印', facBadge: 'ラグーンから50m', cap: '公式拠点',
+    s1t: '集合：', s1Fallback: 'ラグーンのメイン通りから徒歩50m。',
+    s2t: 'お声がけ：', s2d: '受付または入口にてお尋ねください。',
+    s3t: '集合', s3d: 'すぐ隣の砂丘へ徒歩で直接向かいます。'
+  },
+  zh: {
+    pill: '集合基地', tit: '官方集合地点：', hl: '瓦卡奇纳', sub: '距泻湖主步道仅50米，每日准点发车。',
+    dir: '地址', hor: '出发时间', tel: 'WHATSAPP',
+    copy: '复制地址', copied: '已复制地址！',
+    exact: '精准位置', mapTit: '到达地图与GPS', badge: '距伊卡车站10分钟',
+    go: '导航路线', ask: 'WhatsApp获取定位',
+    facPill: '官方门面', facTit: '辨认入口', facBadge: '距泻湖50米', cap: '官方基地',
+    s1t: '前往', s1Fallback: '距泻湖主步道约50米。',
+    s2t: '询问', s2d: '在前台或入口处联系我们。',
+    s3t: '签到', s3d: '步行直接前往紧邻的沙丘。'
+  },
+  ko: {
+    pill: '공식 집결지', tit: '공식 미팅 포인트:', hl: '와카치나', sub: '메인 라군 산책로에서 50m 거리. 매일 정시 출발.',
+    dir: '주소', hor: '출발 시간', tel: 'WHATSAPP',
+    copy: '주소 복사', copied: '주소 복사됨!',
+    exact: '정확한 위치', mapTit: '지도 및 GPS', badge: '이카 터미널에서 10분',
+    go: '길찾기 (GPS)', ask: 'WhatsApp 위치 요청',
+    facPill: '입구 안내', facTit: '매장 확인하기', facBadge: '라군에서 50m', cap: '공식 베이스',
+    s1t: '도착:', s1Fallback: '메인 라군 산책로에서 50m 거리.',
+    s2t: '문의:', s2d: '리셉션 또는 입구에서 문의하세요.',
+    s3t: '체크인', s3d: '바로 옆 사구로 도보 이동합니다.'
+  }
+};
+const ui = UI[idioma] || UI.es;
+const pasos = [
+  { t: `${ui.s1t} ${referencia}`, d: direccionNota || ui.s1Fallback },
+  { t: `${ui.s2t} ${nombreComercial}`, d: ui.s2d },
+  { t: `${ui.s3t} ${checkinHorario}`, d: ui.s3d }
+];
+---
+
+<section class="sb-sec" id="ubicacion" aria-labelledby="ubiTit">
+  <div class="conwii">
+    <header class="sb-sec-head">
+      <span class="sb-pill">{ui.pill}</span>
+      <h2 id="ubiTit">{ui.tit} <span class="hl">{ui.hl}</span></h2>
+      <p>{ui.sub}</p>
+    </header>
+
+    <div class="sb-info-strip">
+      <div class="sb-is-item">
+        <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+        <div><small>{ui.dir}</small><strong>{direccion}</strong></div>
+      </div>
+      <div class="sb-is-item">
+        <i class="fa-regular fa-clock" aria-hidden="true"></i>
+        <div><small>{ui.hor}</small><strong>{horario}</strong></div>
+      </div>
+      {telTxt && (
+        <div class="sb-is-item">
+          <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+          <div><small>{ui.tel}</small><strong>{telTxt}</strong></div>
+        </div>
+      )}
+      <button
+        type="button"
+        class="sb-btn-copy"
+        data-copy-addr={direccion}
+        data-copied-txt={ui.copied}
+      >
+        <i class="fa-regular fa-copy" aria-hidden="true"></i>
+        <span>{ui.copy}</span>
+      </button>
+    </div>
+
+    <div class="sb-split-2">
+      <article class="sb-panel-box">
+        <div class="sb-map-head">
+          <div>
+            <span class="sb-pill">{ui.exact}</span>
+            <h3>{ui.mapTit}</h3>
+          </div>
+          <small class="sb-map-badge"><i class="fa-solid fa-taxi" aria-hidden="true"></i> {ui.badge}</small>
+        </div>
+
+        <div class="sb-map-frame">
+          <iframe
+            title={`${ui.mapTit} — ${referencia}`}
+            data-map-src={mapsEmbed}
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+          ></iframe>
+        </div>
+
+        <div class="sb-map-btns">
+          <a href={mapsUrl} target="_blank" rel="noopener noreferrer" class="sb-btn-gold">
+            <i class="fa-solid fa-location-arrow" aria-hidden="true"></i> {ui.go}
+          </a>
+          <a href={waGps} target="_blank" rel="noopener noreferrer" class="sb-btn-wa">
+            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i> {ui.ask}
+          </a>
+        </div>
+      </article>
+
+      <article class="sb-panel-box">
+        <div class="sb-map-head">
+          <div>
+            <span class="sb-pill">{ui.facPill}</span>
+            <h3>{ui.facTit}</h3>
+          </div>
+          <small class="sb-map-badge"><i class="fa-solid fa-water" aria-hidden="true"></i> {ui.facBadge}</small>
+        </div>
+
+        <div class="sb-ref-img">
+          <img
+            src="/img.svg"
+            data-src={referenciaImg}
+            alt={`${ui.cap} — ${referencia}, ${direccion}`}
+            width="640"
+            height="360"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+
+        <ol class="sb-arr-steps">
+          {pasos.map((p, idx) => (
+            <li class="sb-arr-step">
+              <span class="sb-arr-num" aria-hidden="true">{idx + 1}</span>
+              <div>
+                <strong>{p.t}</strong>
+                <small>{p.d}</small>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </article>
+    </div>
+  </div>
+</section>

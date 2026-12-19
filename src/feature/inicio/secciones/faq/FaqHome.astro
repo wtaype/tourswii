@@ -1,0 +1,82 @@
+---
+// src/feature/inicio/secciones/faq/FaqHome.astro
+// ❓ Sección #faq independiente (Img 7 / 136.astro V19 · Foto izquierda + Acordeón + WA)
+import { buildWaUrl } from '@semillas';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+import { obtenerFaqsCatalogo } from '@feature/personal/modulos/productos/dataProductos.js';
+import { langPrincipal, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+const faqs = obtenerFaqsCatalogo(idioma, 6);
+const waHref = buildWaUrl('Hola, tengo una consulta sobre los tours en Huacachina', datosApp.contacto?.whatsapp);
+
+const UI: Record<string, Record<string, string>> = {
+  es: { pill: 'DUDAS RESUELTAS', tit: 'Preguntas Frecuentes sobre el', hl: 'Tour', sub: 'Todo lo que necesitas saber antes de subir a los tubulares 4x4 en las dunas de Ica.', cap: 'Instrucción Paso a Paso · Apto para Principiantes', alt: 'Instrucción de sandboard en las dunas de Huacachina', ask: '¿Tienes alguna otra duda para hoy?', btn: 'Consultar por WhatsApp' },
+  en: { pill: 'ANSWERS', tit: 'Frequently Asked Questions about the', hl: 'Tour', sub: 'Everything you need to know before riding the 4x4 buggies in Huacachina.', cap: 'Step-by-Step Coaching · Beginner Friendly', alt: 'Sandboard coaching in Huacachina dunes', ask: 'Any other question for today?', btn: 'Ask on WhatsApp' },
+  pt: { pill: 'DÚVIDAS FREQUENTES', tit: 'Perguntas Frequentes sobre o', hl: 'Tour', sub: 'Tudo o que você precisa saber antes do passeio nas dunas de Ica.', cap: 'Instrução Passo a Passo · Para Iniciantes', alt: 'Aula de sandboard em Huacachina', ask: 'Tem mais alguma dúvida?', btn: 'Consultar no WhatsApp' },
+  fr: { pill: 'QUESTIONS FRÉQUENTES', tit: 'Questions Fréquentes sur le', hl: 'Tour', sub: 'Tout savoir avant de monter dans les buggies 4x4 à Huacachina.', cap: 'Accompagnement Pas à Pas · Débutants', alt: 'Cours de sandboard à Huacachina', ask: 'Une autre question ?', btn: 'Demander sur WhatsApp' },
+  de: { pill: 'HÄUFIGE FRAGEN', tit: 'Häufige Fragen zur', hl: 'Tour', sub: 'Alles Wichtige vor Ihrer Fahrt durch die Dünen von Ica.', cap: 'Schritt-für-Schritt · Anfängerfreundlich', alt: 'Sandboard-Training in Huacachina', ask: 'Noch Fragen für heute?', btn: 'Per WhatsApp fragen' },
+  nl: { pill: 'VEELGESTELDE VRAGEN', tit: 'Veelgestelde Vragen over de', hl: 'Tour', sub: 'Alles wat je moet weten voor het avontuur in Huacachina.', cap: 'Stap-voor-stap · Geschikt voor beginners', alt: 'Sandboardles in Huacachina', ask: 'Nog andere vragen?', btn: 'Vraag via WhatsApp' },
+  it: { pill: 'DOMANDE FREQUENTI', tit: 'Domande Frequenti sul', hl: 'Tour', sub: 'Tutto quello che devi sapere prima di salire sui buggy 4x4 a Ica.', cap: 'Guida Passo dopo Passo · Principianti', alt: 'Lezione di sandboard a Huacachina', ask: 'Altre domande per oggi?', btn: 'Chiedi su WhatsApp' },
+  ja: { pill: 'よくある質問', tit: 'ツアーに関する', hl: 'よくある質問', sub: 'ワカチナ砂丘ツアー参加前に知っておきたいこと。', cap: '丁寧な指導 · 初心者歓迎', alt: 'ワカチナでのサンドボード指導', ask: '他にもご質問がありますか？', btn: 'WhatsAppで質問' },
+  zh: { pill: '常见问题', tit: '行程', hl: '常见问题', sub: '出发体验伊卡瓦卡奇纳沙丘前您需要了解的一切。', cap: '手把手教学 · 适合新手', alt: '瓦卡奇纳滑沙指导', ask: '今天还有其他疑问吗？', btn: 'WhatsApp咨询' },
+  ko: { pill: '자주 묻는 질문', tit: '투어', hl: '자주 묻는 질문', sub: '와카치나 사막 투어 출발 전 꼭 알아두어야 할 정보.', cap: '단계별 코칭 · 초보자 환영', alt: '와카치나 샌드보드 강습', ask: '추가 궁금한 점이 있나요?', btn: 'WhatsApp 문의' }
+};
+const ui = UI[idioma] || UI.es;
+---
+
+{faqs.length > 0 && (
+  <section class="sb-sec" id="faq" aria-labelledby="faqHomeTit">
+    <div class="conwii">
+      <header class="sb-sec-head">
+        <span class="sb-pill">{ui.pill}</span>
+        <h2 id="faqHomeTit">{ui.tit} <span class="hl">{ui.hl}</span></h2>
+        <p>{ui.sub}</p>
+      </header>
+
+      <div class="sb-split-2">
+        <div class="sb-split-img">
+          <img
+            src="/img.svg"
+            data-src="/repowii/02_sandboard_en_accion.webp"
+            alt={ui.alt}
+            width="640"
+            height="480"
+            loading="lazy"
+            decoding="async"
+            style="object-position: center 25%;"
+          />
+          <div class="sb-img-cap">
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+            <span>{ui.cap}</span>
+          </div>
+        </div>
+
+        <article class="sb-panel-box">
+          <div class="sb-faq-list">
+            {faqs.map((f: any, idx: number) => (
+              <details class="sb-faq-item" open={idx === 0}>
+                <summary>
+                  <span>{f.q}</span>
+                  <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </div>
+
+          <div class="sb-faq-cta">
+            <span>{ui.ask}</span>
+            <a href={waHref} target="_blank" rel="noopener noreferrer" class="sb-btn-wa">
+              <i class="fa-brands fa-whatsapp" aria-hidden="true"></i> {ui.btn}
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+)}

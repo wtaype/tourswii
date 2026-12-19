@@ -226,4 +226,65 @@ export function buildReservarSeo({ idioma = 'es', ruta = '/reservar/', siteUrl =
   };
 }
 
+export function buildBlogSeo({ post = {}, idioma = 'es', ruta = '/', siteUrl = '', datosApp = {}, t = {} } = {}) {
+  const url = abs(ruta, siteUrl);
+  const homeUrl = abs(buildRuta('/', idioma), siteUrl);
+  const brand = datosApp.marca?.nombreComercial || '';
+  const tituloBase = String(post.titulo || post.slug || '').trim();
+  const titulo = brand ? `${tituloBase} | ${brand}` : tituloBase;
+  const descripcion = String(post.descripcion || '').trim();
+  const keywords = Array.isArray(post.keywords) ? post.keywords.join(', ') : String(post.keywords || '');
+  const imagen = String(post.imagen || datosApp.portada?.imagen || '').trim();
+  const imagenAlt = String(post.imagenAlt || tituloBase).trim();
+  const imgAbs = imagen ? abs(imagen, siteUrl) : '';
+  const fechaPub = String(post.fecha || '').replace(/\//g, '-').slice(0, 10);
+  const fechaMod = String(post.actualizado || fechaPub).slice(0, 10);
+  const autor = String(post.autor || brand || '').trim();
+  const wordCount = Number(post.palabras) || String(post.md || '').replace(/<[^>]*>|```[\s\S]*?```|[#*_~`>[\]()!|]/g, ' ').trim().split(/\s+/).filter(Boolean).length;
+  const lecturaMin = Math.max(1, Number(post.lecturaMin || Math.ceil(wordCount / 200)) || 1);
+
+  return {
+    titulo,
+    descripcion,
+    keywords,
+    imagen,
+    imagenAlt,
+    imgLcp: imagen,
+    ogType: 'article',
+    metaArticulo: {
+      publishedTime: fechaPub,
+      modifiedTime: fechaMod,
+      section: post.categoria || ''
+    },
+    schemaExtra: [
+      {
+        '@type': 'BlogPosting',
+        '@id': `${url}#article`,
+        mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+        url,
+        inLanguage: idioma,
+        headline: tituloBase,
+        ...(descripcion ? { description: descripcion } : {}),
+        ...(wordCount > 0 ? { wordCount, timeRequired: `PT${lecturaMin}M` } : {}),
+        ...(imgAbs ? { image: { '@type': 'ImageObject', url: imgAbs, caption: imagenAlt, width: 1200, height: 675 } } : {}),
+        ...(fechaPub ? { datePublished: fechaPub } : {}),
+        ...(fechaMod ? { dateModified: fechaMod } : {}),
+        ...(post.categoria ? { articleSection: post.categoria } : {}),
+        ...(Array.isArray(post.tags) && post.tags.length ? { keywords: post.tags.join(', ') } : {}),
+        ...(autor ? { author: { '@type': 'Person', name: autor } } : {}),
+        publisher: { '@id': `${siteUrl}#organization` }
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: t.nav?.inicio?.label || 'Inicio', item: homeUrl },
+          { '@type': 'ListItem', position: 2, name: t.nav?.blogs?.label || 'Blogs', item: abs(buildRuta('/blogs', idioma), siteUrl) },
+          { '@type': 'ListItem', position: 3, name: tituloBase, item: url }
+        ]
+      }
+    ]
+  };
+}
+
 export const setMeta = () => {};

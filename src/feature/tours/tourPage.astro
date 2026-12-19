@@ -1,8 +1,8 @@
 ---
 // src/feature/tours/tourPage.astro
 // 🏜️ Ficha Detalle de Tour por Slug (/{slug} y /{lang}/{slug}) — 10 Idiomas, wiGaleria & Calculadora WA
-import { formatearTarifa } from '@semillas';
-import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+import { configurar, formatearTarifa } from '@semillas';
+import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
 import {
   datosTours,
   datosAjustesTours,
@@ -34,7 +34,16 @@ const ui = getFeatureLang(locales, idioma);
 
 const aj: any = datosAjustesTours;
 const ajLang: any = aj.idiomas?.[idioma] || aj.idiomas?.es || {};
+const appLang = getAppLang(datosApp, idioma);
 const appContacto = datosApp.contacto || {};
+const referencia = appContacto.referencia || 'Hospedaje Hawka';
+const referenciaImg = appContacto.referenciaImg || '/repowii/Hawka.webp';
+const direccionNota = appLang.contacto?.direccionNota || '';
+const checkinHorario = appContacto.checkinHorario || '';
+const rawEmbed = appContacto.mapsEmbed || '';
+const mapsEmbed = rawEmbed
+  ? (/[?&]z=/.test(rawEmbed) ? rawEmbed : `${rawEmbed}${rawEmbed.includes('?') ? '&' : '?'}z=17`)
+  : '';
 const monedas = datosApp.monedas?.lista || [
   { id: 'usd', label: 'USD', simbolo: '$' },
   { id: 'pen', label: 'S/', simbolo: 'S/' }
@@ -65,9 +74,22 @@ const ssrProm = ssrTotal > 0 ? Number(ssrRev?.promedio || 5).toFixed(1) : '';
 const ssrLista = Array.isArray(datosReviewsPublicas?.[tour.slug]) ? datosReviewsPublicas[tour.slug] : [];
 const ssrExacto = ssrTotal > 0 && ssrLista.length >= ssrTotal;
 const otaRaw = obtenerMaxOtaRef(tour);
-const otaRef = prTour.enPromo && (!otaRaw || prTour.pct >= otaRaw.ahorroPct)
-  ? { ahorroPct: prTour.pct, refUsd: prTour.usdBase, refPen: prTour.penBase }
-  : otaRaw;
+const esPromoTop = prTour.enPromo && (!otaRaw || prTour.pct >= otaRaw.ahorroPct);
+const otaRef = esPromoTop
+  ? { ahorroPct: prTour.pct, refUsd: prTour.usdBase, refPen: prTour.penBase, esPromo: true, fin: prTour.fin || '' }
+  : (otaRaw ? { ...otaRaw, esPromo: false, fin: '' } : null);
+const finCortoTour = (() => {
+  const m = String(otaRef?.fin || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
+    .toLocaleDateString(idioma, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+})();
+const gygTourUrl = (Array.isArray(tour.plataformas) ? tour.plataformas : [])
+  .find((p: any) => p && p.activo !== false && /getyourguide/i.test(String(p.id || p.nombre)) && p.url)?.url
+  || configurar.canalesOficiales.getYourGuideUrl;
+const gReviewsUrl = configurar.canalesOficiales.googleReviewsUrl || appContacto.mapsUrl;
+const gRating = Number(datosApp.tarifas?.rating || 4.9).toFixed(1);
+const gCount = Number(datosApp.tarifas?.reservasQ || 688);
 const waInicial = construirUrlWhatsAppTour({
   tour,
   ajustes: aj,
@@ -263,19 +285,28 @@ const chipEntries = [
           </article>
         )}
 
-        <!-- 6. Ubicación & Punto de Encuentro (desde datosApp.contacto) -->
+        <!-- 6. Ubicación & Punto de Encuentro (desde negocio / negocioIdiomas) -->
         {appContacto.direccion && (
           <article class="tw-tp-box tw-tp-anim">
-            <h2 class="tw-tp-h2">
-              <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-              <span>{ui.mapTitle}</span>
-            </h2>
+            <div class="tw-tp-map-head">
+              <h2 class="tw-tp-h2">
+                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                <span>{ui.mapTitle}</span>
+              </h2>
+              {referencia && (
+                <span class="tw-tp-ref-pill">
+                  <i class="fa-solid fa-store" aria-hidden="true"></i>
+                  <span>{referencia}</span>
+                </span>
+              )}
+            </div>
+
             <div class="tw-tp-map-grid">
-              {appContacto.mapsEmbed && (
+              {mapsEmbed && (
                 <div class="tw-tp-map-frame">
                   <iframe
-                    src={appContacto.mapsEmbed}
-                    title={appContacto.direccion}
+                    src={mapsEmbed}
+                    title={`${referencia} — ${appContacto.direccion}`}
                     loading="lazy"
                     referrerpolicy="no-referrer-when-downgrade"
                   ></iframe>
@@ -285,11 +316,23 @@ const chipEntries = [
                 <ul class="tw-tp-map-list">
                   <li>
                     <i class="fa-solid fa-map-pin" aria-hidden="true"></i>
-                    <div><small>{ui.addressLbl}</small><strong>{appContacto.direccion}</strong></div>
+                    <div>
+                      <small>{ui.addressLbl}</small>
+                      <strong>{appContacto.direccion}</strong>
+                      {(referencia || direccionNota) && (
+                        <span class="tw-tp-map-sub">{[referencia, direccionNota].filter(Boolean).join(' · ')}</span>
+                      )}
+                    </div>
                   </li>
                   <li>
                     <i class="fa-regular fa-clock" aria-hidden="true"></i>
-                    <div><small>{ui.scheduleLbl}</small><strong>{tour.horaSalida || '3:00 PM'} ({tour.duracion})</strong></div>
+                    <div>
+                      <small>{ui.scheduleLbl}</small>
+                      <strong>{tour.horaSalida || '3:00 PM'} ({tour.duracion})</strong>
+                      {checkinHorario && (
+                        <span class="tw-tp-map-sub">Check-in: {checkinHorario}</span>
+                      )}
+                    </div>
                   </li>
                   <li>
                     <i class="fa-solid fa-language" aria-hidden="true"></i>
@@ -304,8 +347,71 @@ const chipEntries = [
                 )}
               </div>
             </div>
+
+            {referenciaImg && (
+              <figure class="tw-tp-ref-card">
+                <div class="tw-tp-ref-media">
+                  <img
+                    id="tpRefImg"
+                    class="tw-tp-ref-img"
+                    src="/img.svg"
+                    data-src={referenciaImg}
+                    alt={`${referencia} — ${appContacto.direccion}`}
+                    width="960"
+                    height="540"
+                    loading="lazy"
+                    decoding="async"
+                    role="button"
+                    tabindex="0"
+                  />
+                </div>
+                <figcaption class="tw-tp-ref-cap">
+                  <span class="tw-tp-ref-cap-txt">
+                    <i class="fa-solid fa-store" aria-hidden="true"></i>
+                    <strong>{referencia}</strong>
+                    {direccionNota && <span>· {direccionNota}</span>}
+                  </span>
+                  <span class="tw-tp-ref-zoom-ico" aria-hidden="true">
+                    <i class="fa-solid fa-magnifying-glass-plus"></i>
+                  </span>
+                </figcaption>
+              </figure>
+            )}
           </article>
         )}
+
+        <!-- 6.5 Reseñas Verificadas Externas (Google + GetYourGuide) -->
+        <div class="tw-tp-trust-grid tw-tp-anim">
+          <article class="tw-tp-trust-card">
+            <div class="tw-tp-trust-top">
+              <span class="tw-tp-trust-ico is-g" aria-hidden="true"><i class="fa-brands fa-google"></i></span>
+              <div>
+                <strong>Google Business</strong>
+                <small>★ {gRating} · {gCount}+ {idioma === 'es' ? 'reseñas' : 'reviews'}</small>
+              </div>
+            </div>
+            <p>{idioma === 'es' ? 'Opiniones reales verificadas de viajeros y ubicación GPS en Huacachina.' : 'Verified traveler reviews and direct GPS location in Huacachina.'}</p>
+            <a href={gReviewsUrl} target="_blank" rel="noopener noreferrer" class="tw-tp-trust-btn is-g">
+              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+              <span>{idioma === 'es' ? 'Ver Reseñas en Google' : 'Google Reviews'}</span>
+            </a>
+          </article>
+
+          <article class="tw-tp-trust-card">
+            <div class="tw-tp-trust-top">
+              <span class="tw-tp-trust-ico is-gyg" aria-hidden="true"><i class="fa-solid fa-compass"></i></span>
+              <div>
+                <strong>GetYourGuide</strong>
+                <small>★ {configurar.canalesOficiales.getYourGuideRating} · {configurar.canalesOficiales.getYourGuideLabel}</small>
+              </div>
+            </div>
+            <p>{idioma === 'es' ? 'Partner oficial verificado. Reserva aquí directo sin comisiones extra.' : 'Verified official partner. Book direct here with zero extra fees.'}</p>
+            <a href={gygTourUrl} target="_blank" rel="noopener noreferrer" class="tw-tp-trust-btn is-gyg">
+              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+              <span>{idioma === 'es' ? 'Ver en GetYourGuide' : 'View on GetYourGuide'}</span>
+            </a>
+          </article>
+        </div>
 
         <!-- 7. Preguntas Frecuentes (Acordeón) -->
         {Array.isArray(det.faqs) && det.faqs.length > 0 && (
@@ -498,7 +604,9 @@ const chipEntries = [
             <div class="tw-tp-book-top">
               <span class="tw-tp-book-lbl">{ui.bookFrom}</span>
               {otaRef && (
-                <span class="tw-tp-book-save">-{otaRef.ahorroPct}% {ui.directSave}</span>
+                <span class={`tw-tp-book-save ${otaRef.esPromo ? 'is-promo' : ''}`}>
+                  {otaRef.esPromo && <i class="fa-solid fa-fire" aria-hidden="true"></i>} -{otaRef.ahorroPct}% {otaRef.esPromo ? (finCortoTour ? `· ${finCortoTour}` : 'Promo') : ui.directSave}
+                </span>
               )}
             </div>
             <div class="tw-tp-book-price-row">

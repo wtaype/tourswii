@@ -1,0 +1,156 @@
+---
+// src/feature/noticias/NoticiasPage.astro
+// 📢 Página Pública /noticias — Semilla/D1 noticias (30001+) + carrusel galería + imgwii + metricas.js + wiGaleria
+import { buildWaUrl } from '@semillas';
+import { leerTourswiiBuild } from '@servicios/apiPublic.js';
+import { NOTICIAS_SEED, normalizarNoticiaDto, parseImgsNoticia } from '@semillas/tablas/noticiasTabla.js';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+import { buildRuta, langPrincipal, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+const api = await leerTourswiiBuild();
+const rawLista = Array.isArray(api?.noticias) && api.noticias.length ? api.noticias : NOTICIAS_SEED;
+const todas = rawLista
+  .map((n: any) => normalizarNoticiaDto(n, Number(n?.id) || 30001))
+  .filter((n: any) => n.estado === 'activo' || n.estado === 'finalizado');
+const delIdioma = todas.filter((n: any) => n.lang === idioma);
+const esFallback = delIdioma.length === 0 && idioma !== 'es';
+const lista = delIdioma.length ? delIdioma : todas.filter((n: any) => n.lang === 'es');
+const activosCnt = lista.filter((n: any) => n.estado === 'activo').length;
+const finCnt = lista.filter((n: any) => n.estado === 'finalizado').length;
+const waNum = datosApp.contacto?.whatsapp || '';
+
+const UI: Record<string, Record<string, string>> = {
+  es: { pill: 'PROMOCIONES & NOVEDADES', tit: 'Noticias y', hl: 'Promociones', sub: 'Ofertas de temporada, horarios actualizados y avisos oficiales desde Huacachina.', all: 'Todos', act: 'Activos', fin: 'Finalizados', live: 'Activo · En curso', ended: 'Finalizado', from: 'Desde', until: 'al', wa: 'Consultar por WhatsApp', empty: 'Sin anuncios activos por ahora', emptySub: 'Revisa nuestras experiencias con tarifa directa.', goTours: 'Ver Tours' },
+  en: { pill: 'PROMOS & UPDATES', tit: 'News &', hl: 'Promotions', sub: 'Seasonal offers, updated schedules and official updates from Huacachina.', all: 'All', act: 'Active', fin: 'Ended', live: 'Active · Ongoing', ended: 'Ended', from: 'From', until: 'to', wa: 'Ask on WhatsApp', empty: 'No active updates right now', emptySub: 'Explore our direct-rate dune experiences.', goTours: 'View Tours' }
+};
+const ui = UI[idioma] || UI.es;
+---
+
+<section class="ntc-page" id="ntcRoot" aria-labelledby="ntcTit">
+  <div class="conwii">
+    <header class="ntc-head">
+      <span class="sb-pill">{ui.pill}</span>
+      <h1 id="ntcTit">{ui.tit} <span class="hl">{ui.hl}</span></h1>
+      <p>{ui.sub}</p>
+    </header>
+
+    {lista.length > 0 ? (
+      <>
+        <div class="ntc-filters" role="tablist" aria-label={ui.pill}>
+          <button type="button" class="ntc-pill is-active" data-ntc-filter="all" role="tab" aria-selected="true">
+            {ui.all} ({lista.length})
+          </button>
+          <button type="button" class="ntc-pill" data-ntc-filter="activo" role="tab" aria-selected="false">
+            {ui.act} ({activosCnt})
+          </button>
+          <button type="button" class="ntc-pill" data-ntc-filter="finalizado" role="tab" aria-selected="false">
+            {ui.fin} ({finCnt})
+          </button>
+        </div>
+
+        <div class={`ntc-grid ${lista.length < 3 ? 'is-compact' : ''}`} id="ntcGrid">
+          {lista.map((n: any) => {
+            const imgs = parseImgsNoticia(n.flyerImg);
+            const galeria = imgs.length ? imgs : ['/repowii/01_portada_bodyboarding.webp'];
+            const esActivo = n.estado === 'activo';
+            const waHref = buildWaUrl(n.wsMsg || `Hola, quiero información sobre "${n.titulo}".`, waNum);
+            const rango = n.fechaInicio && n.fechaFin
+              ? `${n.fechaInicio} ${ui.until} ${n.fechaFin}`
+              : n.fechaInicio
+                ? `${ui.from} ${n.fechaInicio}`
+                : '';
+            return (
+              <article class="ntc-card" data-ntc-estado={n.estado} data-ntc-id={n.id}>
+                <div class="ntc-media" data-ntc-car data-idx="0" data-total={galeria.length}>
+                  <div class="ntc-slides">
+                    {galeria.map((src: string, idx: number) => (
+                      <img
+                        src={idx === 0 ? src : '/img.svg'}
+                        data-src={idx === 0 ? undefined : src}
+                        alt={`${n.titulo} (${idx + 1}/${galeria.length})`}
+                        width="640"
+                        height="400"
+                        loading={idx === 0 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        class={`ntc-slide wi_img_clickable ${idx === 0 ? 'is-on' : ''}`}
+                      />
+                    ))}
+                  </div>
+
+                  {galeria.length > 1 && (
+                    <>
+                      <button type="button" class="ntc-nav is-prev" data-ntc-dir="-1" aria-label="Anterior">
+                        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                      </button>
+                      <button type="button" class="ntc-nav is-next" data-ntc-dir="1" aria-label="Siguiente">
+                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                      </button>
+                      <div class="ntc-dots" aria-hidden="true">
+                        {galeria.map((_: string, idx: number) => (
+                          <button type="button" class={`ntc-dot ${idx === 0 ? 'is-on' : ''}`} data-ntc-go={idx}></button>
+                        ))}
+                      </div>
+                      <span class="ntc-cnt" data-ntc-cnt>1/{galeria.length}</span>
+                    </>
+                  )}
+
+                  <span class={`ntc-estado ${esActivo ? 'is-live' : 'is-end'}`}>
+                    <i class="fa-solid fa-circle" aria-hidden="true"></i> {esActivo ? ui.live : ui.ended}
+                  </span>
+                  {n.badge && <span class="ntc-badge">{n.badge}{esFallback ? ' · ES' : ''}</span>}
+                </div>
+
+                <div class="ntc-body">
+                  {rango && (
+                    <span class="ntc-date">
+                      <i class="fa-regular fa-clock" aria-hidden="true"></i> {rango}
+                    </span>
+                  )}
+                  <h2>{n.titulo}</h2>
+                  {n.descripcion && <p>{n.descripcion}</p>}
+
+                  <footer class="ntc-foot">
+                    <a href={waHref} target="_blank" rel="noopener noreferrer" class="ntc-wa">
+                      <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+                      <span>{ui.wa}</span>
+                    </a>
+                    <button
+                      type="button"
+                      class="ntc-like"
+                      data-ntc-like={n.id}
+                      data-base-likes={n.likes || 0}
+                      aria-pressed="false"
+                      aria-label="Like"
+                    >
+                      <i class="fa-solid fa-heart" aria-hidden="true"></i>
+                      <b data-ntc-likes={n.id}>{n.likes || 0}</b>
+                    </button>
+                  </footer>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </>
+    ) : (
+      <div class="ntc-empty">
+        <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+        <h2>{ui.empty}</h2>
+        <p>{ui.emptySub}</p>
+        <div class="ntc-empty-acts">
+          <a href={buildRuta('/tours', idioma)} class="ntc-btn-tours">{ui.goTours}</a>
+          {waNum && (
+            <a href={buildWaUrl('Hola, quiero consultar las promociones disponibles.', waNum)} target="_blank" rel="noopener noreferrer" class="ntc-wa">
+              <i class="fa-brands fa-whatsapp" aria-hidden="true"></i> {ui.wa}
+            </a>
+          )}
+        </div>
+      </div>
+    )}
+  </div>
+</section>

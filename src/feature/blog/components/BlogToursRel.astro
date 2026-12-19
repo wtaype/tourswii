@@ -1,0 +1,67 @@
+---
+// src/feature/blog/components/BlogToursRel.astro
+// Penúltima sección antes del footer (Img 8): 3 tours destacados con precio USD/S/ e imágenes vía imgwii()
+import { formatearTarifa } from '@semillas';
+import { getTourLang, resolverPrecioTour } from '@feature/personal/modulos/productos/dataProductos.js';
+import { buildRuta } from '@idioma';
+
+interface Props {
+  tours?: any[];
+  monedaDef: string;
+  idioma: string;
+  ui: Record<string, string>;
+}
+
+const { tours = [], monedaDef, idioma, ui } = Astro.props;
+const lista = tours.filter((t) => t && t.activo !== false).slice(0, 3);
+---
+
+{lista.length > 0 && (
+  <section class="blp-tours-rel" aria-label={ui.moreTours}>
+    <div class="blp-tr-head">
+      <i class="fa-solid fa-compass" aria-hidden="true"></i>
+      <h2>{ui.moreTours}</h2>
+    </div>
+
+    <div class="blp-tr-grid">
+      {lista.map((tour: any) => {
+        const tl = getTourLang(tour, idioma, true);
+        const pr = resolverPrecioTour(tour);
+        const href = buildRuta(`/${tour.slug}`, idioma);
+        return (
+          <article class="blp-tr-card">
+            <a href={href} class="blp-tr-img">
+              <img
+                src="/img.svg"
+                data-src={tour.imagen}
+                alt={tl.titulo || tour.slug}
+                width="420"
+                height="260"
+                loading="lazy"
+                decoding="async"
+              />
+              {pr.enPromo && (
+                <span class="blp-promo-badge">
+                  <i class="fa-solid fa-fire" aria-hidden="true"></i> -{pr.pct}%
+                </span>
+              )}
+            </a>
+            <div class="blp-tr-body">
+              <h3><a href={href}>{tl.titulo}</a></h3>
+              {tl.descripcion && <p>{tl.descripcion}</p>}
+              <div class="blp-tr-foot">
+                <strong data-price-pen={pr.penFinal} data-price-usd={pr.usdFinal}>
+                  {formatearTarifa(pr.penFinal, pr.usdFinal, monedaDef, 1)}
+                </strong>
+                <a href={href} class="blp-tr-link">
+                  <span>{ui.detail}</span>
+                  <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </a>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+)}

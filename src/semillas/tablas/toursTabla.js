@@ -1,5 +1,5 @@
 // src/semillas/tablas/toursTabla.js
-// Capa canónica única para Tours (tours + toursIdiomas CASCADE + ajustesTours en negocio/tourswii)
+// Capa canónica única para Tours (tours + toursIdiomas CASCADE + ajustesTours en negocio/negocioIdiomas)
 
 import { TOURS_SEMILLA, PLATAFORMAS_RESERVA } from '../tours.js';
 import {
@@ -11,14 +11,16 @@ import {
   upsertStmts,
   defsDesdeMapa
 } from './tablaBase.js';
-import { TABLA_NEGOCIO, ID_NEGOCIO, AJUSTES_NEGOCIO_MAP, AJUSTES_NEGOCIO_COLS } from './negocioTabla.js';
 import {
-  TABLA_TOURSWII,
+  TABLA_NEGOCIO,
+  TABLA_NEGOCIO_IDIOMAS,
+  ID_NEGOCIO,
+  AJUSTES_NEGOCIO_MAP,
+  AJUSTES_NEGOCIO_COLS,
   AJUSTES_IDIOMA_MAP,
   AJUSTES_IDIOMA_COLS,
-  normalizarAjustesTours,
-  autoSembrarTourswii
-} from './tourswiiTabla.js';
+  normalizarAjustesTours
+} from './negocioTabla.js';
 
 export const TABLA_TOURS = 'tours';
 export const TABLA_TOURS_IDIOMAS = 'toursIdiomas';
@@ -360,10 +362,6 @@ export async function leerToursD1(db, lang = '') {
   return armarToursDesdeFilas(toursBatch?.results || [], langsBatch?.results || []);
 }
 
-async function batchChunks(db, stmts = [], size = 45) {
-  for (let i = 0; i < stmts.length; i += size) await db.batch(stmts.slice(i, i + size));
-}
-
 export async function guardarTourD1(db, payload = {}, { userId = '' } = {}) {
   const ts = ahoraUtc();
   const rawId = Math.trunc(Number(payload?.id ?? payload?.docId ?? 0));
@@ -419,15 +417,15 @@ export async function guardarAjustesToursD1(db, payload = {}, { userId = '' } = 
   const aj = normalizarAjustesTours(payload);
   const [negRow, langCount] = await Promise.all([
     db.prepare(`SELECT id FROM ${TABLA_NEGOCIO} WHERE id = ? LIMIT 1`).bind(ID_NEGOCIO).first(),
-    db.prepare(`SELECT COUNT(*) AS q FROM ${TABLA_TOURSWII}`).first()
+    db.prepare(`SELECT COUNT(*) AS q FROM ${TABLA_NEGOCIO_IDIOMAS}`).first()
   ]);
   if (!negRow || Number(langCount?.q || 0) < LANGS_TOURS.length) {
-    await autoSembrarTourswii(db, userId);
+    return { ok: false, status: 400, error: 'Primero guarda Mi Negocio en /personal/app para crear las tablas base.' };
   }
 
   const negFila = objetoAFila(aj, AJUSTES_NEGOCIO_MAP, { actualizado: ts });
   const sqlNeg = `UPDATE ${TABLA_NEGOCIO} SET ${AJUSTES_NEGOCIO_COLS.map((c) => `${c} = ?`).join(', ')}, actualizado = ? WHERE id = ?`;
-  const sqlLang = `UPDATE ${TABLA_TOURSWII} SET ${AJUSTES_IDIOMA_COLS.map((c) => `${c} = ?`).join(', ')}, actualizado = ? WHERE id = ?`;
+  const sqlLang = `UPDATE ${TABLA_NEGOCIO_IDIOMAS} SET ${AJUSTES_IDIOMA_COLS.map((c) => `${c} = ?`).join(', ')}, actualizado = ? WHERE id = ?`;
 
   const stmts = [
     db.prepare(sqlNeg).bind(...AJUSTES_NEGOCIO_COLS.map((c) => negFila[c]), ts, ID_NEGOCIO),
@@ -438,19 +436,6 @@ export async function guardarAjustesToursD1(db, payload = {}, { userId = '' } = 
   ];
   await db.batch(stmts);
   return { ok: true, ajustesTours: aj, actualizado: ts, filas: stmts.length };
-}
-
-export async function autoSembrarTours(db, userId = '') {
-  const ts = ahoraUtc();
-  const stmts = [];
-  for (const t of TOURS_SEMILLA) {
-    const { tourFila, idiomaFilas } = tourAFilas(t, userId, ts);
-    stmts.push(...upsertStmts(db, TABLA_TOURS, TOURS_COLS, [tourFila]));
-    stmts.push(...upsertStmts(db, TABLA_TOURS_IDIOMAS, TOURS_IDIOMAS_COLS, idiomaFilas));
-  }
-  await batchChunks(db, stmts, 45);
-  const ajRes = await guardarAjustesToursD1(db, {}, { userId });
-  return { ok: true, filas: stmts.length, ajustesFilas: ajRes.filas, actualizado: ts };
 }
 
 export { toLines, normalizarAjustesTours };

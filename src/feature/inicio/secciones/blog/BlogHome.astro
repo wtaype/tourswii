@@ -1,0 +1,166 @@
+---
+// src/feature/inicio/secciones/blog/BlogHome.astro
+// 📰 Sección #blog en Portada (fiel a Img 5 / 136.astro V19 · D1 real + filtros 0ms + métricas + enlace /<slug>/)
+import { datosBlogsPublicos, urlBlog } from '@feature/blog/blogPublico.js';
+import { buildRuta, langPrincipal, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+  modo?: 'home' | 'catalogo';
+}
+
+const { idioma = langPrincipal, modo = 'home' } = Astro.props;
+const esCatalogo = modo === 'catalogo';
+const delIdioma = datosBlogsPublicos.filter((b: any) => b.lang === idioma);
+const esFallback = delIdioma.length === 0 && idioma !== 'es';
+const todosFuente = delIdioma.length ? delIdioma : datosBlogsPublicos.filter((b: any) => b.lang === 'es');
+const fuente = esCatalogo ? todosFuente : todosFuente.slice(0, 8);
+const categorias = [...new Set<string>(fuente.map((b: any) => String(b.categoria || '').trim()).filter(Boolean))];
+const TitleTag = esCatalogo ? 'h1' : 'h2';
+
+const UI: Record<string, { pill: string; tit: string; hl: string; sub: string; all: string; read: string; min: string; tours: string; guideOne: string; guideMany: string; newest: string; oldest: string }> = {
+  es: { pill: 'GUÍAS Y CONSEJOS', tit: 'Blog de Huacachina &', hl: 'Aventura en Ica', sub: 'Consejos reales, sandboarding y los mejores spots de las dunas.', all: 'Todos', read: 'Leer', min: 'min', tours: 'Ver Tours', guideOne: 'guía', guideMany: 'guías', newest: 'Nuevos', oldest: 'Antiguos' },
+  en: { pill: 'GUIDES & TIPS', tit: 'Huacachina Blog &', hl: 'Ica Adventures', sub: 'Local tips, sandboarding guides, and top dune spots.', all: 'All', read: 'Read', min: 'min', tours: 'View Tours', guideOne: 'guide', guideMany: 'guides', newest: 'Newest', oldest: 'Oldest' },
+  pt: { pill: 'GUIAS E DICAS', tit: 'Blog de Huacachina &', hl: 'Aventura em Ica', sub: 'Dicas locais, sandboard e os melhores pontos nas dunas.', all: 'Todos', read: 'Ler', min: 'min', tours: 'Ver Tours', guideOne: 'guia', guideMany: 'guias', newest: 'Recentes', oldest: 'Antigos' },
+  fr: { pill: 'GUIDES ET CONSEILS', tit: 'Blog Huacachina &', hl: 'Aventure à Ica', sub: 'Conseils locaux, sandboard et meilleurs spots des dunes.', all: 'Tous', read: 'Lire', min: 'min', tours: 'Voir les Tours', guideOne: 'guide', guideMany: 'guides', newest: 'Récents', oldest: 'Anciens' },
+  de: { pill: 'GUIDES & TIPPS', tit: 'Huacachina Blog &', hl: 'Ica Abenteuer', sub: 'Lokale Tipps, Sandboard-Guides und beste Dünen-Spots.', all: 'Alle', read: 'Lesen', min: 'Min.', tours: 'Touren ansehen', guideOne: 'Guide', guideMany: 'Guides', newest: 'Neueste', oldest: 'Älteste' },
+  nl: { pill: 'GIDSEN & TIPS', tit: 'Huacachina Blog &', hl: 'Ica Avontuur', sub: 'Lokale tips, sandboardgidsen en mooiste duinplekken.', all: 'Alle', read: 'Lees', min: 'min', tours: 'Bekijk Tours', guideOne: 'gids', guideMany: 'gidsen', newest: 'Nieuwste', oldest: 'Oudste' },
+  it: { pill: 'GUIDE E CONSIGLI', tit: 'Blog Huacachina &', hl: 'Avventura a Ica', sub: 'Consigli locali, sandboard e i migliori spot tra le dune.', all: 'Tutti', read: 'Leggi', min: 'min', tours: 'Vedi Tour', guideOne: 'guida', guideMany: 'guide', newest: 'Recenti', oldest: 'Precedenti' },
+  ja: { pill: 'ガイド・コツ', tit: 'ワカチナブログ＆', hl: 'イカ冒険ガイド', sub: 'サンドボードのコツと砂丘のおすすめスポット。', all: 'すべて', read: '読む', min: '分', tours: 'ツアーを見る', guideOne: '件', guideMany: '件', newest: '新着', oldest: '古い順' },
+  zh: { pill: '攻略与贴士', tit: '瓦卡奇纳博客与', hl: '伊卡冒险指南', sub: '滑沙技巧与沙丘最佳游玩攻略。', all: '全部', read: '阅读', min: '分钟', tours: '查看行程', guideOne: '篇', guideMany: '篇', newest: '最新', oldest: '最早' },
+  ko: { pill: '가이드 & 팁', tit: '와카치나 블로그 &', hl: '이카 여행 정보', sub: '샌드보드 팁과 최고의 사막 명소 가이드.', all: '전체', read: '읽기', min: '분', tours: '투어 보기', guideOne: '편', guideMany: '편', newest: '최신', oldest: '오래된순' }
+};
+const t = UI[idioma] || UI.es;
+const countTxt = `${fuente.length} ${fuente.length === 1 ? t.guideOne : t.guideMany}`;
+
+const fmtFecha = (iso = '') => {
+  const m = String(iso || '').replace(/\//g, '-').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return iso;
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
+    .toLocaleDateString(idioma, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+};
+---
+
+{fuente.length > 0 && (
+  <section
+    class="sb-sec sb-blog-home"
+    id="blog"
+    aria-labelledby="bhTitle"
+    data-bh-lang={idioma}
+    data-bh-fallback={esFallback ? '1' : '0'}
+    data-bh-prefix={idioma === 'es' ? '' : `/${idioma}`}
+    data-bh-limit={esCatalogo ? '0' : '8'}
+    data-bh-read={t.read}
+    data-bh-min={t.min}
+    data-bh-one={t.guideOne}
+    data-bh-many={t.guideMany}
+  >
+    <div class="conwii">
+      <header class="sb-bh-head">
+        <span class="sb-pill">{t.pill}</span>
+        <TitleTag id="bhTitle">{t.tit}{' '}<span class="hl">{t.hl}</span></TitleTag>
+        <p>{t.sub}</p>
+      </header>
+
+      <div class="sb-bh-toolbar">
+        {esCatalogo && (
+          <label class="sb-bh-search">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" data-bh-search placeholder={idioma === 'en' ? 'Search guides...' : 'Buscar guías...'} aria-label={idioma === 'en' ? 'Search guides' : 'Buscar guías'} />
+          </label>
+        )}
+        {categorias.length > 1 ? (
+          <div class="sb-bh-filters" role="tablist" aria-label={t.pill}>
+            <button type="button" class="sb-bh-pill is-active" data-bh-cat="all" role="tab" aria-selected="true">
+              {t.all} ({fuente.length})
+            </button>
+            {categorias.map((cat) => (
+              <button type="button" class="sb-bh-pill" data-bh-cat={cat} role="tab" aria-selected="false">
+                {cat}
+              </button>
+            ))}
+          </div>
+        ) : (
+          !esCatalogo && <div class="sb-bh-spacer" aria-hidden="true"></div>
+        )}
+
+        <div class="sb-bh-tools">
+          <div class="sb-bh-sort" role="group" aria-label={`${t.newest} / ${t.oldest}`}>
+            <button type="button" class="sb-bh-sort-btn is-active" data-bh-sort="new" aria-pressed="true">
+              {t.newest}
+            </button>
+            <button type="button" class="sb-bh-sort-btn" data-bh-sort="old" aria-pressed="false">
+              {t.oldest}
+            </button>
+          </div>
+          <span class="sb-bh-count">
+            <i class="fa-regular fa-newspaper" aria-hidden="true"></i>
+            <span data-bh-count>{countTxt}</span>
+          </span>
+          <a href={buildRuta(esCatalogo ? '/tours' : '/blogs', idioma)} class="sb-bh-tours-link">
+            <span>{esCatalogo ? t.tours : (idioma === 'en' ? 'View all' : 'Ver todos')}</span>
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class={`sb-bh-grid ${fuente.length < 4 ? 'is-compact' : ''}`} id="bhGrid">
+        {fuente.map((b: any) => {
+          const href = urlBlog(b);
+          const searchBlob = `${b.titulo || ''} ${b.descripcion || ''} ${b.categoria || ''}`.toLowerCase();
+          return (
+            <article class="sb-bh-card" data-bh-card-cat={b.categoria || ''} data-bh-search-blob={searchBlob} data-bh-id={b.id} data-bh-date={String(b.fecha || '').replace(/\//g, '-')}>
+              <a href={href} class="sb-bh-img">
+                <img
+                  src="/img.svg"
+                  data-src={b.imagen}
+                  alt={b.imagenAlt || b.titulo}
+                  width="420"
+                  height="260"
+                  loading="lazy"
+                  decoding="async"
+                />
+                {b.categoria && <span class="sb-bh-tag">{b.categoria}{esFallback ? ' · ES' : ''}</span>}
+              </a>
+
+              <div class="sb-bh-body">
+                <div class="sb-bh-meta">
+                  <time datetime={b.fecha}><i class="fa-regular fa-calendar" aria-hidden="true"></i> {fmtFecha(b.fecha)}</time>
+                  <span><i class="fa-regular fa-clock" aria-hidden="true"></i> {b.lecturaMin} {t.min}</span>
+                </div>
+
+                <h3><a href={href}>{b.titulo}</a></h3>
+                {b.descripcion && <p>{b.descripcion}</p>}
+
+                <footer class="sb-bh-foot">
+                  <div class="sb-bh-stats">
+                    <span class="sb-bh-stat" aria-label="Views">
+                      <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                      <b data-bh-views={b.id}>{b.vistas || 0}</b>
+                    </span>
+                    <button
+                      type="button"
+                      class="sb-bh-like"
+                      data-bh-like={b.id}
+                      data-base-likes={b.likes || 0}
+                      aria-label="Like"
+                      aria-pressed="false"
+                    >
+                      <i class="fa-solid fa-heart" aria-hidden="true"></i>
+                      <b data-bh-likes={b.id}>{b.likes || 0}</b>
+                    </button>
+                  </div>
+
+                  <a href={href} class="sb-bh-read">
+                    <span>{t.read}</span>
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                  </a>
+                </footer>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+)}

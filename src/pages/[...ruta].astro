@@ -6,20 +6,28 @@ import InicioPage from '@feature/inicio/inicioPage.astro';
 import AcercasPage from '@acercas/AcercasPage.astro';
 import AuthPage from '@feature/auth/AuthPage.astro';
 import TourPage from '@feature/tours/tourPage.astro';
+import ToursCatalogo from '@inicio/secciones/tours/Tours.astro';
+import BlogHome from '@inicio/secciones/blog/BlogHome.astro';
+import BlogPostPage from '@feature/blog/BlogPostPage.astro';
+import NoticiasPage from '@feature/noticias/NoticiasPage.astro';
 import ReservarPage from '@feature/reservar/ReservarPage.astro';
 
 import inicioCss from '@feature/inicio/inicio.css?inline';
 import heroCss from '@inicio/secciones/hero/hero.css?inline';
 import toursHomeCss from '@inicio/secciones/tours/tours.css?inline';
+import blogHomeCss from '@inicio/secciones/blog/blogHome.css?inline';
 import confianzaCss from '@inicio/secciones/confianza/confianza.css?inline';
 import cosasCss from '@inicio/secciones/cosas/cosas.css?inline';
 import tourPageCss from '@feature/tours/tourPage.css?inline';
+import blogCss from '@feature/blog/blog.css?inline';
+import noticiasCss from '@feature/noticias/noticias.css?inline';
 import reservarCss from '@feature/reservar/reservar.css?inline';
 import acercasCss from '@feature/acercas/acercas.css?inline';
 import authCss from '@feature/auth/auth.css?inline';
 
 import { configurar } from '@semillas/configurar.js';
-import { buildInicioSeo, buildTourSeo, buildReservarSeo } from '@widev/seometa.js';
+import { buildInicioSeo, buildTourSeo, buildReservarSeo, buildBlogSeo } from '@widev/seometa.js';
+import { datosBlogsPublicos, obtenerBlogAlternativas } from '@feature/blog/blogPublico.js';
 import { RES_LOCALES } from '@feature/reservar/idioma/index.js';
 import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
 import {
@@ -35,44 +43,72 @@ import { LISTA_IDIOMAS, buildRuta, getCoreLang, type Idioma } from '@idioma';
 export function getStaticPaths() {
   const modulos = [
     { id: 'inicio', href: '/' },
+    { id: 'toursCat', href: configurar.rutas.tours },
+    { id: 'blogsCat', href: configurar.rutas.blogs },
+    { id: 'noticiasCat', href: configurar.rutas.noticias },
     { id: 'reservar', href: configurar.rutas.reservar },
     { id: 'login', href: configurar.rutas.login },
     ...configurar.enlacesAcerca.map(({ id, href }) => ({ id, href }))
   ];
+  const reservados = new Set(['tours', 'blogs', 'noticias', 'reservar', 'login', ...configurar.enlacesAcerca.map((e) => e.href.replace(/^\/|\/$/g, ''))]);
 
   const rutasBase = modulos.flatMap(({ id, href }) =>
     LISTA_IDIOMAS.map(({ code }) => ({
       params: { ruta: buildRuta(href, code).replace(/^\/|\/$/g, '') || undefined },
-      props: { idioma: code as Idioma, modulo: id, tour: null }
+      props: { idioma: code as Idioma, modulo: id, tour: null, post: null }
     }))
   );
 
-  const toursActivos = (datosTours || []).filter((t: any) => t?.activo !== false && t?.slug);
+  const toursActivos = (datosTours || []).filter((t: any) => t?.activo !== false && t?.slug && !reservados.has(String(t.slug)));
+  const tourSlugs = new Set(toursActivos.map((t: any) => String(t.slug)));
   const rutasTours = toursActivos.flatMap((tour: any) =>
     LISTA_IDIOMAS.map(({ code }) => ({
       params: { ruta: buildRuta(`/${tour.slug}`, code).replace(/^\/|\/$/g, '') || undefined },
-      props: { idioma: code as Idioma, modulo: 'tour', tour }
+      props: { idioma: code as Idioma, modulo: 'tour', tour, post: null }
     }))
   );
 
-  return [...rutasBase, ...rutasTours];
+  const rutasBlogs = (datosBlogsPublicos || [])
+    .filter((b: any) => b?.slug && !tourSlugs.has(String(b.slug)) && !reservados.has(String(b.slug)))
+    .map((post: any) => ({
+      params: { ruta: buildRuta(`/${post.slug}`, post.lang as Idioma).replace(/^\/|\/$/g, '') || undefined },
+      props: { idioma: post.lang as Idioma, modulo: 'blog', tour: null, post }
+    }));
+
+  return [...rutasBase, ...rutasTours, ...rutasBlogs];
 }
 
 const CSS_MAP: Record<string, string> = {
-  inicio: `${inicioCss}\n${heroCss}\n${toursHomeCss}\n${confianzaCss}\n${cosasCss}`,
+  inicio: `${inicioCss}\n${heroCss}\n${toursHomeCss}\n${blogHomeCss}\n${confianzaCss}\n${cosasCss}`,
+  toursCat: `${inicioCss}\n${toursHomeCss}`,
+  blogs: `${inicioCss}\n${blogHomeCss}`,
+  noticias: `${inicioCss}\n${noticiasCss}`,
   tours: tourPageCss,
+  blog: blogCss,
   reservar: reservarCss,
   acercas: acercasCss,
   auth: authCss
 };
 
-const { idioma, modulo, tour } = Astro.props;
+const { idioma, modulo, tour, post } = Astro.props;
 const t = getCoreLang(idioma);
 const esInicio = modulo === 'inicio';
+const esToursCat = modulo === 'toursCat';
+const esBlogsCat = modulo === 'blogsCat';
+const esNoticiasCat = modulo === 'noticiasCat';
 const esReservar = modulo === 'reservar';
 const esLogin = modulo === 'login';
 const esTour = modulo === 'tour' && Boolean(tour);
-const scriptModulo = esInicio ? 'inicio' : esReservar ? 'reservar' : esLogin ? 'auth' : esTour ? 'tours' : 'acercas';
+const esBlog = modulo === 'blog' && Boolean(post);
+const scriptModulo = esInicio ? 'inicio'
+  : esToursCat ? 'toursCat'
+  : esBlogsCat ? 'blogs'
+  : esNoticiasCat ? 'noticias'
+  : esReservar ? 'reservar'
+  : esLogin ? 'auth'
+  : esTour ? 'tours'
+  : esBlog ? 'blog'
+  : 'acercas';
 
 const nombreNegocio = datosApp.marca.nombreComercial || '';
 const siteUrl = datosApp.marca.linkweb || configurar.linkweb;
@@ -122,6 +158,11 @@ if (esTour && tour) {
     politica: politicaRetorno,
     touristType: 'Adventure travelers'
   });
+} else if (esBlog && post) {
+  seo = {
+    ...buildBlogSeo({ post, idioma, ruta: rutaActual, siteUrl, datosApp, t }),
+    hreflangsOverride: obtenerBlogAlternativas(post, siteUrl).map(({ code, href }: any) => ({ code, href }))
+  };
 } else if (esReservar) {
   const resUi: any = (RES_LOCALES as any)[idioma] || RES_LOCALES.es;
   seo = buildReservarSeo({
@@ -133,6 +174,17 @@ if (esTour && tour) {
     titulo: resUi.seoTitulo || resUi.title || 'Reservar',
     descripcion: resUi.seoDesc || resUi.sub || ''
   });
+} else if (esToursCat || esBlogsCat || esNoticiasCat) {
+  const catLbl = esToursCat ? 'Tours' : esBlogsCat ? 'Blogs' : 'Noticias';
+  const catDesc = esToursCat
+    ? 'Todos nuestros tours en Huacachina con tarifas directas USD y S/ sin comisiones.'
+    : esBlogsCat
+      ? 'Guías y consejos de sandboard, bodyboard y viajes en las dunas de Ica y Huacachina.'
+      : 'Promociones vigentes, avisos de temporada y novedades oficiales de Sand Board Evolution.';
+  seo = {
+    titulo: nombreNegocio ? `${catLbl} | ${nombreNegocio}` : catLbl,
+    descripcion: catDesc
+  };
 } else {
   const label = esLogin ? (t.util?.cuenta || 'Login') : (t.nav?.[modulo]?.label || t.acerca?.enlaces?.[modulo] || modulo);
   seo = {
@@ -146,12 +198,20 @@ if (esTour && tour) {
   <div id="twModuloRoot" data-modulo={scriptModulo} style="display:contents">
     {esInicio ? (
       <InicioPage idioma={idioma} />
+    ) : esToursCat ? (
+      <ToursCatalogo idioma={idioma} esPagina={true} />
+    ) : esBlogsCat ? (
+      <BlogHome idioma={idioma} modo="catalogo" />
+    ) : esNoticiasCat ? (
+      <NoticiasPage idioma={idioma} />
     ) : esReservar ? (
       <ReservarPage idioma={idioma} />
     ) : esLogin ? (
       <AuthPage idioma={idioma} />
     ) : esTour && tour ? (
       <TourPage idioma={idioma} tour={tour} />
+    ) : esBlog && post ? (
+      <BlogPostPage idioma={idioma} post={post} />
     ) : (
       <AcercasPage idioma={idioma} seccion={modulo as any} />
     )}

@@ -113,39 +113,28 @@ export function defsDesdeMapa(mapa = [], overrides = {}) {
   return cols;
 }
 
-const tieneColumnaDdl = (ddl = '', col = '') =>
-  new RegExp(`(?:\\(|,)\\s*["'\`]?${col}["'\`]?\\s+(?:TEXT|INTEGER|REAL|BLOB|NUMERIC)`, 'i').test(ddl);
-
-/** Auto-crea tablas, columnas nuevas e índices en D1 desde ESQUEMA_D1 (fast-path RAM por isolate). */
+/** Crea tablas e índices faltantes en D1 desde ESQUEMA_D1 (sin ALTER TABLE automático · fast-path RAM por isolate). */
 export async function asegurarEsquemaD1(db, definiciones = []) {
   if (!db || !definiciones.length || _dbsListas.has(db)) return;
   if (_esquemaPromesas.has(db)) return _esquemaPromesas.get(db);
 
   const tarea = (async () => {
     const { results = [] } = await db
-      .prepare("SELECT type, name, sql FROM sqlite_master WHERE type IN ('table', 'index')")
+      .prepare("SELECT type, name FROM sqlite_master WHERE type IN ('table', 'index')")
       .all();
-    const tablas = new Map();
+    const tablas = new Set();
     const indices = new Set();
     for (const r of results) {
-      if (r?.type === 'table') tablas.set(r.name, r.sql || '');
+      if (r?.type === 'table') tablas.add(r.name);
       else if (r?.type === 'index') indices.add(r.name);
     }
 
     const stmts = [];
     for (const def of definiciones) {
-      const ddl = tablas.get(def.nombre) || '';
-      if (!ddl) {
+      if (!tablas.has(def.nombre)) {
         const defs = Object.entries(def.columnas || {}).map(([c, t]) => `${c} ${t}`);
         if (def.fks?.length) defs.push(...def.fks);
         stmts.push(db.prepare(`CREATE TABLE IF NOT EXISTS ${def.nombre} (${defs.join(', ')})`));
-      } else {
-        for (const [col, tipoDef] of Object.entries(def.columnas || {})) {
-          if (!tieneColumnaDdl(ddl, col)) {
-            const safeDef = tipoDef.replace(/\bDEFAULT\s+CURRENT_TIMESTAMP\b/gi, "DEFAULT ''").replace(/\b(PRIMARY\s+KEY|UNIQUE)\b/gi, '').trim();
-            stmts.push(db.prepare(`ALTER TABLE ${def.nombre} ADD COLUMN ${col} ${safeDef}`));
-          }
-        }
       }
       for (const idxSql of def.indices || []) {
         const idxName = idxSql.match(/INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?["'`]?([a-zA-Z0-9_]+)/i)?.[1];

@@ -29,12 +29,13 @@ export const CATALOGO_REDES = [
 ];
 
 const WHATSAPP = WHATSAPP_DEFECTO;
-const CORREO = 'contacto@seowii.com';
+const CORREO = '';
 const DIRECCION = 'Av. Ángela Perotti s/n, Balneario de Huacachina 11000, Ica, Perú';
 const REFERENCIA = 'Hospedaje Hawka';
-const REFERENCIA_IMG = '/repowii/Hawka.jpg';
-const MAPS_URL = 'https://maps.google.com/?q=Huacachina+Oasis+Ica+Peru';
-const MAPS_EMBED = 'https://www.google.com/maps?q=Huacachina+Lagoon+Ica+Peru&output=embed';
+const REFERENCIA_IMG = '/repowii/Hawka.webp';
+const CHECKIN_HORARIO = '2:50 PM – 3:20 PM';
+const MAPS_URL = 'https://maps.google.com/?q=Hospedaje+Hawka+Huacachina+Ica+Peru';
+const MAPS_EMBED = 'https://www.google.com/maps?q=Hospedaje+Hawka+Huacachina+Ica+Peru&output=embed';
 
 // Configuración estática de presentación visual del Hero (no viaja a Firestore)
 export const HERO_UI = {
@@ -104,6 +105,7 @@ export const tourswii = {
   // Tab 2 · Redes Sociales
   redes: [
     { id: 'whatsapp', nombre: 'WhatsApp', url: `https://wa.me/${WHATSAPP}`, visible: true },
+    { id: 'instagram', nombre: 'Instagram', url: 'https://www.instagram.com/sandboard.huacachina.evolution/', visible: true },
     { id: 'maps', nombre: 'Google Maps', url: MAPS_URL, visible: true }
   ],
 
@@ -121,7 +123,7 @@ export const tourswii = {
     usd: 20,
     pen: 70,
     rating: 4.9,
-    reservasQ: 584
+    reservasQ: 688
   },
 
   // Tab 1 · Portada Principal
@@ -136,9 +138,12 @@ export const tourswii = {
     direccion: DIRECCION,
     referencia: REFERENCIA,
     referenciaImg: REFERENCIA_IMG,
+    checkinHorario: CHECKIN_HORARIO,
     mapsUrl: MAPS_URL,
-    mapsEmbed: MAPS_EMBED
+    mapsEmbed: MAPS_EMBED,
+    tripAdvisorUrl: ''
   },
+  pagos: 'Yape,Plin,Transferencia,Tarjeta,PayPal,Efectivo USD / S/',
 
   // Tab 5 · Ajustes (booleanos)
   ajustes: {
@@ -165,6 +170,7 @@ export const tourswii = {
       marca: { slogan: 'Tours with you' },
       contacto: {
         horario: 'Lunes a Domingo: 3:00 p.m. (Turno Sunset)',
+        direccionNota: 'Al lado de Jaku Coffee · En recepción o dentro de Hawka Café.',
         waMsg: 'Hola Sand Board Evolution, quiero reservar el Tour Bodyboard 3:00 PM'
       },
       hero: {
@@ -211,6 +217,7 @@ export const tourswii = {
       marca: { slogan: 'Tours with you' },
       contacto: {
         horario: 'Monday to Sunday: 3:00 p.m. (Sunset Shift)',
+        direccionNota: 'Next to Jaku Coffee · At reception or inside Hawka Café.',
         waMsg: 'Hello Sand Board Evolution, I want to book the 3:00 PM Bodyboard Tour'
       },
       hero: {
@@ -257,6 +264,7 @@ export const tourswii = {
       marca: { slogan: 'Tours com você' },
       contacto: {
         horario: 'Segunda a Domingo: 15:00 (Turno Sunset)',
+        direccionNota: 'Ao lado do Jaku Coffee · Na recepção ou dentro do Hawka Café.',
         waMsg: 'Olá Sand Board Evolution, quero reservar o Tour Bodyboard das 15h00'
       },
       hero: {
@@ -303,6 +311,7 @@ export const tourswii = {
       marca: { slogan: 'Tours avec vous' },
       contacto: {
         horario: 'Lundi à Dimanche : 15h00 (Coucher du soleil)',
+        direccionNota: 'À côté de Jaku Coffee · À la réception ou dans Hawka Café.',
         waMsg: 'Bonjour Sand Board Evolution, je souhaite réserver le Tour Bodyboard de 15h00'
       },
       hero: {
@@ -349,6 +358,7 @@ export const tourswii = {
       marca: { slogan: 'Touren mit dir' },
       contacto: {
         horario: 'Montag bis Sonntag: 15:00 Uhr (Sunset-Tour)',
+        direccionNota: 'Direkt neben Jaku Coffee · An der Rezeption oder im Hawka Café.',
         waMsg: 'Hallo Sand Board Evolution, ich möchte die Bodyboard-Tour um 15:00 Uhr buchen'
       },
       hero: {
@@ -395,6 +405,7 @@ export const tourswii = {
       marca: { slogan: 'Tours met jou' },
       contacto: {
         horario: 'Maandag t/m zondag: 15:00 uur (Sunset)',
+        direccionNota: 'Naast Jaku Coffee · Bij de receptie of in Hawka Café.',
         waMsg: 'Hallo Sand Board Evolution, ik wil de Bodyboard Tour van 15:00 uur boeken'
       },
       hero: {
@@ -441,6 +452,7 @@ export const tourswii = {
       marca: { slogan: 'Tour con te' },
       contacto: {
         horario: 'Lunedì a Domenica: 15:00 (Tramonto)',
+        direccionNota: 'Accanto a Jaku Coffee · Alla reception o dentro Hawka Café.',
         waMsg: 'Ciao Sand Board Evolution, vorrei prenotare il Tour Bodyboard delle 15:00'
       },
       hero: {
@@ -487,6 +499,7 @@ export const tourswii = {
       marca: { slogan: 'あなたと旅する砂丘ツアー' },
       contacto: {
         horario: '毎日 15:00 出発（サンセットツアー）',
+        direccionNota: 'Jaku Coffeeの隣・受付またはHawka Café店内でお尋ねください。',
         waMsg: 'こんにちは、Sand Board Evolutionの15:00ボディボードツアーを予約したいです'
       },
       hero: {
@@ -533,6 +546,7 @@ export const tourswii = {
       marca: { slogan: '与您同行的沙漠之旅' },
       contacto: {
         horario: '周一至周日：15:00（日落班次）',
+        direccionNota: '位于 Jaku Coffee 旁 · 前台或 Hawka Café 店内。',
         waMsg: '您好 Sand Board Evolution，我想预订 15:00 的沙丘趴板滑沙之旅'
       },
       hero: {
@@ -579,6 +593,7 @@ export const tourswii = {
       marca: { slogan: '당신과 함께하는 사막 투어' },
       contacto: {
         horario: '월~일요일: 오후 3:00 (선셋 투어)',
+        direccionNota: 'Jaku Coffee 바로 옆 · 리셉션 또는 Hawka Café 내부.',
         waMsg: '안녕하세요 Sand Board Evolution, 오후 3시 바디보드 투어를 예약하고 싶습니다'
       },
       hero: {

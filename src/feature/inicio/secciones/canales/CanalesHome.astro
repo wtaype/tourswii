@@ -1,0 +1,76 @@
+---
+// src/feature/inicio/secciones/canales/CanalesHome.astro
+// 🌐 Sección #canales (Img 2 · fuentes reales: configurar.canalesOficiales + negocio + tours)
+import { buildWaUrl, configurar } from '@semillas';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+import { langPrincipal, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+const c = datosApp.contacto || {};
+const rating = Number(datosApp.tarifas?.rating || 0);
+const reservasQ = Number(datosApp.tarifas?.reservasQ || 0);
+const { googleReviewsUrl, getYourGuideUrl, getYourGuideRating, getYourGuideLabel } = configurar.canalesOficiales;
+
+const UI: Record<string, Record<string, string>> = {
+  es: { pill: 'CANALES OFICIALES', tit: '¿Dónde Encontrarnos y Reservar con', hl: 'Confianza?', sub: 'Reserva directo sin comisiones o encuéntranos en nuestras plataformas verificadas.', gDesc: 'Calificación destacada con opiniones verificadas de viajeros y ubicación GPS directa.', gBtn: 'Reseña en Google', gygDesc: 'Proveedor verificado con cancelación gratuita hasta 24h y confirmación digital.', gygBtn: 'Ver en GetYourGuide', taDesc: 'Recomendados por la comunidad global de viajeros por atención personalizada.', taBtn: 'Ver en TripAdvisor', waDesc: 'Atención en vivo por WhatsApp: cupos del día, grupos y reserva directa.', waBtn: 'Reservar' },
+  en: { pill: 'OFFICIAL CHANNELS', tit: 'Where to Find & Book with', hl: 'Confidence', sub: 'Book directly with zero fees or find us on verified travel platforms.', gDesc: 'Top-rated with verified traveler reviews and direct GPS location.', gBtn: 'Google Reviews', gygDesc: 'Verified partner with free 24h cancellation and instant digital ticket.', gygBtn: 'View on GetYourGuide', taDesc: 'Recommended by global travelers for friendly coaching and pro gear.', taBtn: 'View on TripAdvisor', waDesc: 'Live WhatsApp support for today’s availability, groups and direct booking.', waBtn: 'Book Now' }
+};
+const ui = UI[idioma] || UI.es;
+
+const canales = [
+  {
+    ico: 'fa-brands fa-google', cls: 'c-google', tit: 'Google Business',
+    sub: rating > 0 && reservasQ > 0 ? `★ ${rating.toFixed(1)} · ${reservasQ}+` : '★ 4.9 · 688+',
+    desc: ui.gDesc, btn: ui.gBtn, href: googleReviewsUrl || c.mapsUrl
+  },
+  {
+    ico: 'fa-solid fa-compass', cls: 'c-gyg', tit: 'GetYourGuide',
+    sub: `★ ${getYourGuideRating} · ${getYourGuideLabel}`,
+    desc: ui.gygDesc, btn: ui.gygBtn, href: getYourGuideUrl
+  },
+  c.tripAdvisorUrl && {
+    ico: 'fa-solid fa-award', cls: 'c-trip', tit: 'TripAdvisor',
+    sub: 'Recomendado', desc: ui.taDesc, btn: ui.taBtn, href: c.tripAdvisorUrl
+  },
+  c.whatsapp && {
+    ico: 'fa-brands fa-whatsapp', cls: 'c-wa', tit: 'WhatsApp Oficial',
+    sub: 'Directo · Inmediato', desc: ui.waDesc, btn: ui.waBtn,
+    href: buildWaUrl('Hola, quiero consultar cupos disponibles en Huacachina', c.whatsapp)
+  }
+].filter(Boolean) as { ico: string; cls: string; tit: string; sub: string; desc: string; btn: string; href: string }[];
+---
+
+{canales.length > 0 && (
+  <section class="sb-sec" id="canales" aria-labelledby="canTit">
+    <div class="conwii">
+      <header class="sb-sec-head">
+        <span class="sb-pill">{ui.pill}</span>
+        <h2 id="canTit">{ui.tit} <span class="hl">{ui.hl}</span></h2>
+        <p>{ui.sub}</p>
+      </header>
+
+      <div class="sb-chan-grid">
+        {canales.map((ch) => (
+          <article class="sb-chan-card">
+            <div class="sb-chan-top">
+              <span class={`sb-chan-ico ${ch.cls}`} aria-hidden="true"><i class={ch.ico}></i></span>
+              <div>
+                <strong>{ch.tit}</strong>
+                <small>{ch.sub}</small>
+              </div>
+            </div>
+            <p>{ch.desc}</p>
+            <a href={ch.href} target="_blank" rel="noopener noreferrer" class={`sb-chan-btn ${ch.cls}`}>
+              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+              <span>{ch.btn}</span>
+            </a>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+)}

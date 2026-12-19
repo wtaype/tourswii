@@ -9,7 +9,6 @@ import {
   datosReviewsResumen,
   ordenarTours,
   getTourLang,
-  obtenerFaqsCatalogo,
   obtenerMaxOtaRef,
   construirUrlWhatsAppTour,
   resolverPlataformaMeta,
@@ -19,9 +18,11 @@ import { getFeatureLang, langPrincipal, buildRuta, type Idioma } from '@idioma';
 
 interface Props {
   idioma?: Idioma;
+  esPagina?: boolean;
 }
 
-const { idioma = langPrincipal } = Astro.props;
+const { idioma = langPrincipal, esPagina = false } = Astro.props;
+const HeadTag = esPagina ? 'h1' : 'h2';
 const locales = import.meta.glob<Record<string, any>>('./idioma/*.json', {
   eager: true,
   import: 'default'
@@ -44,9 +45,9 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
         <span>{t.badge}</span>
       </span>
 
-      <h2>
+      <HeadTag>
         {t.titleStart} <span class="hl">{t.titleHighlight}</span>
-      </h2>
+      </HeadTag>
 
       <p class="sb-tours-sub">{t.sub}</p>
 
@@ -97,9 +98,16 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
         const revTotal = Number(revInfo?.total || 0);
         const revProm = revTotal > 0 ? Number(revInfo?.promedio || 5).toFixed(1) : '';
         const otaRaw = obtenerMaxOtaRef(tour);
-        const refCard = pr.enPromo && (!otaRaw || pr.pct >= otaRaw.ahorroPct)
-          ? { ahorroPct: pr.pct, refUsd: pr.usdBase, refPen: pr.penBase }
-          : otaRaw;
+        const esPromoTop = pr.enPromo && (!otaRaw || pr.pct >= otaRaw.ahorroPct);
+        const refCard = esPromoTop
+          ? { ahorroPct: pr.pct, refUsd: pr.usdBase, refPen: pr.penBase, esPromo: true, fin: pr.fin || '' }
+          : (otaRaw ? { ...otaRaw, esPromo: false, fin: '' } : null);
+        const finCorto = (() => {
+          const m = String(refCard?.fin || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (!m) return '';
+          return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
+            .toLocaleDateString(idioma, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+        })();
 
         return (
           <article class="sb-tour-card" data-doc-id={tour.docId} data-slug={tour.slug}>
@@ -167,14 +175,31 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
               )}
 
               <footer class="sb-tc-foot">
-                <div class="sb-tc-price-box">
-                  <div class="sb-tc-price-top">
-                    <small>{t.tarifaLabel}</small>
-                    {refCard && (
-                      <span class="sb-tc-save">-{refCard.ahorroPct}% {t.directSave}</span>
+                <div class="sb-tc-price-row">
+                  <div class="sb-tc-badge-slot">
+                    {refCard ? (
+                      <span class={`sb-tc-save ${refCard.esPromo ? 'is-promo' : ''}`}>
+                        {refCard.esPromo && <i class="fa-solid fa-fire" aria-hidden="true"></i>}
+                        <span>
+                          -{refCard.ahorroPct}% {refCard.esPromo ? (finCorto ? `· ${finCorto}` : 'Promo') : t.directSave}
+                        </span>
+                      </span>
+                    ) : (
+                      <span class="sb-tc-direct">{t.directSave || 'Directo'}</span>
                     )}
                   </div>
+
                   <div class="sb-tc-price-vals">
+                    {refCard && (
+                      <s
+                        class="sb-tc-ref"
+                        data-price-pen={refCard.refPen}
+                        data-price-usd={refCard.refUsd}
+                        data-price-short="1"
+                      >
+                        {formatearTarifa(refCard.refPen, refCard.refUsd, monedaDef, 1).replace(/\s*USD$/, '')}
+                      </s>
+                    )}
                     <strong
                       class="sb-tc-price"
                       data-price-pen={pr.penFinal}
@@ -182,36 +207,10 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
                     >
                       {precioTxt}
                     </strong>
-                    {refCard && (
-                      <s
-                        class="sb-tc-ref"
-                        data-price-pen={refCard.refPen}
-                        data-price-usd={refCard.refUsd}
-                      >
-                        {formatearTarifa(refCard.refPen, refCard.refUsd, monedaDef, 1)}
-                      </s>
-                    )}
                   </div>
-                  {Number(tour.cancelHoras ?? 24) > 0 && t.cancelGratis && (
-                    <span class="sb-tc-cancel">
-                      <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                      <span>{String(t.cancelGratis).replace('24', String(Number(tour.cancelHoras ?? 24)))}</span>
-                    </span>
-                  )}
                 </div>
 
                 <div class="sb-tc-actions">
-                  {!tour.agotado && (
-                    <a
-                      href={`${buildRuta('/reservar', idioma)}?tour=${tour.id}`}
-                      class="sb-btn-plat is-res"
-                      data-witip={t.reservar}
-                      aria-label={t.reservar}
-                      data-astro-prefetch="viewport"
-                    >
-                      <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
-                    </a>
-                  )}
                   {platsActivas.map((plat: any) => {
                     const meta = resolverPlataformaMeta(plat.id);
                     const imgPlat = plat.iconoUrl || meta.img || '';
@@ -234,8 +233,8 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
                             src="/img.svg"
                             data-src={imgPlat}
                             alt={plat.nombre}
-                            width="38"
-                            height="38"
+                            width="40"
+                            height="40"
                             loading="lazy"
                             decoding="async"
                           />
@@ -244,27 +243,39 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
                     );
                   })}
                   {tour.agotado ? (
-                    <a href={urlDetalle} class="sb-btn-wa is-sold">
+                    <a href={urlDetalle} class="sb-btn-wa is-sold sb-tc-cta">
                       <i class="fa-solid fa-ban" aria-hidden="true"></i>
                       <span>{t.agotado}</span>
                     </a>
-                  ) : aj.mostrarReservaRapida !== false && (
-                    <a
-                      href={waHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="sb-btn-wa"
-                      data-tc-wa
-                      data-pen={tour.precios?.pen || 0}
-                      data-usd={tour.precios?.usd || 0}
-                      data-titulo={tl.titulo || tour.slug}
-                      data-horario={tour.horaSalida || '3:00 PM'}
-                      data-wa-tpl={ajLang.waPlantillaCard || 'Hola, quiero reservar "{tour}" ({precio}).'}
-                      data-wa-tel={aj.whatsappOverride || appContacto?.whatsapp || ''}
-                    >
-                      <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
-                      <span>{ajLang.btnReservar || t.reservar}</span>
-                    </a>
+                  ) : (
+                    <>
+                      <a
+                        href={`${buildRuta('/reservar', idioma)}?tour=${tour.id}`}
+                        class="sb-btn-gold sb-tc-cta"
+                        data-astro-prefetch="viewport"
+                      >
+                        <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+                        <span>{ajLang.btnReservar || t.reservar}</span>
+                      </a>
+                      {aj.mostrarReservaRapida !== false && (
+                        <a
+                          href={waHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="sb-btn-wa sb-tc-cta"
+                          data-tc-wa
+                          data-pen={pr.penFinal}
+                          data-usd={pr.usdFinal}
+                          data-titulo={tl.titulo || tour.slug}
+                          data-horario={tour.horaSalida || '3:00 PM'}
+                          data-wa-tpl={ajLang.waPlantillaCard || 'Hola, quiero reservar "{tour}" ({precio}).'}
+                          data-wa-tel={aj.whatsappOverride || appContacto?.whatsapp || ''}
+                        >
+                          <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+                          <span>WhatsApp</span>
+                        </a>
+                      )}
+                    </>
                   )}
                 </div>
               </footer>
@@ -273,30 +284,5 @@ const garantias: string[] = Array.isArray(ajLang.garantias) ? ajLang.garantias :
         );
       })}
     </div>
-
-    {(() => {
-      const faqsCatalogo = obtenerFaqsCatalogo(idioma, 5);
-      if (!faqsCatalogo.length) return null;
-      return (
-        <div class="sb-tours-faq" aria-labelledby="twHomeFaqTitle">
-          <header class="sb-faq-head">
-            <span class="sec-badge">{t.faqBadge}</span>
-            <h3 id="twHomeFaqTitle">{t.faqTitle}</h3>
-            <p>{t.faqSub}</p>
-          </header>
-          <div class="sb-faq-list">
-            {faqsCatalogo.map((f: any, idx: number) => (
-              <details class="sb-faq-item" open={idx === 0}>
-                <summary>
-                  <span>{f.q}</span>
-                  <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
-                </summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      );
-    })()}
   </div>
 </section>

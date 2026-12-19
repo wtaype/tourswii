@@ -1,18 +1,16 @@
 // worker.js — Cloudflare Worker Edge API (Auto-Esquema D1 + D1 Sessions 2026 + App Check + Edge Cache ETag + R2 MEDIA + AI/Deploy Proxy)
 import {
   prepararBaseD1,
-  tourswiiStmtsRead,
-  armarTourswiiDesdeFilas,
-  leerTourswiiD1,
-  guardarTourswiiD1,
-  autoSembrarTourswii,
+  negocioStmtsRead,
+  armarNegocioDesdeFilas,
+  leerNegocioD1,
+  guardarNegocioD1,
   toursStmtsRead,
   armarToursDesdeFilas,
   leerToursD1,
   guardarTourD1,
   eliminarTourD1,
   guardarAjustesToursD1,
-  autoSembrarTours,
   stmtResumenReviewsD1,
   mapearResumenReviews,
   leerResumenReviewsD1,
@@ -25,6 +23,9 @@ import {
   gestionarReviewD1,
   MAX_FOTOS_REVIEW,
   leerBlogsD1,
+  stmtBlogsPublicosD1,
+  mapearBlogsPublicos,
+  leerBlogsPublicosCompletosD1,
   guardarBlogsLoteD1,
   eliminarBlogD1,
   guardarAjustesBlogD1,
@@ -32,6 +33,8 @@ import {
   guardarGaleriaLoteD1,
   eliminarImagenD1,
   leerNoticiasD1,
+  stmtNoticiasPublicasD1,
+  mapearNoticiasPublicas,
   guardarNoticiaD1,
   eliminarNoticiaD1,
   leerMetricaD1,
@@ -225,7 +228,7 @@ const purgeRevCache = (origin, slug = '') =>
   purgeEdgePaths(origin, ['/api/reviews', ...(slug ? [`/api/reviews?slug=${encodeURIComponent(slug)}`] : [])]);
 
 const purgeTourswiiCache = (origin) =>
-  purgeEdgePaths(origin, ['/api/public/tourswii', ...LOCALES_VALIDOS.map((l) => `/api/public/tourswii?lang=${l}`)]);
+  purgeEdgePaths(origin, ['/api/public/tourswii', '/api/public/blog?all=1', ...LOCALES_VALIDOS.map((l) => `/api/public/tourswii?lang=${l}`)]);
 
 async function handlePublicTourswii(request, env, url, ctx) {
   if (request.method !== 'GET') return json({ ok: false, error: 'Método no permitido' }, 405);
@@ -251,20 +254,26 @@ async function handlePublicTourswii(request, env, url, ctx) {
 
   const db = await getDbLista(request, env);
   const batchRes = await db.batch([
-    ...tourswiiStmtsRead(db, lang),
+    ...negocioStmtsRead(db, lang),
     ...toursStmtsRead(db, lang),
     stmtResumenReviewsD1(db),
-    stmtTopReviewsPublicasD1(db, 3)
+    stmtTopReviewsPublicasD1(db, 3),
+    stmtBlogsPublicosD1(db, lang),
+    stmtNoticiasPublicasD1(db, lang)
   ]);
 
-  const appRes = armarTourswiiDesdeFilas(batchRes[0]?.results?.[0], batchRes[1]?.results || []);
+  const appRes = armarNegocioDesdeFilas(batchRes[0]?.results?.[0], batchRes[1]?.results || []);
   const toursRes = armarToursDesdeFilas(batchRes[2]?.results || [], batchRes[3]?.results || []);
   const reviewsResumen = mapearResumenReviews(batchRes[4]?.results || []);
   const reviewsPublicas = agruparReviewsPublicas(batchRes[5]?.results || []);
+  const blogsPublicos = mapearBlogsPublicos(batchRes[6]?.results || []);
+  const noticiasPublicas = mapearNoticiasPublicas(batchRes[7]?.results || []);
   const revTotal = Object.values(reviewsResumen).reduce((s, r) => s + Number(r?.total || 0), 0);
-  const actualizado = [appRes.actualizado, toursRes.actualizado].filter(Boolean).sort().pop() || '';
+  const blogsTs = blogsPublicos.reduce((mx, b) => (b.actualizado && b.actualizado > mx ? b.actualizado : mx), '');
+  const noticiasTs = noticiasPublicas.reduce((mx, n) => (n.actualizado && n.actualizado > mx ? n.actualizado : mx), '');
+  const actualizado = [appRes.actualizado, toursRes.actualizado, blogsTs, noticiasTs].filter(Boolean).sort().pop() || '';
 
-  const etag = `W/"tw-${actualizado || 'seed'}-${revTotal}"`;
+  const etag = `W/"tw-${actualizado || 'seed'}-${revTotal}-${blogsPublicos.length}-${noticiasPublicas.length}"`;
   if (!fresh && request.headers.get('If-None-Match') === etag) {
     return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': PUB_CACHE_CC, 'X-TW-Cache': 'MISS' } });
   }
@@ -279,6 +288,8 @@ async function handlePublicTourswii(request, env, url, ctx) {
     enD1Tours: toursRes.enD1,
     reviewsResumen,
     reviewsPublicas,
+    blogs: blogsPublicos,
+    noticias: noticiasPublicas,
     actualizado
   }, 200, {
     'Cache-Control': fresh ? 'no-store' : PUB_CACHE_CC,
@@ -305,13 +316,13 @@ const GESTOR_RUTAS = {
     reqDb: true,
     purge: true,
     GET: async ({ db }) => {
-      const r = await leerTourswiiD1(db);
+      const r = await leerNegocioD1(db);
       return json({ ok: true, datos: r.datos, enD1: r.enD1, actualizado: r.actualizado }, 200, {}, db);
     },
     POST: async ({ request, auth, db }) => {
       const payload = await leerJsonReq(request);
       if (!payload) return json({ ok: false, error: 'JSON inválido' }, 400);
-      const saved = await guardarTourswiiD1(db, payload, { userId: auth.uid });
+      const saved = await guardarNegocioD1(db, payload, { userId: auth.uid });
       return json({ ok: true, datos: saved.datos, actualizado: saved.actualizado, filas: saved.filas }, 200, {}, db);
     }
   },
@@ -319,7 +330,7 @@ const GESTOR_RUTAS = {
     reqDb: true,
     purge: true,
     GET: async ({ db }) => {
-      const [toursRes, appRes] = await Promise.all([leerToursD1(db), leerTourswiiD1(db)]);
+      const [toursRes, appRes] = await Promise.all([leerToursD1(db), leerNegocioD1(db)]);
       return json({ ok: true, tours: toursRes.tours, enD1: toursRes.enD1, ajustesTours: appRes.ajustesTours, enD1Ajustes: appRes.enD1Ajustes, actualizado: toursRes.actualizado }, 200, {}, db);
     },
     POST: async ({ request, auth, db }) => {
@@ -343,32 +354,16 @@ const GESTOR_RUTAS = {
     reqDb: true,
     purge: true,
     GET: async ({ db }) => {
-      const r = await leerTourswiiD1(db);
+      const r = await leerNegocioD1(db);
       return json({ ok: true, datos: r.ajustesTours, enD1: r.enD1Ajustes, actualizado: r.actualizado }, 200, {}, db);
     },
     POST: async ({ request, auth, db }) => {
       const payload = await leerJsonReq(request);
       if (!payload) return json({ ok: false, error: 'JSON inválido' }, 400);
       const saved = await guardarAjustesToursD1(db, payload, { userId: auth.uid });
-      return json({ ok: true, datos: saved.ajustesTours, actualizado: saved.actualizado, filas: saved.filas }, 200, {}, db);
-    }
-  },
-  sembrar: {
-    reqDb: true,
-    purge: true,
-    POST: async ({ request, auth, db }) => {
-      const body = await leerJsonReq(request, false);
-      const recurso = String(body?.recurso || 'tourswii').trim().toLowerCase();
-      if (recurso === 'tours') {
-        const res = await autoSembrarTours(db, auth.uid);
-        return json({ ok: true, recurso, filas: res.filas + res.ajustesFilas, actualizado: res.actualizado }, 200, {}, db);
-      }
-      if (recurso === 'todos') {
-        const [r1, r2] = await Promise.all([autoSembrarTourswii(db, auth.uid), autoSembrarTours(db, auth.uid)]);
-        return json({ ok: true, recurso, filas: r1.filas + r2.filas + r2.ajustesFilas, actualizado: r2.actualizado }, 200, {}, db);
-      }
-      const res = await autoSembrarTourswii(db, auth.uid);
-      return json({ ok: true, recurso, filas: res.filas, actualizado: res.actualizado }, 200, {}, db);
+      return saved.ok
+        ? json({ ok: true, datos: saved.ajustesTours, actualizado: saved.actualizado, filas: saved.filas }, 200, {}, db)
+        : json({ ok: false, error: saved.error }, saved.status || 400, {}, db);
     }
   },
   blogs: {
@@ -415,15 +410,17 @@ const GESTOR_RUTAS = {
   noticias: {
     reqDb: true,
     GET: async ({ url, db }) => json({ ok: true, ...(await leerNoticiasD1(db, { lang: (url.searchParams.get('lang') || '').trim().toLowerCase() })) }, 200, {}, db),
-    POST: async ({ request, auth, db }) => {
+    POST: async ({ request, auth, db, url }) => {
       const payload = await leerJsonReq(request);
       if (!payload) return json({ ok: false, error: 'JSON inválido' }, 400);
       const saved = await guardarNoticiaD1(db, payload, { userId: auth.uid });
+      if (saved.ok) purgeTourswiiCache(url.origin);
       return json(saved.ok ? saved : { ok: false, error: saved.error }, saved.ok ? 200 : (saved.status || 400), {}, db);
     },
     DELETE: async ({ request, url, db }) => {
       const body = await leerJsonReq(request, false);
       const del = await eliminarNoticiaD1(db, url.searchParams.get('id') || body?.id);
+      if (del.ok) purgeTourswiiCache(url.origin);
       return json(del.ok ? del : { ok: false, error: del.error }, del.ok ? 200 : (del.status || 400), {}, db);
     }
   },
@@ -736,12 +733,50 @@ async function handleCorreoProxy(request, env, url) {
   return json(payload, res.status);
 }
 
+async function handlePublicBlog(request, env, url, ctx) {
+  if (request.method !== 'GET') return json({ ok: false, error: 'Método no permitido' }, 405);
+  if (!env.DB) return json({ ok: false, error: 'D1 binding DB no configurado' }, 503);
+  const all = url.searchParams.get('all') === '1';
+  const lang = (url.searchParams.get('lang') || 'es').trim().toLowerCase();
+  const slug = (url.searchParams.get('slug') || '').trim().toLowerCase();
+  const cache = getEdgeCache();
+  const cacheKey = all ? `${url.origin}/api/public/blog?all=1` : `${url.origin}/api/public/blog?lang=${encodeURIComponent(lang)}${slug ? `&slug=${encodeURIComponent(slug)}` : ''}`;
+  const cacheReq = cache ? new Request(cacheKey, { method: 'GET' }) : null;
+  if (cache && cacheReq) {
+    const hit = await cache.match(cacheReq);
+    if (hit) {
+      const etag = hit.headers.get('ETag');
+      if (etag && request.headers.get('If-None-Match') === etag) {
+        return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': PUB_CACHE_CC, 'X-TW-Cache': 'HIT' } });
+      }
+      const res = new Response(hit.body, hit);
+      res.headers.set('X-TW-Cache', 'HIT');
+      return res;
+    }
+  }
+  const db = await getDbLista(request, env);
+  const { blogs, ajustes, actualizado } = await leerBlogsPublicosCompletosD1(db, { lang, slug, all });
+  const etag = `W/"bl-${actualizado || 'empty'}-${blogs.length}"`;
+  const out = json({ ok: true, blogs, blog: blogs[0] || null, ajustes, actualizado }, 200, {
+    'Cache-Control': PUB_CACHE_CC,
+    ETag: etag,
+    'X-TW-Cache': 'MISS'
+  }, db);
+  if (cache && cacheReq) {
+    const t = cache.put(cacheReq, out.clone());
+    if (ctx?.waitUntil) ctx.waitUntil(t);
+    else await t;
+  }
+  return out;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
       if (url.pathname.startsWith('/media/')) return await handlePublicMedia(request, env, url, ctx);
       if (url.pathname === '/api/public/tourswii') return await handlePublicTourswii(request, env, url, ctx);
+      if (url.pathname === '/api/public/blog') return await handlePublicBlog(request, env, url, ctx);
       if (url.pathname === '/api/reviews') return await handlePublicReviews(request, env, url, ctx);
       if (url.pathname === '/api/metrica') return await handlePublicMetrica(request, env, url);
       if (url.pathname === '/api/correo' || url.pathname === '/api/correo/enviar') return await handleCorreoProxy(request, env, url);

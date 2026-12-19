@@ -16,9 +16,22 @@ import {
 interface Props {
   idioma?: Idioma;
   rutaActual?: string;
+  hreflangsOverride?: { code: string; href: string }[] | null;
 }
 
-const { idioma = langPrincipal, rutaActual = '/' } = Astro.props;
+const { idioma = langPrincipal, rutaActual = '/', hreflangsOverride = null } = Astro.props;
+const altLangMap = new Map<string, string>();
+if (Array.isArray(hreflangsOverride) && hreflangsOverride.length) {
+  for (const h of hreflangsOverride) {
+    if (!h?.code || !h?.href) continue;
+    try {
+      altLangMap.set(h.code, new URL(h.href).pathname);
+    } catch {
+      altLangMap.set(h.code, h.href);
+    }
+  }
+}
+const hasLangOverride = altLangMap.size > 0;
 const t = getCoreLang(idioma);
 const { marca, ajustes } = datosApp;
 const currentLang = IDIOMAS[idioma] || IDIOMAS[langPrincipal];
@@ -75,10 +88,20 @@ const userTxt = USER_TXT[idioma] || USER_TXT[langPrincipal];
 
     <nav class="sb-nav" aria-label={t.nav?.inicio?.label || 'Menu'}>
       {configurar.navPrincipal.map((item) => {
-        const href = esHome ? item.href : `${homeBase}${item.href}`;
+        const isRoute = item.tipo === 'route';
+        const href = isRoute ? buildRuta(item.href, idioma) : (esHome ? item.href : `${homeBase}${item.href}`);
+        const activo = isRoute && (rutaActual === href || rutaActual === `${href}/`);
+        const label = t.nav?.[item.id]?.label || t.acerca?.enlaces?.[item.id] || ({
+          tours: 'Tours', blogs: 'Blogs', noticias: 'Noticias', nosotros: 'Nosotros', contacto: 'Contacto'
+        } as Record<string, string>)[item.id] || item.id;
         return (
-          <a href={href} data-nav-anchor={item.href}>
-            {t.nav?.[item.id]?.label || item.id}
+          <a
+            href={href}
+            class={activo ? 'is-active' : undefined}
+            data-nav-anchor={!isRoute ? item.href : undefined}
+            data-astro-prefetch={isRoute ? 'viewport' : undefined}
+          >
+            {label}
           </a>
         );
       })}
@@ -100,18 +123,23 @@ const userTxt = USER_TXT[idioma] || USER_TXT[langPrincipal];
         </button>
 
         <div class="sb-lang-menu" id="sbLangMenu" role="menu">
-          {LISTA_IDIOMAS.map((l) => (
-            <a
-              href={resolverRutaIdioma(rutaActual, l.code)}
-              class={`sb-lang-opt ${l.code === idioma ? 'is-active' : ''}`}
-              data-astro-prefetch="hover"
-              role="menuitem"
-            >
-              <span class="sb-flag-slot" set:html={l.banderaSvg} />
-              <span>{l.nombre}</span>
-              <i class="fa-solid fa-check" aria-hidden="true"></i>
-            </a>
-          ))}
+          {LISTA_IDIOMAS.map((l) => {
+            const langHref = hasLangOverride
+              ? (altLangMap.get(l.code) || buildRuta('/blogs', l.code))
+              : resolverRutaIdioma(rutaActual, l.code);
+            return (
+              <a
+                href={langHref}
+                class={`sb-lang-opt ${l.code === idioma ? 'is-active' : ''}`}
+                data-astro-prefetch="hover"
+                role="menuitem"
+              >
+                <span class="sb-flag-slot" set:html={l.banderaSvg} />
+                <span>{l.nombre}</span>
+                <i class="fa-solid fa-check" aria-hidden="true"></i>
+              </a>
+            );
+          })}
         </div>
       </div>
 

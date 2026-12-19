@@ -30,7 +30,7 @@ import {
   hoyPeruIso,
   resolverPrecioTour
 } from '@semillas/tablas/toursTabla.js';
-import { normalizarAjustesTours } from '@semillas/tablas/tourswiiTabla.js';
+import { normalizarAjustesTours } from '@semillas/tablas/negocioTabla.js';
 import { LISTA_IDIOMAS } from '@idioma';
 import { getls, savels } from '@widev/storage.js';
 import { leerTourswiiBuild, leerTourswiiPublico } from '@servicios/apiPublic.js';
@@ -117,8 +117,9 @@ export function construirUrlWhatsAppTour({
   const aj = ajustes?.idiomas ? ajustes : normalizarAjustesTours(ajustes);
   const ajLang = aj.idiomas?.[lang] || aj.idiomas?.es || {};
   const tLang = getTourLang(tour, lang, true);
-  const precioUnit = formatearTarifa(tour?.precios?.pen || 0, tour?.precios?.usd || 0, moneda, 1);
-  const totalFmt = formatearTarifa(tour?.precios?.pen || 0, tour?.precios?.usd || 0, moneda, pax);
+  const pr = resolverPrecioTour(tour);
+  const precioUnit = formatearTarifa(pr.penFinal, pr.usdFinal, moneda, 1);
+  const totalFmt = formatearTarifa(pr.penFinal, pr.usdFinal, moneda, pax);
   const tituloTour = (detalle ? tLang.detalle?.tituloLargo : '') || tLang.titulo || tour?.slug || 'Tour Huacachina';
   const tpl = (detalle ? ajLang.waPlantillaDetalle : ajLang.waPlantillaCard) || 'Hola, quiero reservar "{tour}" ({precio}).';
   const msg = tpl

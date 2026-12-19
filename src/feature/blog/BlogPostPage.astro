@@ -1,0 +1,148 @@
+---
+// src/feature/blog/BlogPostPage.astro
+// 📰 Artículo SEO Público v2 (supera a psicologiawii-web · modular · Luz/Noche · imgwii + wiSmart · EXT_CSS=2 EXT_JS=3)
+import { configurar } from '@semillas';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+import {
+  datosTours,
+  datosAjustesTours,
+  getTourLang,
+  resolverPrecioTour,
+  construirUrlWhatsAppTour
+} from '@feature/personal/modulos/productos/dataProductos.js';
+import { buildRuta, langPrincipal, type Idioma } from '@idioma';
+import { extraerHeadings, mdToHtml } from './lib/procesarmd.js';
+import { fmtFechaBlog, getBlogUi } from './lib/blogUi.js';
+import {
+  datosBlogsAjustes,
+  obtenerBlogAlternativas,
+  obtenerBlogsUltimos,
+  urlBlog
+} from './blogPublico.js';
+import BlogHero from './components/BlogHero.astro';
+import BlogShareBar from './components/BlogShareBar.astro';
+import BlogComent from './components/BlogComent.astro';
+import BlogSidebar from './components/BlogSidebar.astro';
+import BlogToursRel from './components/BlogToursRel.astro';
+
+interface Props {
+  post: any;
+  idioma?: Idioma;
+}
+
+const { post, idioma = langPrincipal } = Astro.props;
+const ui = getBlogUi(idioma);
+const html = mdToHtml(post.md || '', idioma, { preview: false });
+const headings = extraerHeadings(post.md || '');
+const ultimos = obtenerBlogsUltimos(post, 5);
+const alternativas = obtenerBlogAlternativas(post);
+const monedaDef = datosApp.tarifas?.monedaPrincipal || 'usd';
+const siteUrl = datosApp.marca?.linkweb || '';
+const homeHref = buildRuta('/', idioma);
+const blogsHref = buildRuta('/blogs', idioma);
+const postPath = urlBlog(post);
+const shareUrl = siteUrl ? new URL(postPath, siteUrl).href : '';
+
+const toursActivos = (datosTours || []).filter((t: any) => t && t.activo !== false);
+const tourRel = post.tourId
+  ? toursActivos.find((t: any) => Number(t?.id) === Number(post.tourId)) || toursActivos[0] || null
+  : toursActivos[0] || null;
+const tlTour = tourRel ? getTourLang(tourRel, idioma, true) : null;
+const prTour = tourRel ? resolverPrecioTour(tourRel) : null;
+const finCorto = (() => {
+  const m = String(prTour?.fin || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
+    .toLocaleDateString(idioma, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+})();
+const waTour = tourRel
+  ? construirUrlWhatsAppTour({
+      tour: tourRel,
+      ajustes: datosAjustesTours,
+      appContacto: datosApp.contacto,
+      lang: idioma,
+      moneda: monedaDef,
+      detalle: true
+    })
+  : datosBlogsAjustes.ctaUrl;
+
+const fechaIso = String(post.fecha || '').replace(/\//g, '-').slice(0, 10);
+const fechaLegible = fmtFechaBlog(fechaIso, idioma);
+---
+
+<div class="blp-progress" id="blpProgress" aria-hidden="true"></div>
+
+<article class="blp-page" id="blpRoot" data-blog-id={post.id} data-copied-msg={ui.copied}>
+  <div class="conwii">
+    <nav class="blp-bread" aria-label="Breadcrumb">
+      <a href={homeHref}>{ui.inicio}</a>
+      <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+      <a href={blogsHref}>{ui.blog}</a>
+      {post.categoria && (
+        <>
+          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+          <span>{post.categoria}</span>
+        </>
+      )}
+    </nav>
+
+    <div class="blp-grid">
+      <div class="blp-col-main">
+        <div class="blp-article-card">
+          <BlogHero
+            post={post}
+            headings={headings}
+            alternativas={alternativas}
+            idioma={idioma}
+            homeHref={homeHref}
+            blogsHref={blogsHref}
+            fechaIso={fechaIso}
+            fechaLegible={fechaLegible}
+            ui={ui}
+          />
+
+          <div class="blp-prose" id="blpProse" set:html={html} />
+
+          {Array.isArray(post.tags) && post.tags.length > 0 && (
+            <div class="blp-tags">
+              {post.tags.map((tag: string) => <span class="blp-tag">#{tag}</span>)}
+            </div>
+          )}
+
+          <BlogShareBar
+            titulo={post.titulo}
+            shareUrl={shareUrl || postPath}
+            likes={post.likes || 0}
+            ui={ui}
+          />
+        </div>
+
+        <BlogComent
+          shortname={configurar.disqusShortname || ''}
+          slug={post.slug}
+          titulo={post.titulo}
+          ui={ui}
+        />
+      </div>
+
+      <BlogSidebar
+        ultimos={ultimos}
+        tourRel={tourRel}
+        tlTour={tlTour}
+        prTour={prTour}
+        waTour={waTour}
+        finCorto={finCorto}
+        monedaDef={monedaDef}
+        idioma={idioma}
+        ui={ui}
+      />
+    </div>
+
+    <BlogToursRel
+      tours={toursActivos}
+      monedaDef={monedaDef}
+      idioma={idioma}
+      ui={ui}
+    />
+  </div>
+</article>

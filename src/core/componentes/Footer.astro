@@ -1,0 +1,138 @@
+---
+// src/core/componentes/Footer.astro
+// Pie global (Img 9 · 100% dinámico desde negocio/negocioIdiomas/tours · tokens witema.css · Luz/Noche)
+import { buildWaUrl } from '@semillas';
+import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
+import { datosTours, getTourLang } from '@feature/personal/modulos/productos/dataProductos.js';
+import { buildRuta, langPrincipal, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+const appLang = getAppLang(datosApp, idioma);
+const { marca, contacto, redes, pagos } = datosApp;
+const homeHref = buildRuta('/', idioma);
+const year = new Date().getFullYear();
+
+const pagosLista = String(pagos || 'Yape,Plin,Transferencia,Tarjeta,PayPal,Efectivo USD / S/')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+const PAGO_ICO = (p = '') => {
+  const k = p.toLowerCase();
+  if (k.includes('yape') || k.includes('plin')) return 'fa-solid fa-mobile-screen-button';
+  if (k.includes('transfer')) return 'fa-solid fa-building-columns';
+  if (k.includes('tarjeta') || k.includes('card')) return 'fa-regular fa-credit-card';
+  if (k.includes('paypal')) return 'fa-brands fa-paypal';
+  return 'fa-solid fa-money-bill-wave';
+};
+
+const toursLinks = (datosTours || [])
+  .filter((t: any) => t?.activo !== false && t?.slug)
+  .slice(0, 4)
+  .map((t: any) => ({
+    titulo: getTourLang(t, idioma, true)?.titulo || t.slug,
+    href: buildRuta(`/${t.slug}`, idioma)
+  }));
+
+const redesActivas = (redes || []).filter((r: any) => r?.visible !== false && r?.url && /^https?:\/\//i.test(String(r.url))).slice(0, 4);
+
+const UI: Record<string, Record<string, string>> = {
+  es: { desc: 'Operador local de aventuras en las dunas de Huacachina, Ica, Perú. Sandboard con botas pro, bodyboard, buggies 4x4, fogata y cócteles al atardecer.', chLbl: 'CANALES & REDES OFICIALES:', pages: 'Páginas & Tours', allTours: 'Todos los Tours', news: 'Noticias & Promos', pack: 'Qué Llevar a las Dunas', blog: 'Blogs & Guías de Ica', faq: 'Preguntas Frecuentes', payTit: 'Medios de Pago y Horarios', paySub: 'Aceptamos los siguientes medios de pago sin recargos adicionales:', daily: 'Salida Diaria', recTit: 'Libro de Reclamaciones', recSub: 'Conforme al Código de Protección y Defensa del Consumidor de INDECOPI.', recBtn: 'Libro Virtual', recOk: 'Libro Virtual 100% Conforme', rights: 'Todos los derechos reservados.', top: 'Volver arriba', priv: 'Privacidad', terms: 'Términos', cook: 'Cookies' },
+  en: { desc: 'Local adventure operator in the dunes of Huacachina, Ica, Peru. Pro sandboarding, bodyboard, 4x4 buggies, sunset bonfire & cocktails.', chLbl: 'OFFICIAL CHANNELS:', pages: 'Pages & Tours', allTours: 'All Tours', news: 'News & Promos', pack: 'What to Pack', blog: 'Blogs & Ica Guides', faq: 'FAQ', payTit: 'Payment Methods & Schedule', paySub: 'Accepted payment methods with zero hidden fees:', daily: 'Daily Departure', recTit: 'Complaints Book', recSub: 'Virtual consumer complaints book in accordance with Peruvian law (INDECOPI).', recBtn: 'Virtual Book', recOk: '100% Compliant', rights: 'All rights reserved.', top: 'Back to top', priv: 'Privacy', terms: 'Terms', cook: 'Cookies' }
+};
+const ui = UI[idioma] || UI.es;
+---
+
+<footer class="sb-footer" id="pie">
+  <div class="conwii">
+    <div class="sb-ft-grid">
+      <div class="sb-ft-col">
+        <a href={homeHref} class="sb-ft-brand">
+          <span class="sb-ft-ico" aria-hidden="true">
+            <i class={marca.icono || 'fa-solid fa-person-snowboarding'}></i>
+          </span>
+          <div>
+            <strong>{marca.nombreComercial || 'Sand Board Evolution'}</strong>
+            <small>{marca.sede || 'HUACACHINA · ICA'}</small>
+          </div>
+        </a>
+        <p class="sb-ft-desc">{ui.desc}</p>
+        {redesActivas.length > 0 && (
+          <>
+            <span class="sb-ft-lbl">{ui.chLbl}</span>
+            <div class="sb-ft-socials">
+              {redesActivas.map((r: any) => (
+                <a href={r.url} target="_blank" rel="noopener noreferrer" class="sb-ft-chip">
+                  <i class={r.icono || 'fa-solid fa-link'} aria-hidden="true"></i>
+                  <span>{r.nombre}</span>
+                </a>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      <div class="sb-ft-col">
+        <h3 class="sb-ft-h"><i class="fa-solid fa-compass" aria-hidden="true"></i> {ui.pages}</h3>
+        <ul class="sb-ft-links">
+          {toursLinks.map((t: any) => (
+            <li><a href={t.href}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>{t.titulo}</span></a></li>
+          ))}
+          <li><a href={buildRuta('/tours', idioma)}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>{ui.allTours}</span></a></li>
+          <li><a href={buildRuta('/blogs', idioma)}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>{ui.blog}</span></a></li>
+          <li><a href={buildRuta('/noticias', idioma)}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>{ui.news}</span></a></li>
+          <li><a href={`${homeHref}#que-llevar`}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>{ui.pack}</span></a></li>
+          <li><a href={`${homeHref}#faq`}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>{ui.faq}</span></a></li>
+        </ul>
+      </div>
+
+      <div class="sb-ft-col">
+        <h3 class="sb-ft-h"><i class="fa-regular fa-credit-card" aria-hidden="true"></i> {ui.payTit}</h3>
+        <p class="sb-ft-sub">{ui.paySub}</p>
+        <div class="sb-ft-pays">
+          {pagosLista.map((p) => (
+            <span class="sb-ft-chip">
+              <i class={PAGO_ICO(p)} aria-hidden="true"></i>
+              <span>{p}</span>
+            </span>
+          ))}
+        </div>
+        <div class="sb-ft-hour">
+          <i class="fa-regular fa-clock" aria-hidden="true"></i>
+          <span><b>{ui.daily}:</b> {appLang.horario || 'Lun a Dom · 3:00 PM (Sunset)'}</span>
+        </div>
+      </div>
+
+      <div class="sb-ft-col">
+        <h3 class="sb-ft-h"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {ui.recTit}</h3>
+        <p class="sb-ft-sub">{ui.recSub}</p>
+        <a href={buildRuta('/reclamos', idioma)} class="sb-ft-rec" data-astro-prefetch="viewport">
+          <span class="sb-ft-rec-box">
+            <strong>{ui.recTit}</strong>
+            <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+          </span>
+          <small>{ui.recOk}</small>
+        </a>
+        {contacto.whatsapp && (
+          <a href={buildWaUrl('Hola, necesito soporte con mi reserva', contacto.whatsapp)} target="_blank" rel="noopener noreferrer" class="sb-ft-wa">
+            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i> +{contacto.whatsapp}
+          </a>
+        )}
+      </div>
+    </div>
+
+    <div class="sb-ft-bottom">
+      <p>© {year} {marca.nombreComercial || 'Sand Board Evolution'} · {marca.sede || 'Huacachina, Ica, Perú'}. {ui.rights}</p>
+      <div class="sb-ft-bot-links">
+        <a href={buildRuta('/privacidad', idioma)}>{ui.priv}</a>
+        <a href={buildRuta('/terminos', idioma)}>{ui.terms}</a>
+        <a href={buildRuta('/cookies', idioma)}>{ui.cook}</a>
+        <a href="#hero" class="sb-ft-top"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i> {ui.top}</a>
+      </div>
+    </div>
+  </div>
+</footer>

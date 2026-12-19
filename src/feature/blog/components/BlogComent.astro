@@ -1,0 +1,30 @@
+---
+// src/feature/blog/components/BlogComent.astro
+// Comentarios Disqus (Img 3) · Carga diferida con wiSmart() + IntersectionObserver desde blog.js
+interface Props {
+  shortname: string;
+  slug: string;
+  titulo: string;
+  ui: Record<string, string>;
+}
+
+const { shortname, slug, titulo, ui } = Astro.props;
+---
+
+{shortname && slug && (
+  <section
+    class="blp-comments"
+    id="blpComments"
+    data-disqus-short={shortname}
+    data-disqus-slug={slug}
+    data-disqus-title={titulo}
+    aria-labelledby="blpComTit"
+  >
+    <div class="blp-com-head">
+      <i class="fa-solid fa-comments" aria-hidden="true"></i>
+      <h2 id="blpComTit">{ui.comments}</h2>
+    </div>
+    <p class="blp-com-desc">{ui.commentsDesc}</p>
+    <div id="disqus_thread"></div>
+  </section>
+)}

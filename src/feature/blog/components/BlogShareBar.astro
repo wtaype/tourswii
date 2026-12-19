@@ -1,0 +1,51 @@
+---
+// src/feature/blog/components/BlogShareBar.astro
+// Barra de cierre y compartir artículo (Img 2): ♥ | WhatsApp | Facebook | Copiar enlace
+interface Props {
+  titulo: string;
+  shareUrl: string;
+  likes: number;
+  ui: Record<string, string>;
+}
+
+const { titulo, shareUrl, likes, ui } = Astro.props;
+const encUrl = encodeURIComponent(shareUrl);
+const encTxt = encodeURIComponent(`${titulo} — ${shareUrl}`);
+---
+
+<div class="blp-share-bar">
+  <span class="blp-sb-lbl">
+    <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+    <span>{ui.shareArt}</span>
+  </span>
+
+  <div class="blp-sb-acts">
+    <button type="button" class="blp-like-btn" data-blp-like data-base-likes={likes || 0} aria-pressed="false" aria-label={ui.likes}>
+      <i class="fa-solid fa-heart" aria-hidden="true"></i>
+      <b data-blp-likes>{likes || 0}</b>
+    </button>
+    <a
+      href={`https://wa.me/?text=${encTxt}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="blp-sb-ico is-wa"
+      aria-label="WhatsApp"
+      title="WhatsApp"
+    >
+      <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+    </a>
+    <a
+      href={`https://www.facebook.com/sharer/sharer.php?u=${encUrl}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="blp-sb-ico is-fb"
+      aria-label="Facebook"
+      title="Facebook"
+    >
+      <i class="fa-brands fa-facebook-f" aria-hidden="true"></i>
+    </a>
+    <button type="button" class="blp-sb-ico is-copy" data-blp-share data-url={shareUrl} aria-label={ui.share} title={ui.share}>
+      <i class="fa-solid fa-link" aria-hidden="true"></i>
+    </button>
+  </div>
+</div>

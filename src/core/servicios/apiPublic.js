@@ -4,7 +4,9 @@
 import { linkweb } from '@wii';
 
 const ENDPOINT_PUBLICO = '/api/public/tourswii';
+const ENDPOINT_BLOG = '/api/public/blog';
 let _buildPromise = null;
+let _blogBuildPromise = null;
 
 function getPublicBaseUrl() {
   const raw = import.meta.env.CF_PAGES_URL || import.meta.env.PUBLIC_SITE_URL || linkweb || '';
@@ -32,6 +34,14 @@ export function leerTourswiiBuild() {
   const base = getPublicBaseUrl();
   if (!base) return Promise.resolve(null);
   return (_buildPromise ??= fetchJsonTimeout(`${base}${ENDPOINT_PUBLICO}`, 3500));
+}
+
+/** En astro build PROD ejecuta 1 única consulta HTTP para todos los blogs publicados con md completo. */
+export function leerBlogsBuild() {
+  if (typeof window !== 'undefined' || !import.meta.env.PROD) return Promise.resolve(null);
+  const base = getPublicBaseUrl();
+  if (!base) return Promise.resolve(null);
+  return (_blogBuildPromise ??= fetchJsonTimeout(`${base}${ENDPOINT_BLOG}?all=1`, 4500));
 }
 
 /** Lectura pública desde navegador con D1 Edge Cache (o fresh=1 para hidratación viva). */

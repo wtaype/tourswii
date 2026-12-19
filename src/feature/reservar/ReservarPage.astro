@@ -33,7 +33,7 @@ const monedas = rawMonedas.map((m: any) => ({ ...m, label: String(m.label || '')
 const monedaDef = datosApp.tarifas?.monedaPrincipal || datosApp.monedas?.defecto || 'usd';
 const puntoEncuentro = appLang.contacto?.direccion || appContacto.direccion || 'Av. Ángela Perotti s/n, Huacachina';
 const puntoRef = appContacto.referencia || 'Hospedaje Hawka';
-const puntoImg = appContacto.referenciaImg || '/repowii/Hawka.jpg';
+const puntoImg = appContacto.referenciaImg || '/repowii/Hawka.webp';
 const puntoMaps = appContacto.mapsUrl || 'https://maps.google.com/?q=Huacachina+Oasis+Ica+Peru';
 
 const nowPe = new Date(Date.now() + new Date().getTimezoneOffset() * 60000 - 5 * 3600000);

@@ -98,6 +98,21 @@ export function initTours() {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirLightboxActual(); }
   });
 
+  const refImg = $('tpRefImg');
+  if (refImg instanceof HTMLImageElement) {
+    const abrirRef = () => {
+      if (refImg.dataset.src) {
+        refImg.src = refImg.dataset.src;
+        delete refImg.dataset.src;
+      }
+      abrirGaleria(refImg, '.tw-tp-ref-img', refImg.alt || slug);
+    };
+    refImg.addEventListener('click', abrirRef);
+    refImg.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirRef(); }
+    });
+  }
+
   const fechaInp = $('tpFecha');
   const horarioSel = $('tpHorario');
   const paxValEl = $('tpPaxVal');
