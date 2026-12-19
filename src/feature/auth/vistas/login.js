@@ -196,9 +196,7 @@ export const iniciarSesion = async (btn) => {
       if (docSnap.exists()) {
         profile = docSnap.data();
       } else {
-        const { generarSiguienteSmileId } = await import('../lib/smileId.js');
-        const smileId = await generarSiguienteSmileId(db, COLECCION_USUARIOS);
-        profile = buildSmileProfile(user, { email, origen: 'correo' }, smileId);
+        profile = buildSmileProfile(user, { email, origen: 'correo' });
         setDoc(doc(db, COLECCION_USUARIOS, user.uid), {
           ...profile,
           terminosFecha: serverTimestamp(),
@@ -277,9 +275,7 @@ export const completarRegistroGoogle = async (btn) => {
     }
 
     const { db, doc, setDoc, serverTimestamp } = await loadDb();
-    const { generarSiguienteSmileId } = await import('../lib/smileId.js');
-    const smileId = await generarSiguienteSmileId(db, COLECCION_USUARIOS);
-    const profile = buildSmileProfile(user, { usuario: usernameLimpio, origen: 'google' }, smileId);
+    const profile = buildSmileProfile(user, { usuario: usernameLimpio, origen: 'google' });
 
     await setDoc(doc(db, COLECCION_USUARIOS, user.uid), {
       ...profile,

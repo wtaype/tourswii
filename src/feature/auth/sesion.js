@@ -99,7 +99,7 @@ function _actualizarTimestamp(uid) {
     .catch(() => {});
 }
 
-export function buildSmileProfile(user, extra = {}, smileId = '') {
+export function buildSmileProfile(user, extra = {}) {
   const email = user?.email || extra.email || '';
   const emailPrefix = email ? email.split('@')[0] : 'viajero';
   const partes = (user?.displayName || '').trim().split(/\s+/).filter(Boolean);
@@ -110,7 +110,7 @@ export function buildSmileProfile(user, extra = {}, smileId = '') {
 
   return {
     uid: user?.uid || '',
-    smileId: smileId || extra.smileId || '',
+    clienteId: extra.clienteId ?? null,
     email,
     usuario,
     nombre,

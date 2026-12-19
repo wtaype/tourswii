@@ -153,22 +153,16 @@ export const registrarUsuario = async (btn) => {
     }
 
     const { db, doc, setDoc, serverTimestamp } = await loadDb();
-    const { generarSiguienteSmileId } = await import('../lib/smileId.js');
     const { user } = await createUserWithEmailAndPassword(auth, datos.regEmail, datos.regPassword);
 
     const nombreCompleto = `${datos.regNombre} ${datos.regApellidos}`.trim();
-    const smileId = await generarSiguienteSmileId(db, COLECCION_USUARIOS);
-    const profile = buildSmileProfile(
-      user,
-      {
-        email: datos.regEmail,
-        usuario: datos.regUsuario,
-        nombre: datos.regNombre,
-        apellidos: datos.regApellidos,
-        origen: 'correo'
-      },
-      smileId
-    );
+    const profile = buildSmileProfile(user, {
+      email: datos.regEmail,
+      usuario: datos.regUsuario,
+      nombre: datos.regNombre,
+      apellidos: datos.regApellidos,
+      origen: 'correo'
+    });
 
     try {
       await Promise.all([
