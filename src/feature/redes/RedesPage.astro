@@ -1,0 +1,152 @@
+---
+// src/feature/redes/RedesPage.astro
+// Link-in-Bio Oficial (Solo Inglés · 1 ruta /redes/ · 100% dinámico desde D1 negocio + redesBio)
+import { ClientRouter } from 'astro:transitions';
+import { configurar } from '@semillas';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+import witemaCss from '@wicss/witema.css?inline';
+import redesCss from './redes.css?inline';
+
+const { marca, contacto, redes, redesBio } = datosApp;
+const nombre = marca.nombreComercial || 'Sand Board Evolution';
+const siteUrl = marca.linkweb || configurar.linkweb;
+const avatar = redesBio?.img || marca.logo || '/repowii/logo.webp';
+const handle = redesBio?.usuario || `@${nombre.toLowerCase().replace(/[^a-z0-9]+/g, '')}`;
+const bio = redesBio?.bio || 'Official sandboard & dune buggy sunset tours in Huacachina, Ica - Peru.';
+const metricas = (Array.isArray(redesBio?.metricas) ? redesBio.metricas : []).filter(Boolean);
+const refLugar = contacto?.referencia ? `${contacto.referencia} · Huacachina` : 'Huacachina, Ica · Peru';
+
+function subDesdeUrl(id = '', rawUrl = '') {
+  const u = String(rawUrl || '').trim();
+  if (id === 'whatsapp') {
+    const digits = u.replace(/^https?:\/\/wa\.me\//i, '').replace(/\D/g, '');
+    return digits ? `+${digits}` : 'Direct WhatsApp chat';
+  }
+  if (id === 'maps') return refLugar;
+  if (id === 'email') return u.replace(/^mailto:/i, '') || 'Send an email';
+  try {
+    const parsed = new URL(u);
+    const seg = parsed.pathname.split('/').filter(Boolean)[0] || '';
+    if (['instagram', 'tiktok', 'youtube', 'facebook'].includes(id) && seg) {
+      return seg.startsWith('@') ? seg : `@${seg}`;
+    }
+    return parsed.hostname.replace(/^www\./, '');
+  } catch {
+    return 'Official link';
+  }
+}
+
+const canales = (Array.isArray(redes) ? redes : [])
+  .filter((r: any) => r?.visible !== false && r?.url && (/^https?:\/\//i.test(r.url) || /^mailto:/i.test(r.url)))
+  .map((r: any) => ({
+    id: r.id || 'web',
+    nombre: r.nombre || r.id || 'Link',
+    url: r.url,
+    icono: r.icono || 'fa-solid fa-link',
+    sub: subDesdeUrl(r.id, r.url)
+  }));
+
+const pageTitle = `${handle} · Official Links | ${nombre}`;
+const canonical = new URL('/redes/', siteUrl).href;
+const ogImg = new URL(avatar, siteUrl).href;
+const temaDef = configurar.temaDefecto || 'luz';
+const temaKey = configurar.storageKeys.tema || 'witema';
+const bootTema = `(()=>{try{var d=document.documentElement,s=matchMedia('(prefers-color-scheme:dark)').matches?'noche':'${temaDef}',t=localStorage.getItem('${temaKey}')||s;d.dataset.theme=t;d.classList.toggle('noche',t==='noche');}catch{}})();`;
+---
+
+<!doctype html>
+<html lang="en" data-theme={temaDef}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={bio} />
+    <link rel="icon" href={marca.favicon || '/favicon.ico'} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={bio} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImg} />
+    <link rel="preload" as="font" type="font/woff2" href="/google/Poppins-400.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/google/Poppins-700.woff2" crossorigin />
+    <ClientRouter fallback="swap" />
+    <script is:inline set:html={bootTema} />
+    <link rel="stylesheet" href={`/google/fonts.css?v=${configurar.version}`} />
+    <link rel="stylesheet" href={`/fontawesome/fa.min.css?v=${configurar.version}`} />
+    <style set:html={`${witemaCss}\n${redesCss}`}></style>
+  </head>
+  <body>
+    <main class="rd-screen">
+      <div class="rd-glow rd-glow-a" aria-hidden="true"></div>
+      <div class="rd-glow rd-glow-b" aria-hidden="true"></div>
+
+      <section class="rd-card" aria-label={pageTitle} data-ref={refLugar}>
+        <div class="rd-topbar">
+          <div class="rd-top-left">
+            <button type="button" id="rdCopyBtn" class="rd-pill-btn" data-ok="Copied!">
+              <i class="fa-regular fa-clone" aria-hidden="true"></i>
+              <span>Copy link</span>
+            </button>
+            <button type="button" id="rdThemeBtn" class="rd-ico-btn" aria-label="Toggle theme" title="Toggle theme">
+              <i class="fa-solid fa-moon" id="rdThemeIco" aria-hidden="true"></i>
+            </button>
+          </div>
+          <span class="rd-oficial">
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+            <span>OFFICIAL</span>
+          </span>
+        </div>
+
+        <header class="rd-hero">
+          <div class="rd-ava-ring">
+            <img src={avatar} alt={nombre} id="rdAvatar" width="88" height="88" class="rd-avatar" />
+          </div>
+          <h1 class="rd-handle" id="rdHandle">{handle}</h1>
+          <p class="rd-bio" id="rdBio">{bio}</p>
+          {metricas.length > 0 && (
+            <div class="rd-chips" id="rdChips">
+              {metricas.map((m: string) => <span class="rd-chip">{m}</span>)}
+            </div>
+          )}
+        </header>
+
+        <nav class="rd-list" id="rdList" aria-label="Official channels">
+          {canales.map((c, idx) => (
+            <a
+              href={c.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-red={c.id}
+              class={`rd-item ${idx === 0 ? 'is-lead' : ''}`}
+              style={`--i:${idx}`}
+            >
+              <span class="rd-item-ico" aria-hidden="true"><i class={c.icono}></i></span>
+              <span class="rd-item-txt">
+                <strong>{c.nombre}</strong>
+                <small>{c.sub}</small>
+              </span>
+              <i class="fa-solid fa-arrow-up-right-from-square rd-item-arrow" aria-hidden="true"></i>
+            </a>
+          ))}
+        </nav>
+
+        <footer class="rd-foot">
+          <a href="/en/">Official Web</a>
+          <span>·</span>
+          <a href="/en/tours/">Tours</a>
+          <span>·</span>
+          <a href="/en/terminos/">Terms</a>
+          <span>·</span>
+          <a href="/en/privacidad/">Privacy</a>
+        </footer>
+      </section>
+    </main>
+
+    <div class="rd-toast" id="rdToast" role="status" aria-live="polite"></div>
+
+    <script>
+      import './redes.js';
+    </script>
+  </body>
+</html>

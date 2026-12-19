@@ -1,0 +1,246 @@
+---
+// src/feature/acercas/secciones/LibroReclamaciones.astro
+// Libro de Reclamaciones Virtual — Wizard 5 Pasos (INDECOPI · Ley N° 29571 · Ley N° 31435)
+// 100% conectado a D1 negocio + WhatsApp instantáneo (funciona hoy sin dominio/correo)
+import { buildWaUrl } from '@semillas';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+import { langPrincipal, type Idioma } from '@idioma';
+
+interface Props {
+  idioma?: Idioma;
+}
+
+const { idioma = langPrincipal } = Astro.props;
+const es = idioma === 'es';
+const { marca, contacto } = datosApp;
+const nombre = marca.nombreComercial || 'Sand Board Evolution';
+const dir = [contacto.referencia, contacto.direccion].filter(Boolean).join(' · ') || 'Huacachina, Ica, Perú';
+const correo = String(contacto.correo || '').trim();
+const wa = String(contacto.whatsapp || '').trim();
+
+const txt = es ? {
+  badge: 'LEY N° 29571 · D.S. N° 011-2011-PCM · LEY N° 31435 (INDECOPI)',
+  titA: 'Libro de', titB: 'Reclamaciones Virtual',
+  desc: 'Conforme al Código de Protección y Defensa del Consumidor, ponemos a tu disposición nuestra Hoja de Reclamación Virtual. Plazo máximo de respuesta: 15 días hábiles improrrogables.',
+  provTit: 'Identificación del Proveedor (Establecimiento Virtual)',
+  provRazon: 'RAZÓN / MARCA', provDir: 'DOMICILIO', provMail: 'CORREO OFICIAL', provTel: 'ATENCIÓN DIRECTA',
+  steps: ['Consumidor', 'Servicio', 'Detalle', 'Revisión', 'Confirmación'],
+  p1: '01. Identificación del Consumidor Reclamante',
+  lNom: 'Nombre Completo / Razón Social *', phNom: 'Ej. Carlos Mendoza Quispe',
+  lTdoc: 'Tipo de Documento *', lDoc: 'Número de Documento *', phDoc: 'DNI, CE, Pasaporte o RUC',
+  lTel: 'Teléfono / WhatsApp *', lMail: 'Correo Electrónico *', phMail: 'correo@ejemplo.com',
+  lDom: 'Domicilio Actual *', phDom: 'Av. / Jr. / Calle, Distrito, Ciudad',
+  lMenor: 'Soy menor de edad (habilita datos del padre, madre o tutor)',
+  lTutor: 'Nombre y documento del Padre, Madre o Tutor *', phTutor: 'Ej. María Quispe · DNI 40123456',
+  p2: '02. Identificación del Tour o Servicio Contratado',
+  lBien: 'Tipo de Servicio *', opts: ['Tour / Excursión', 'Camping / Experiencia', 'Servicio Adicional'],
+  lMonto: 'Monto Reclamado (Opcional)', phMonto: 'Ej. 40.00',
+  lServ: 'Nombre del Tour o Fecha de Salida *', phServ: 'Ej. Bodyboard & Buggy Tour · 20/12/2026',
+  p3: '03. Detalle de la Reclamación o Queja',
+  lTipo: 'Tipo de Registro *',
+  recT: 'Reclamo', recD: 'Disconformidad relacionada con el tour, equipo o servicio contratado.',
+  queT: 'Queja', queD: 'Malestar respecto a la atención recibida en base o por el personal.',
+  lDet: 'Detalle de los hechos *', phDet: 'Describe claramente qué ocurrió, fecha, hora y personas involucradas...',
+  lPed: 'Pedido concreto del consumidor *', phPed: 'Ej. Reprogramación, devolución o aclaración formal...',
+  p4: '04. Revisión Final y Declaración Jurada',
+  chkDecl: 'Declaro bajo responsabilidad que los datos ingresados son veraces y autorizo la respuesta por los canales indicados.',
+  prev: 'Anterior', next: 'Siguiente', send: 'Registrar Hoja',
+  okTit: '¡Hoja de Reclamación Registrada!',
+  okDesc: 'Guarda tu código de seguimiento. También puedes enviarlo directo por WhatsApp para atención prioritaria o imprimir tu constancia.',
+  okCod: 'Código de Hoja:', btnPrint: 'Imprimir / PDF', btnWa: 'Enviar por WhatsApp', btnNew: 'Nueva Hoja',
+  resCons: 'Consumidor', resServ: 'Tour / Servicio', resRec: 'Registro',
+  faqTit: 'Preguntas frecuentes del Libro Virtual',
+  faqs: [
+    ['¿Cuál es la diferencia entre Reclamo y Queja?', 'El Reclamo se refiere al tour o servicio contratado (ej. equipo, horario o cobro). La Queja expresa malestar con la atención recibida.'],
+    ['¿En cuánto tiempo recibiré respuesta?', 'Según la Ley N° 31435, respondemos en un plazo máximo de 15 días hábiles improrrogables desde el registro de tu hoja.'],
+    ['¿Cómo conservo mi constancia?', 'Al completar el paso 5 obtienes un código único REC-AAAA-XXXX que puedes imprimir, guardar en PDF o compartir a nuestro WhatsApp oficial.']
+  ]
+} : {
+  badge: 'PERU LAW NO. 29571 · D.S. 011-2011-PCM · LAW NO. 31435 (INDECOPI)',
+  titA: 'Virtual', titB: 'Complaints Book',
+  desc: 'In accordance with Peru’s Consumer Protection Code, submit your official claim or grievance here. Maximum response time: 15 business days.',
+  provTit: 'Provider Identification (Virtual Establishment)',
+  provRazon: 'BRAND NAME', provDir: 'ADDRESS', provMail: 'OFFICIAL EMAIL', provTel: 'DIRECT SUPPORT',
+  steps: ['Consumer', 'Service', 'Details', 'Review', 'Receipt'],
+  p1: '01. Consumer Identification',
+  lNom: 'Full Name *', phNom: 'e.g. Alex Rivera',
+  lTdoc: 'ID Type *', lDoc: 'Document Number *', phDoc: 'Passport, National ID or RUC',
+  lTel: 'Phone / WhatsApp *', lMail: 'Email Address *', phMail: 'you@example.com',
+  lDom: 'Current Address *', phDom: 'Street, City, Country',
+  lMenor: 'I am a minor (enables parent or legal guardian field)',
+  lTutor: 'Parent / Legal Guardian Name & ID *', phTutor: 'Full name and document number',
+  p2: '02. Tour or Service Identification',
+  lBien: 'Service Type *', opts: ['Tour / Excursion', 'Camping / Experience', 'Additional Service'],
+  lMonto: 'Claimed Amount (Optional)', phMonto: 'e.g. 40.00',
+  lServ: 'Tour Name & Departure Date *', phServ: 'e.g. Bodyboard & Buggy Tour · Dec 20, 2026',
+  p3: '03. Claim or Grievance Details',
+  lTipo: 'Record Type *',
+  recT: 'Claim (Reclamo)', recD: 'Disconformity regarding the booked tour, gear or service.',
+  queT: 'Grievance (Queja)', queD: 'Dissatisfaction with customer attention or staff service.',
+  lDet: 'Description of events *', phDet: 'Describe what happened, including date and time...',
+  lPed: 'Requested resolution *', phPed: 'e.g. Reschedule, partial/full refund or formal reply...',
+  p4: '04. Final Review & Declaration',
+  chkDecl: 'I confirm that the provided information is accurate and authorize follow-up through the listed channels.',
+  prev: 'Back', next: 'Next', send: 'Submit Sheet',
+  okTit: 'Complaint Sheet Registered!',
+  okDesc: 'Keep your tracking code. You can also forward it straight to our WhatsApp for priority handling or print your receipt.',
+  okCod: 'Sheet Code:', btnPrint: 'Print / PDF', btnWa: 'Send via WhatsApp', btnNew: 'New Sheet',
+  resCons: 'Consumer', resServ: 'Tour / Service', resRec: 'Record',
+  faqTit: 'Virtual Book FAQs',
+  faqs: [
+    ['What is the difference between Claim and Grievance?', 'A Claim relates to the tour or contracted service itself. A Grievance expresses dissatisfaction with the attention received.'],
+    ['How long does a response take?', 'Per Peruvian Law No. 31435, our maximum response period is 15 non-extendable business days.'],
+    ['How do I keep my receipt?', 'On step 5 you receive a unique REC-YYYY-XXXX code to print, save as PDF, or send to our official WhatsApp.']
+  ]
+};
+---
+
+<section class="acercas-page-wrap" aria-label={`${txt.titA} ${txt.titB}`}>
+  <div class="conwii">
+    <header class="acercas-hero-header">
+      <div class="acercas-badge-pill"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> <span>{txt.badge}</span></div>
+      <h1 class="acercas-hero-title">{txt.titA} <span>{txt.titB}</span></h1>
+      <p class="acercas-hero-desc">{txt.desc}</p>
+    </header>
+
+    <div class="reclamos-proveedor-card">
+      <div class="reclamos-prov-header">
+        <i class="fa-solid fa-building-shield" aria-hidden="true"></i>
+        <span>{txt.provTit}</span>
+      </div>
+      <div class="reclamos-prov-grid" style={!correo ? 'grid-template-columns: repeat(3, minmax(0, 1fr))' : undefined}>
+        <div class="reclamos-prov-item"><span class="reclamos-prov-lbl">{txt.provRazon}</span><span class="reclamos-prov-val">{nombre}</span></div>
+        <div class="reclamos-prov-item"><span class="reclamos-prov-lbl">{txt.provDir}</span><span class="reclamos-prov-val">{dir}</span></div>
+        {correo && <div class="reclamos-prov-item"><span class="reclamos-prov-lbl">{txt.provMail}</span><span class="reclamos-prov-val">{correo}</span></div>}
+        <div class="reclamos-prov-item"><span class="reclamos-prov-lbl">{txt.provTel}</span><span class="reclamos-prov-val">{wa ? `+${wa}` : 'WhatsApp Oficial'}</span></div>
+      </div>
+    </div>
+
+    <div class="acercas-form-card">
+      <nav class="reclamos-stepper" id="recStepper" aria-label="Progreso" data-step-now="1">
+        <span class="rec-step-bar" aria-hidden="true"><i id="recStepFill"></i></span>
+        {txt.steps.map((lbl, i) => (
+          <div class={`reclamos-step-item ${i === 0 ? 'is-active' : ''}`} data-si={i + 1}>
+            <span class="reclamos-step-num">0{i + 1}</span>
+            <span class="reclamos-step-lbl">{lbl}</span>
+          </div>
+        ))}
+      </nav>
+
+      <form
+        id="formLibroReclamaciones"
+        data-wa={buildWaUrl('', wa)}
+        data-lbl-cons={txt.resCons}
+        data-lbl-serv={txt.resServ}
+        data-lbl-rec={txt.resRec}
+      >
+        <div class="reclamos-step-panel is-active" data-sp="1">
+          <fieldset class="reclamos-step-fieldset">
+            <legend class="reclamos-step-legend"><i class="fa-solid fa-user-check" aria-hidden="true"></i> <span>{txt.p1}</span></legend>
+            <div class="acercas-form-grid">
+              <div class="acercas-field is-full"><label for="recNombre">{txt.lNom}</label><input id="recNombre" name="nombre" class="acercas-input" type="text" required placeholder={txt.phNom} /></div>
+              <div class="acercas-field">
+                <label for="recTipoDoc">{txt.lTdoc}</label>
+                <select id="recTipoDoc" name="tipoDoc" class="acercas-select" required>
+                  <option value="DNI">DNI</option><option value="CE">CE</option><option value="Pasaporte">Pasaporte</option><option value="RUC">RUC</option>
+                </select>
+              </div>
+              <div class="acercas-field"><label for="recDoc">{txt.lDoc}</label><input id="recDoc" name="documento" class="acercas-input" type="text" required placeholder={txt.phDoc} /></div>
+              <div class="acercas-field"><label for="recTel">{txt.lTel}</label><input id="recTel" name="telefono" class="acercas-input" type="tel" required placeholder={wa ? `+${wa}` : '+51 9...'} /></div>
+              <div class="acercas-field"><label for="recCorreo">{txt.lMail}</label><input id="recCorreo" name="correo" class="acercas-input" type="email" required placeholder={txt.phMail} /></div>
+              <div class="acercas-field is-full"><label for="recDom">{txt.lDom}</label><input id="recDom" name="direccion" class="acercas-input" type="text" required placeholder={txt.phDom} /></div>
+              <div class="acercas-field is-full"><label class="reclamos-check-row" for="recMenor"><input id="recMenor" name="esMenor" type="checkbox" /> <span>{txt.lMenor}</span></label></div>
+              <div class="acercas-field is-full reclamos-hidden" id="recTutorWrap"><label for="recTutor">{txt.lTutor}</label><input id="recTutor" name="tutor" class="acercas-input" type="text" placeholder={txt.phTutor} /></div>
+            </div>
+          </fieldset>
+          <div class="reclamos-wizard-nav is-end">
+            <button type="button" class="reclamos-btn-next" data-go="2"><span>{txt.next}</span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+          </div>
+        </div>
+
+        <div class="reclamos-step-panel" data-sp="2">
+          <fieldset class="reclamos-step-fieldset">
+            <legend class="reclamos-step-legend"><i class="fa-solid fa-person-snowboarding" aria-hidden="true"></i> <span>{txt.p2}</span></legend>
+            <div class="acercas-form-grid">
+              <div class="acercas-field">
+                <label for="recBien">{txt.lBien}</label>
+                <select id="recBien" name="bienTipo" class="acercas-select" required>{txt.opts.map((o) => <option value={o}>{o}</option>)}</select>
+              </div>
+              <div class="acercas-field">
+                <label for="recMonto">{txt.lMonto}</label>
+                <div class="reclamos-money-row">
+                  <select id="recMoneda" name="moneda" class="acercas-select" aria-label="Moneda"><option value="USD">USD ($)</option><option value="PEN">PEN (S/)</option></select>
+                  <input id="recMonto" name="monto" class="acercas-input" type="number" step="0.01" min="0" placeholder={txt.phMonto} />
+                </div>
+              </div>
+              <div class="acercas-field is-full"><label for="recServ">{txt.lServ}</label><input id="recServ" name="servicio" class="acercas-input" type="text" required placeholder={txt.phServ} /></div>
+            </div>
+          </fieldset>
+          <div class="reclamos-wizard-nav">
+            <button type="button" class="reclamos-btn-prev" data-go="1"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>{txt.prev}</span></button>
+            <button type="button" class="reclamos-btn-next" data-go="3"><span>{txt.next}</span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+          </div>
+        </div>
+
+        <div class="reclamos-step-panel" data-sp="3">
+          <fieldset class="reclamos-step-fieldset">
+            <legend class="reclamos-step-legend"><i class="fa-solid fa-file-circle-exclamation" aria-hidden="true"></i> <span>{txt.p3}</span></legend>
+            <div class="acercas-form-grid">
+              <div class="acercas-field is-full">
+                <label>{txt.lTipo}</label>
+                <div class="reclamos-radio-grid">
+                  <label class="reclamos-radio-card"><input type="radio" name="tipoReclamo" value="Reclamo" checked /><span><strong class="reclamos-radio-title">{txt.recT}</strong><span class="reclamos-radio-desc">{txt.recD}</span></span></label>
+                  <label class="reclamos-radio-card"><input type="radio" name="tipoReclamo" value="Queja" /><span><strong class="reclamos-radio-title">{txt.queT}</strong><span class="reclamos-radio-desc">{txt.queD}</span></span></label>
+                </div>
+              </div>
+              <div class="acercas-field is-full"><label for="recDet">{txt.lDet}</label><textarea id="recDet" name="detalle" class="acercas-textarea" rows="4" required placeholder={txt.phDet}></textarea></div>
+              <div class="acercas-field is-full"><label for="recPed">{txt.lPed}</label><textarea id="recPed" name="pedido" class="acercas-textarea" rows="3" required placeholder={txt.phPed}></textarea></div>
+            </div>
+          </fieldset>
+          <div class="reclamos-wizard-nav">
+            <button type="button" class="reclamos-btn-prev" data-go="2"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>{txt.prev}</span></button>
+            <button type="button" class="reclamos-btn-next" data-go="4"><span>{txt.next}</span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+          </div>
+        </div>
+
+        <div class="reclamos-step-panel" data-sp="4">
+          <fieldset class="reclamos-step-fieldset">
+            <legend class="reclamos-step-legend"><i class="fa-solid fa-stamp" aria-hidden="true"></i> <span>{txt.p4}</span></legend>
+            <div class="reclamos-resumen-grid" id="recResumen"></div>
+            <label class="reclamos-check-row" for="recDecl"><input id="recDecl" name="declaracion" type="checkbox" required /> <span>{txt.chkDecl}</span></label>
+          </fieldset>
+          <div class="reclamos-wizard-nav">
+            <button type="button" class="reclamos-btn-prev" data-go="3"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>{txt.prev}</span></button>
+            <button type="submit" id="recSubmit" class="acercas-submit-btn"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> <span>{txt.send}</span></button>
+          </div>
+        </div>
+      </form>
+
+      <div class="reclamos-step-panel" data-sp="5">
+        <div class="acercas-success-box is-visible" aria-live="polite">
+          <div class="acercas-success-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div>
+          <h2>{txt.okTit}</h2>
+          <p>{txt.okDesc}</p>
+          <div class="acercas-success-code"><span>{txt.okCod}</span> <strong id="recCodigo"></strong></div>
+          <div class="reclamos-success-actions">
+            <button type="button" id="recPrint" class="acercas-print-btn"><i class="fa-solid fa-print" aria-hidden="true"></i> <span>{txt.btnPrint}</span></button>
+            <a id="recWaBtn" class="acercas-wa-btn" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> <span>{txt.btnWa}</span></a>
+            <button type="button" id="recReset" class="acercas-reset-btn"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> <span>{txt.btnNew}</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section class="reclamos-faq-wrap" aria-label={txt.faqTit}>
+      <h2 class="reclamos-faq-title"><i class="fa-solid fa-circle-question" aria-hidden="true"></i> <span>{txt.faqTit}</span></h2>
+      <div class="reclamos-faq-list">
+        {txt.faqs.map(([q, a], i) => (
+          <details class="reclamos-faq-item" open={i === 0}>
+            <summary><span>{q}</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+            <p class="reclamos-faq-ans">{a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </div>
+</section>

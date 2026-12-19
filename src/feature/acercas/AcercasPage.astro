@@ -1,14 +1,16 @@
 ---
 // src/feature/acercas/AcercasPage.astro
-// 📄 Contenedor unificado multilingüe para las secciones legales y de contacto
+// Contenedor unificado con Sidebar izquierdo sticky (estilo img1 + tarjeta dorada de ayuda · .conwii 81vw)
 import Nosotros from './secciones/Nosotros.astro';
 import Contacto from './secciones/Contacto.astro';
 import Feedback from './secciones/Feedback.astro';
 import Privacidad from './secciones/Privacidad.astro';
 import Terminos from './secciones/Terminos.astro';
 import Cookies from './secciones/Cookies.astro';
-import Reclamos from './secciones/Reclamos.astro';
+import LibroReclamaciones from './secciones/LibroReclamaciones.astro';
+import { buildWaUrl } from '@semillas';
 import { configurar } from '@semillas/configurar.js';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
 import { buildRuta, getCoreLang, langPrincipal, type Idioma } from '@idioma';
 
 interface Props {
@@ -18,6 +20,29 @@ interface Props {
 
 const { idioma = langPrincipal, seccion } = Astro.props;
 const tCore = getCoreLang(idioma);
+const es = idioma === 'es';
+const { contacto } = datosApp;
+const wa = String(contacto.whatsapp || '').trim();
+const horario = contacto.checkinHorario || '2:50 PM – 3:20 PM';
+const ref = contacto.referencia || 'Hospedaje Hawka';
+
+const SUBS: Record<string, string> = es ? {
+  nosotros: 'Historia, equipo y dunas',
+  contacto: 'WhatsApp, mapa y base',
+  feedback: 'Califica tu experiencia',
+  privacidad: 'Ley N° 29733 · Datos',
+  terminos: 'Reservas y cambio 24h',
+  cookies: 'LocalStorage funcional',
+  reclamos: 'INDECOPI · 5 pasos'
+} : {
+  nosotros: 'Story, team & dunes',
+  contacto: 'WhatsApp, map & base',
+  feedback: 'Rate your experience',
+  privacidad: 'Law 29733 · Data',
+  terminos: 'Bookings & 24h changes',
+  cookies: 'Functional storage',
+  reclamos: 'INDECOPI · 5 steps'
+};
 
 const SECCIONES = {
   nosotros: Nosotros,
@@ -26,35 +51,71 @@ const SECCIONES = {
   privacidad: Privacidad,
   terminos: Terminos,
   cookies: Cookies,
-  reclamos: Reclamos
+  reclamos: LibroReclamaciones
 };
-
 const SeccionActiva = SECCIONES[seccion] || Nosotros;
 ---
 
-<section class="dv-ac-shell">
-  <nav class="dv-card dv-ac-topbar" aria-label={tCore.util?.acerca || 'Acerca'}>
-    <a href={buildRuta('/', idioma)} class="dv-btn dv-btn-sm" data-astro-prefetch="viewport">
-      <i class="fa-solid fa-arrow-left"></i>
-      <span>{tCore.nav?.inicio?.label || 'Inicio'}</span>
-    </a>
-
-    <div class="dv-ac-tabs">
-      {configurar.enlacesAcerca.map((link) => {
-        const label = tCore.acerca?.enlaces?.[link.id] || link.id;
-        return (
-          <a
-            href={buildRuta(link.href, idioma)}
-            class={`dv-btn dv-btn-sm ${seccion === link.id ? 'dv-btn-pri' : ''}`}
-            data-astro-prefetch="viewport"
-          >
-            <i class={link.icono}></i>
-            <span>{label}</span>
+<div class="ac-shell">
+  <div class="conwii">
+    <div class="ac-layout">
+      <aside class="ac-side" aria-label={tCore.util?.acerca || 'Acerca'}>
+        <nav class="ac-nav-card">
+          <a href={buildRuta('/', idioma)} class="ac-nav-item is-home" data-astro-prefetch="viewport">
+            <span class="ac-nav-ico" aria-hidden="true"><i class="fa-solid fa-arrow-left"></i></span>
+            <span class="ac-nav-txt">
+              <strong>{tCore.nav?.inicio?.label || 'Inicio'}</strong>
+              <small>{es ? 'Volver a la portada' : 'Back to home'}</small>
+            </span>
           </a>
-        );
-      })}
-    </div>
-  </nav>
+          <div class="ac-nav-sep" aria-hidden="true"></div>
+          <div class="ac-nav-list">
+            {configurar.enlacesAcerca.map((link) => {
+              const label = tCore.acerca?.enlaces?.[link.id] || link.id;
+              return (
+                <a
+                  href={buildRuta(link.href, idioma)}
+                  class={`ac-nav-item ${seccion === link.id ? 'is-active' : ''}`}
+                  data-astro-prefetch="viewport"
+                >
+                  <span class="ac-nav-ico" aria-hidden="true"><i class={link.icono}></i></span>
+                  <span class="ac-nav-txt">
+                    <strong>{label}</strong>
+                    {SUBS[link.id] && <small>{SUBS[link.id]}</small>}
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        </nav>
 
-  <SeccionActiva idioma={idioma} />
-</section>
+        <div class="ac-help-card">
+          <div class="ac-help-head">
+            <i class="fa-solid fa-crown" aria-hidden="true"></i>
+            <strong>{es ? 'Ayuda Rápida' : 'Quick Help'}</strong>
+          </div>
+          <p>
+            {es
+              ? `¿Reserva para hoy o dudas de equipo? Check-in ${horario} en ${ref}.`
+              : `Booking today or gear questions? Check-in ${horario} at ${ref}.`}
+          </p>
+          {wa && (
+            <a
+              href={buildWaUrl(es ? 'Hola, tengo una consulta sobre los tours en Huacachina' : 'Hi, I have a question about the Huacachina tours', wa)}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ac-help-btn"
+            >
+              <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+              <span>{es ? 'WhatsApp Oficial' : 'Official WhatsApp'}</span>
+            </a>
+          )}
+        </div>
+      </aside>
+
+      <div class="ac-main">
+        <SeccionActiva idioma={idioma} />
+      </div>
+    </div>
+  </div>
+</div>

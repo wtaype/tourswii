@@ -11,6 +11,8 @@ import BlogHome from '@inicio/secciones/blog/BlogHome.astro';
 import BlogPostPage from '@feature/blog/BlogPostPage.astro';
 import NoticiasPage from '@feature/noticias/NoticiasPage.astro';
 import ReservarPage from '@feature/reservar/ReservarPage.astro';
+import RedesPage from '@feature/redes/RedesPage.astro';
+import NotFound from '@acercas/secciones/NotFound.astro';
 
 import inicioCss from '@feature/inicio/inicio.css?inline';
 import heroCss from '@inicio/secciones/hero/hero.css?inline';
@@ -23,6 +25,7 @@ import blogCss from '@feature/blog/blog.css?inline';
 import noticiasCss from '@feature/noticias/noticias.css?inline';
 import reservarCss from '@feature/reservar/reservar.css?inline';
 import acercasCss from '@feature/acercas/acercas.css?inline';
+import notFoundCss from '@acercas/secciones/notFound.css?inline';
 import authCss from '@feature/auth/auth.css?inline';
 
 import { configurar } from '@semillas/configurar.js';
@@ -50,7 +53,7 @@ export function getStaticPaths() {
     { id: 'login', href: configurar.rutas.login },
     ...configurar.enlacesAcerca.map(({ id, href }) => ({ id, href }))
   ];
-  const reservados = new Set(['tours', 'blogs', 'noticias', 'reservar', 'login', ...configurar.enlacesAcerca.map((e) => e.href.replace(/^\/|\/$/g, ''))]);
+  const reservados = new Set(['tours', 'blogs', 'noticias', 'reservar', 'login', 'redes', '404', ...configurar.enlacesAcerca.map((e) => e.href.replace(/^\/|\/$/g, ''))]);
 
   const rutasBase = modulos.flatMap(({ id, href }) =>
     LISTA_IDIOMAS.map(({ code }) => ({
@@ -75,7 +78,12 @@ export function getStaticPaths() {
       props: { idioma: post.lang as Idioma, modulo: 'blog', tour: null, post }
     }));
 
-  return [...rutasBase, ...rutasTours, ...rutasBlogs];
+  const rutasUnicas = [
+    { params: { ruta: 'redes' }, props: { idioma: 'en' as Idioma, modulo: 'redes', tour: null, post: null } },
+    { params: { ruta: '404' }, props: { idioma: 'es' as Idioma, modulo: '404', tour: null, post: null } }
+  ];
+
+  return [...rutasBase, ...rutasUnicas, ...rutasTours, ...rutasBlogs];
 }
 
 const CSS_MAP: Record<string, string> = {
@@ -87,6 +95,7 @@ const CSS_MAP: Record<string, string> = {
   blog: blogCss,
   reservar: reservarCss,
   acercas: acercasCss,
+  notFound: notFoundCss,
   auth: authCss
 };
 
@@ -98,6 +107,8 @@ const esBlogsCat = modulo === 'blogsCat';
 const esNoticiasCat = modulo === 'noticiasCat';
 const esReservar = modulo === 'reservar';
 const esLogin = modulo === 'login';
+const esRedes = modulo === 'redes';
+const es404 = modulo === '404';
 const esTour = modulo === 'tour' && Boolean(tour);
 const esBlog = modulo === 'blog' && Boolean(post);
 const scriptModulo = esInicio ? 'inicio'
@@ -106,6 +117,7 @@ const scriptModulo = esInicio ? 'inicio'
   : esNoticiasCat ? 'noticias'
   : esReservar ? 'reservar'
   : esLogin ? 'auth'
+  : es404 ? 'notFound'
   : esTour ? 'tours'
   : esBlog ? 'blog'
   : 'acercas';
@@ -185,35 +197,74 @@ if (esTour && tour) {
     titulo: nombreNegocio ? `${catLbl} | ${nombreNegocio}` : catLbl,
     descripcion: catDesc
   };
+} else if (esRedes) {
+  seo = {};
+} else if (es404) {
+  seo = { titulo: nombreNegocio ? `404 | ${nombreNegocio}` : '404', noindex: true };
 } else {
-  const label = esLogin ? (t.util?.cuenta || 'Login') : (t.nav?.[modulo]?.label || t.acerca?.enlaces?.[modulo] || modulo);
+  const es = idioma === 'es';
+  const DESC_ACERCA: Record<string, string> = {
+    nosotros: es
+      ? 'Conoce a Sand Board Evolution, operador local de sandboard, bodyboard, buggies 4x4 y camping en las dunas de Huacachina, Ica, Perú.'
+      : 'Meet Sand Board Evolution, local sandboarding, bodyboard, 4x4 buggy and camping operator in the Huacachina dunes, Ica, Peru.',
+    contacto: es
+      ? 'Contáctanos por WhatsApp o visita nuestra base en Hospedaje Hawka, Huacachina. Atención diaria para reservas y consultas.'
+      : 'Reach us on WhatsApp or visit our base at Hospedaje Hawka, Huacachina. Daily support for bookings and questions.',
+    feedback: es
+      ? 'Cuéntanos cómo fue tu experiencia en las dunas de Huacachina. Tus sugerencias nos ayudan a mejorar cada salida.'
+      : 'Share how your Huacachina dunes experience went. Your feedback helps us improve every sunset departure.',
+    privacidad: es
+      ? 'Política de privacidad y protección de datos personales para reservas en Sand Board Evolution (Ley N° 29733).'
+      : 'Privacy and personal data protection policy for Sand Board Evolution bookings (Peru Law No. 29733).',
+    terminos: es
+      ? 'Condiciones de reserva, cancelación gratuita 24h, seguridad en dunas y equipo incluido en nuestros tours.'
+      : 'Booking terms, free 24h cancellation, dune safety guidelines, and included gear on our tours.',
+    cookies: es
+      ? 'Información transparente sobre el almacenamiento local (tema, moneda y likes) en Sand Board Evolution.'
+      : 'Transparent information about local browser storage (theme, currency and likes) at Sand Board Evolution.',
+    reclamos: es
+      ? 'Libro de Reclamaciones Virtual de Sand Board Evolution conforme a INDECOPI (Ley N° 29571).'
+      : 'Virtual Consumer Complaints Book for Sand Board Evolution in accordance with Peruvian law (INDECOPI).'
+  };
+  const label = esLogin
+    ? (t.util?.cuenta || 'Login')
+    : modulo === 'reclamos'
+      ? (es ? 'Libro de Reclamaciones' : 'Complaints Book')
+      : (t.nav?.[modulo]?.label || t.acerca?.enlaces?.[modulo] || modulo);
   seo = {
-    titulo: nombreNegocio ? `${nombreNegocio} — ${label}` : label,
+    titulo: nombreNegocio ? `${label} | ${nombreNegocio}` : label,
+    descripcion: esLogin ? '' : (DESC_ACERCA[modulo] || ''),
     noindex: esLogin
   };
 }
 ---
 
-<Principal idioma={idioma} ruta={rutaActual} feature={scriptModulo} moduloCss={CSS_MAP[scriptModulo] || ''} {...seo}>
-  <div id="twModuloRoot" data-modulo={scriptModulo} style="display:contents">
-    {esInicio ? (
-      <InicioPage idioma={idioma} />
-    ) : esToursCat ? (
-      <ToursCatalogo idioma={idioma} esPagina={true} />
-    ) : esBlogsCat ? (
-      <BlogHome idioma={idioma} modo="catalogo" />
-    ) : esNoticiasCat ? (
-      <NoticiasPage idioma={idioma} />
-    ) : esReservar ? (
-      <ReservarPage idioma={idioma} />
-    ) : esLogin ? (
-      <AuthPage idioma={idioma} />
-    ) : esTour && tour ? (
-      <TourPage idioma={idioma} tour={tour} />
-    ) : esBlog && post ? (
-      <BlogPostPage idioma={idioma} post={post} />
-    ) : (
-      <AcercasPage idioma={idioma} seccion={modulo as any} />
-    )}
-  </div>
-</Principal>
+{esRedes ? (
+  <RedesPage />
+) : (
+  <Principal idioma={idioma} ruta={rutaActual} feature={scriptModulo} moduloCss={CSS_MAP[scriptModulo] || ''} {...seo}>
+    <div id="twModuloRoot" data-modulo={scriptModulo} style="display:contents">
+      {esInicio ? (
+        <InicioPage idioma={idioma} />
+      ) : esToursCat ? (
+        <ToursCatalogo idioma={idioma} esPagina={true} />
+      ) : esBlogsCat ? (
+        <BlogHome idioma={idioma} modo="catalogo" />
+      ) : esNoticiasCat ? (
+        <NoticiasPage idioma={idioma} />
+      ) : esReservar ? (
+        <ReservarPage idioma={idioma} />
+      ) : esLogin ? (
+        <AuthPage idioma={idioma} />
+      ) : es404 ? (
+        <NotFound />
+      ) : esTour && tour ? (
+        <TourPage idioma={idioma} tour={tour} />
+      ) : esBlog && post ? (
+        <BlogPostPage idioma={idioma} post={post} />
+      ) : (
+        <AcercasPage idioma={idioma} seccion={modulo as any} />
+      )}
+    </div>
+  </Principal>
+)}

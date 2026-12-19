@@ -94,7 +94,7 @@ export default defineConfig({
         defaultLocale: 'es',
         locales: Object.fromEntries(LOCALES.map((l) => [l, l]))
       },
-      filter: (page) => !['/personal', '/cliente', '/login'].some((x) => page.includes(x))
+      filter: (page) => !['/personal', '/cliente', '/login', '/404'].some((x) => page.includes(x))
     })
   ],
 

@@ -1,6 +1,5 @@
 /* src/feature/acercas/acercas.css */
-/* 🏛️ Estilos Unificados White-Label de Páginas Institucionales y Legales */
-/* 100% tokens WiTema · Contenedor maestro .conwii (85vw) · Cero hexadecimales fijos */
+/* Estilos Unificados de Páginas Institucionales y Legales · Estilo seowii mejorado + animaciones suaves · .conwii (81vw) */
 
 .acercas-page-wrap {
   position: relative;
@@ -42,8 +41,6 @@
 .acercas-page-wrap .conwii {
   position: relative;
   z-index: 1;
-  max-width: 85vw;
-  margin: auto;
 }
 
 .acercas-hero-header {
@@ -661,12 +658,32 @@
 
 /* ─── Wizard Stepper 5 Pasos ─── */
 .reclamos-stepper {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 24px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--border-card);
+}
+.rec-step-bar {
+  position: absolute;
+  top: 19px;
+  left: 10%;
+  right: 10%;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--border-card);
+  overflow: hidden;
+  z-index: 0;
+}
+.rec-step-bar i {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gradient-btn);
+  transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .reclamos-step-item {
@@ -676,6 +693,7 @@
   text-align: center;
   gap: 8px;
   position: relative;
+  z-index: 1;
 }
 
 .reclamos-step-num {
@@ -728,7 +746,21 @@
 
 .reclamos-step-panel.is-active {
   display: block;
+  animation: acStepIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+@keyframes acStepIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes acFadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.acercas-hero-header { animation: acFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.nosotros-story-card, .nosotros-metrics-card, .reclamos-proveedor-card, .acercas-form-card, .legal-clause-card, .contacto-channel-card, .nosotros-pilar-card {
+  animation: acFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.nosotros-metric-fill { transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
 
 .reclamos-wizard-nav {
   display: flex;
@@ -1257,114 +1289,307 @@
 }
 
 @media print {
-  .header-seowii-main,
-  .footer-appwii-main,
-  .wii-floating-whatsapp-btn,
-  .wii-nav-bottom,
+  .sb-header,
+  .sb-footer,
+  .sb-wa-float,
+  .sb-mobile-nav,
+  .ac-side,
   .reclamos-success-actions {
     display: none !important;
   }
+  .ac-layout {
+    display: block !important;
+  }
+  .ac-main .acercas-page-wrap {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
 }
 
-/* ─── Barra superior unificada AcercasPage ─── */
-.dv-ac-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 1.4vh;
+/* Layout Acercas con Sidebar Izquierdo Sticky (estilo img1 + Ayuda Dorada · .conwii 81vw) */
+.ac-shell {
+  padding: 24px 0 56px;
 }
 
-.dv-ac-topbar {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8vh;
-  padding: 1vh 1.4vh;
-}
-
-.dv-ac-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6vh;
-}
-
-/* ─── Padding de contenido y ajuste de ancho dentro de dev.seowii.com ─── */
-.dv-ac-shell .acercas-page-wrap {
-  padding: 2.4vh 2.6vh 4vh;
-  border-radius: var(--r_m, 1vh);
-  border: 1px solid var(--border);
-}
-
-.dv-ac-shell .acercas-page-wrap .conwii {
-  width: 100%;
-  max-width: 100%;
-  padding-inline: 0;
-}
-
-/* ─── Sección /mas (Herramientas extra & Acerca) ─── */
-.dv-mas-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1.2vh;
-  margin-top: 2.2vh;
-}
-
-.dv-mas-h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.8vh;
-  font-size: var(--fz_m1, 1rem);
-  font-weight: 700;
-  color: var(--tx1);
-}
-
-.dv-mas-h2 i {
-  color: var(--primary);
-}
-
-.dv-mas-grid {
+.ac-layout {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 1.2vh;
+  grid-template-columns: 262px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
 }
 
-.dv-mas-card {
-  display: flex;
-  align-items: center;
-  gap: 1.2vh;
-  padding: 1.4vh;
-  border-radius: var(--r_m, 1vh);
-  background: var(--bg2);
-  border: 1px solid var(--border-card);
-  color: var(--tx1);
-  text-decoration: none;
-  transition: border-color var(--tr_f), transform var(--tr_f);
-}
-
-.dv-mas-card:hover {
-  border-color: var(--primary);
-  transform: translateY(-2px);
-}
-
-.dv-mas-meta {
+.ac-side {
+  position: sticky;
+  top: 84px;
   display: flex;
   flex-direction: column;
-  flex: 1;
+  gap: 14px;
+}
+
+.ac-nav-card {
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ac-nav-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 6px 4px;
+}
+
+.ac-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ac-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  color: var(--tx2);
+  text-decoration: none;
+  transition: background var(--tr_f), border-color var(--tr_f), color var(--tr_f), transform var(--tr_f);
+}
+
+.ac-nav-item:hover {
+  background: var(--bg1);
+  border-color: var(--border);
+  color: var(--tx1);
+  transform: translateX(2px);
+}
+
+.ac-nav-item.is-active {
+  background: var(--mco-light);
+  border-color: var(--border-accent);
+  color: var(--color-primary);
+  box-shadow: 0 6px 18px -12px rgba(245, 158, 11, 0.5);
+}
+
+.ac-nav-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  color: var(--tx2);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  flex-shrink: 0;
+  transition: background var(--tr_f), border-color var(--tr_f), color var(--tr_f);
+}
+
+.ac-nav-item.is-active .ac-nav-ico {
+  background: var(--gradient-btn);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.ac-nav-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.ac-nav-txt strong {
+  font-size: var(--fz_s3);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--tx1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ac-nav-item.is-active .ac-nav-txt strong {
+  color: var(--color-primary);
+}
+
+.ac-nav-txt small {
+  font-size: 11px;
+  color: var(--tx3);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Tarjeta Dorada tipo Consejo de Oro (img1) */
+.ac-help-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--mco-light);
+  border: 1px solid var(--border-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ac-help-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-primary);
+  font-size: var(--fz_s3);
+}
+
+.ac-help-card p {
+  margin: 0;
+  font-size: var(--fz_s2);
+  line-height: 1.5;
+  color: var(--tx2);
+}
+
+.ac-help-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r_m);
+  background: var(--btn-wa);
+  color: #ffffff;
+  font-size: var(--fz_s2);
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: filter var(--tr_f), transform var(--tr_f);
+}
+
+.ac-help-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+/* Contenido principal limpio sin doble .conwii ni orbs duplicados */
+.ac-main {
   min-width: 0;
 }
 
-.dv-mas-meta strong {
-  font-size: var(--fz_s3, 0.9rem);
-  font-weight: 700;
-  color: var(--tx1);
+.ac-main .acercas-page-wrap {
+  padding: clamp(22px, 3vw, 38px);
+  border-radius: 18px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
 }
 
-.dv-mas-meta small {
-  font-size: var(--fz_s1, 0.75rem);
-  color: var(--tx3);
+.ac-main .acercas-page-wrap::before,
+.ac-main .acercas-page-wrap::after {
+  display: none;
 }
 
-.dv-mas-arrow {
-  color: var(--tx3);
-  font-size: var(--fz_s2, 0.8rem);
+.ac-main .acercas-page-wrap .conwii {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ac-main .acercas-hero-header {
+  text-align: left;
+  align-items: flex-start;
+  max-width: none;
+  margin: 0 0 28px;
+}
+
+.ac-main .acercas-meta-strip {
+  justify-content: flex-start;
+}
+
+@media (max-width: 1320px) {
+  .ac-main .nosotros-pilares-grid,
+  .ac-main .reclamos-prov-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .ac-shell {
+    padding: 16px 0 36px;
+  }
+  .ac-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .ac-side {
+    display: contents;
+  }
+  .ac-nav-card {
+    order: 1;
+    flex-direction: row;
+    align-items: center;
+    padding: 8px;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ac-nav-card::-webkit-scrollbar {
+    display: none;
+  }
+  .ac-nav-sep {
+    width: 1px;
+    height: 24px;
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+  .ac-nav-list {
+    flex-direction: row;
+    gap: 6px;
+  }
+  .ac-nav-item {
+    padding: 7px 11px;
+    gap: 7px;
+    border-radius: var(--r_pill);
+    background: var(--bg1);
+    border-color: var(--border);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .ac-nav-item:hover {
+    transform: none;
+  }
+  .ac-nav-ico {
+    width: auto;
+    height: auto;
+    background: transparent;
+    border: none;
+  }
+  .ac-nav-item.is-active .ac-nav-ico {
+    background: transparent;
+  }
+  .ac-nav-txt small {
+    display: none;
+  }
+  .ac-main {
+    order: 2;
+  }
+  .ac-help-card {
+    order: 3;
+  }
+  .ac-main .acercas-hero-header {
+    text-align: center;
+    align-items: center;
+  }
+  .ac-main .acercas-meta-strip {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acercas-hero-header, .nosotros-story-card, .nosotros-metrics-card, .reclamos-proveedor-card, .acercas-form-card, .legal-clause-card, .contacto-channel-card, .nosotros-pilar-card, .reclamos-step-panel.is-active {
+    animation: none;
+  }
 }

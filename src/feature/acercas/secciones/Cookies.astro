@@ -1,24 +1,21 @@
 ---
 // src/feature/acercas/secciones/Cookies.astro
-// 🍪 Política de Cookies y Almacenamiento Local (0 imágenes · Cascada Sagrada · .conwii 85vw)
-
+// Política de Cookies y Almacenamiento Local · 100% dinámico desde D1 negocio
 import { getFeatureLang, langPrincipal, type Idioma } from '@idioma';
-import { WII_INFO, rellenarWii } from '../lib/wiiVars';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
 
 interface Props {
   idioma?: Idioma;
 }
 
 const { idioma = langPrincipal } = Astro.props;
-const locales = import.meta.glob<Record<string, any>>('../idioma/*.json', {
-  eager: true,
-  import: 'default'
-});
-const t = rellenarWii(getFeatureLang(locales, idioma).cookies || {});
+const locales = import.meta.glob<Record<string, any>>('../idioma/*.json', { eager: true, import: 'default' });
+const { marca, contacto } = datosApp;
+const nombre = marca.nombreComercial || 'Sand Board Evolution';
+const canal = String(contacto.correo || '').trim() || (contacto.whatsapp ? `WhatsApp +${contacto.whatsapp}` : 'WhatsApp Oficial');
+const fill = (s = '') => String(s).replaceAll('{marca}', nombre).replaceAll('{canal}', canal);
 
-const razonSocial = WII_INFO.app;
-const correo = WII_INFO.correo;
-const desc = t.desc || '';
+const t = getFeatureLang(locales, idioma).cookies || {};
 const clausulas = Array.isArray(t.clausulas) ? t.clausulas : [];
 const filas = Array.isArray(t.filas) ? t.filas : [];
 ---
@@ -26,25 +23,12 @@ const filas = Array.isArray(t.filas) ? t.filas : [];
 <section class="acercas-page-wrap" aria-label={t.page_title || 'Cookies'}>
   <div class="conwii">
     <header class="acercas-hero-header">
-      {t.badge && <div class="acercas-badge-pill">{t.badge}</div>}
-      <h1 class="acercas-hero-title">
-        {t.titulo_start} {t.titulo_highlight && <span>{t.titulo_highlight}</span>}
-      </h1>
-      {desc && <p class="acercas-hero-desc">{desc}</p>}
-
+      {t.badge && <div class="acercas-badge-pill"><i class="fa-solid fa-cookie-bite" aria-hidden="true"></i> <span>{fill(t.badge)}</span></div>}
+      <h1 class="acercas-hero-title">{t.titulo_start} {t.titulo_highlight && <span>{t.titulo_highlight}</span>}</h1>
+      {t.desc && <p class="acercas-hero-desc">{fill(t.desc)}</p>}
       <div class="acercas-meta-strip">
-        {razonSocial && (
-          <span class="acercas-meta-chip">
-            <i class="fa-solid fa-building"></i>
-            <span>{razonSocial}</span>
-          </span>
-        )}
-        {t.vigencia && (
-          <span class="acercas-meta-chip">
-            <i class="fa-solid fa-calendar-check"></i>
-            <span>{t.vigencia}</span>
-          </span>
-        )}
+        <span class="acercas-meta-chip"><i class="fa-solid fa-building" aria-hidden="true"></i> <span>{nombre}</span></span>
+        {t.vigencia && <span class="acercas-meta-chip"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> <span>{t.vigencia}</span></span>}
       </div>
     </header>
 
@@ -53,34 +37,20 @@ const filas = Array.isArray(t.filas) ? t.filas : [];
         <article class="legal-clause-card">
           <div class="legal-clause-head">
             <span class="legal-clause-num">{c.num}</span>
-            {c.icono && (
-              <span class="legal-clause-icon" aria-hidden="true">
-                <i class={c.icono}></i>
-              </span>
-            )}
+            {c.icono && <span class="legal-clause-icon" aria-hidden="true"><i class={c.icono}></i></span>}
             <h2>{c.titulo}</h2>
           </div>
-          <p>{(c.texto || '').replace('{correo}', correo)}</p>
+          <p>{fill(c.texto)}</p>
         </article>
       ))}
     </div>
 
     {filas.length > 0 && (
       <section class="cookies-table-card" aria-label={t.tabla_tit}>
-        <h2 class="reclamos-faq-title">
-          <i class="fa-solid fa-database" aria-hidden="true"></i>
-          <span>{t.tabla_tit}</span>
-        </h2>
+        <h2 class="reclamos-faq-title"><i class="fa-solid fa-database" aria-hidden="true"></i> <span>{t.tabla_tit}</span></h2>
         <div class="cookies-table-scroll">
           <table class="cookies-table">
-            <thead>
-              <tr>
-                <th>{t.col_clave}</th>
-                <th>{t.col_tipo}</th>
-                <th>{t.col_proposito}</th>
-                <th>{t.col_duracion}</th>
-              </tr>
-            </thead>
+            <thead><tr><th>{t.col_clave}</th><th>{t.col_tipo}</th><th>{t.col_proposito}</th><th>{t.col_duracion}</th></tr></thead>
             <tbody>
               {filas.map((f: any) => (
                 <tr>
@@ -95,6 +65,5 @@ const filas = Array.isArray(t.filas) ? t.filas : [];
         </div>
       </section>
     )}
-
   </div>
 </section>

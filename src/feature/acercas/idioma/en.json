@@ -1,250 +1,234 @@
 {
   "nosotros": {
     "page_title": "About Us",
-    "badge": "⚡ Browser Dev & SEO Suite · v{version}",
+    "badge": "Official Local Operator · Huacachina",
     "titulo_start": "Meet",
-    "titulo_highlight": "{app}",
-    "desc": "Free ultra-fast toolkit for web developers: WebP/AVIF compression, JSON/Markdown viewers, live SEO & Speed audits, and practical deployment guides.",
-    "historia_titulo": "🚀 Real High-Performance Tools, 100% in Your Browser",
-    "historia_p1": "{app} ({slogan}) was built to solve everyday web development tasks without forced signups, watermarks, or slow intermediate servers.",
-    "historia_p2": "Engineered by {by} with modular Astro architecture and local browser processing, every tool prioritizes privacy, sub-second speed, and zero friction.",
-    "historia_p3": "All image conversion (ImgWii), JSON formatting, and Markdown rendering run locally on your device; live audits connect directly to Google PageSpeed and metadata endpoints.",
-    "metricas_titulo": "📊 Platform Highlights",
+    "titulo_highlight": "{marca}",
+    "desc": "Authentic dune adventures in Huacachina, Ica, Peru: pro sandboarding, bodyboard, 4x4 buggies, starry night bonfire, and sunset cocktails.",
+    "historia_titulo": "Passion for the Dunes, Direct from Locals",
+    "historia_p1": "{marca} was born in {sede} with one goal: deliver a better experience than rushed street packages, using waxed pro boards, rigid snowboard boots, small groups, and real step-by-step coaching.",
+    "historia_p2": "Every afternoon we depart from our official base to higher, cleaner dunes for safe progressive runs, HD photos, and a desert bonfire with cocktails.",
+    "historia_p3": "Booking direct supports a local Ica team, removes third-party commissions, and connects you with fast personal support before and after your tour.",
+    "metricas_titulo": "Trust Highlights",
     "metricas": [
-      { "valor": "6+", "label": "Integrated Tools", "pct": "96%" },
-      { "valor": "100%", "label": "Local Browser Processing", "pct": "100%" },
-      { "valor": "< 1.0s", "label": "Cloudflare Edge Delivery", "pct": "98%" },
-      { "valor": "ES / EN", "label": "Native Bilingual UI", "pct": "100%" }
+      { "valor": "{rating}", "label": "Average traveler rating", "pct": "98%" },
+      { "valor": "{resenas}", "label": "Desert experiences completed", "pct": "95%" },
+      { "valor": "100%", "label": "Waxed gear & safety kit included", "pct": "100%" },
+      { "valor": "EN / ES", "label": "Bilingual local guides", "pct": "100%" }
     ],
-    "mision_tit": "🎯 Mission",
-    "mision_desc": "Give every developer and creator a fast, free, transparent suite to optimize images, validate data, audit SEO/Speed, and learn best practices.",
-    "vision_tit": "🔭 Vision",
-    "vision_desc": "Make {app} the everyday go-to toolbox for modern web projects built with Astro, Cloudflare, Vercel, and Firebase.",
-    "valores_titulo": "⚡ Design Principles",
+    "mision_tit": "Mission",
+    "mision_desc": "Deliver safe, authentic, and unforgettable adventures across the Ica desert with pro equipment and genuine hospitality.",
+    "vision_tit": "Vision",
+    "vision_desc": "Be Huacachina’s benchmark local operator for technical quality, transparent pricing, and human warmth.",
+    "valores_titulo": "What Drives Us",
     "valores": [
-      { "emoji": "⚡", "titulo": "Zero Friction", "desc": "Open any tool and use it right away—no mandatory accounts or artificial limits on local tools." },
-      { "emoji": "🔐", "titulo": "Local Privacy", "desc": "Your images, JSON, Markdown files, and personal API keys stay in your browser (LocalStorage)." },
-      { "emoji": "📐", "titulo": "Modular Code", "desc": "Built with Astro, CSS theme tokens, and lightweight utilities with zero heavy bloat." },
-      { "emoji": "🌍", "titulo": "Bilingual & Accessible", "desc": "Full English and Spanish interface with light/dark themes and productivity shortcuts." }
+      { "emoji": "🏂", "titulo": "Pro Equipment", "desc": "Cold-waxed boards before every run, rigid boots with bindings, and fast belly-down bodyboards." },
+      { "emoji": "🛡️", "titulo": "Safety First", "desc": "Helmets, protective goggles, progressive coaching, and slopes matched to skill and wind." },
+      { "emoji": "🌅", "titulo": "Unforgettable Moments", "desc": "Golden sunsets, desert bonfire, good music, and Pisco Sour toasts under the stars." },
+      { "emoji": "🤝", "titulo": "Direct Support", "desc": "Clear pricing with zero hidden fees, fast WhatsApp support, and real scheduling flexibility." }
     ],
-    "proceso_titulo": "🛠️ Recommended Workflow in {app}",
+    "proceso_titulo": "How Your Experience Flows",
     "proceso": [
-      { "paso": "01", "titulo": "Optimize Images", "desc": "Convert JPG/PNG to WebP or AVIF in /en/imgwii and batch-rename for SEO." },
-      { "paso": "02", "titulo": "Validate Data & Docs", "desc": "Format JSON in /en/lector-json and preview READMEs in /en/lector-md." },
-      { "paso": "03", "titulo": "Audit SEO & Meta Tags", "desc": "Inspect any URL in /en/seo-test with Google SERP preview and _headers generator." },
-      { "paso": "04", "titulo": "Measure Core Web Vitals", "desc": "Check FCP, LCP, CLS, and real page weight in /en/speed-test before launch." }
+      { "paso": "01", "titulo": "Book in Minutes", "desc": "Pick your tour online or on WhatsApp and lock your spot with no platform fees." },
+      { "paso": "02", "titulo": "Check-in ({horario})", "desc": "Arrive at our Huacachina base, fit your pro gear, and join a quick briefing." },
+      { "paso": "03", "titulo": "Ride the Dunes", "desc": "Progressive descents on pristine slopes with bilingual coaching and HD photos." },
+      { "paso": "04", "titulo": "Sunset & Bonfire", "desc": "Wrap up watching the sunset with a desert bonfire, music, and cocktails." }
     ],
-    "pilares_titulo": "🏆 What Sets {app} Apart",
+    "pilares_titulo": "Why Choose {marca}",
     "pilares": [
-      { "icono": "fa-solid fa-gauge-high", "titulo": "Real Speed", "desc": "Hosted on Cloudflare Workers to respond in milliseconds from anywhere." },
-      { "icono": "fa-solid fa-key", "titulo": "Your Own API Key", "desc": "Plug in your free Google PageSpeed API key in /en/ajustes for unlimited audits." },
-      { "icono": "fa-solid fa-graduation-cap", "titulo": "Learn by Building", "desc": "Includes step-by-step guides for Astro, Cloudflare, Vercel, and Firebase in /en/aprender." },
-      { "icono": "fa-solid fa-shield-halved", "titulo": "Zero Trackers", "desc": "No intrusive ads or data selling—just focused utilities for developers." }
+      { "icono": "fa-solid fa-award", "titulo": "Local Guides", "desc": "Ica instructors who know every slope, ridge, and best sunset light." },
+      { "icono": "fa-solid fa-camera-retro", "titulo": "HD Photos Included", "desc": "We capture your best descents and sunset views so you stay in the moment." },
+      { "icono": "fa-solid fa-calendar-check", "titulo": "Flexible Changes", "desc": "Free cancellation or date changes up to 24 hours before departure." },
+      { "icono": "fa-solid fa-tags", "titulo": "Direct Rates", "desc": "Book directly with the local operator and skip external booking markups." }
     ]
   },
+  "contacto": {
+    "page_title": "Contact & Base",
+    "badge": "Direct Support · Huacachina",
+    "titulo_start": "Let’s Plan",
+    "titulo_highlight": "Your Next Adventure",
+    "desc": "Fast answers about schedules, group outings, private desert camping, and pro gear from our base at {marca}.",
+    "card_wa_tit": "Official WhatsApp",
+    "card_wa_btn": "Message us now",
+    "card_sede_tit": "Base & Meeting Point",
+    "card_sede_btn": "Open Google Maps",
+    "card_hor_tit": "Check-in & Departure",
+    "card_mail_tit": "Official Email",
+    "card_mail_btn": "Send email",
+    "card_ig_tit": "Social Channels",
+    "card_ig_btn": "View official links",
+    "form_tit": "Send Us a Message",
+    "form_desc": "For same-day bookings, WhatsApp is fastest. For detailed questions, leave a message below.",
+    "lbl_nombre": "Full name *",
+    "ph_nombre": "e.g. Emma Brooks",
+    "lbl_correo": "Email address *",
+    "ph_correo": "you@email.com",
+    "lbl_asunto": "Subject *",
+    "ph_asunto": "e.g. Group booking or camping inquiry",
+    "lbl_mensaje": "Message *",
+    "ph_mensaje": "Share your preferred date, group size, and tour of interest...",
+    "btn_enviar": "Send Message",
+    "exito_tit": "Message Received!",
+    "exito_desc": "Your inquiry has been saved. For an instant reply in minutes, feel free to message us on WhatsApp.",
+    "btn_nuevo": "Send another message"
+  },
   "terminos": {
-    "page_title": "Terms of Use",
-    "badge": "⚖️ Transparent Usage · {app}",
-    "titulo_start": "Terms of Use for",
-    "titulo_highlight": "{app}",
-    "desc": "Clear and straightforward terms governing the use of the free tools in {app}, built by {by}.",
-    "vigencia": "Version {version} · November 2026",
-    "indice_tit": "Quick Index:",
+    "page_title": "Terms of Service",
+    "badge": "Clear Terms · {marca}",
+    "titulo_start": "Terms &",
+    "titulo_highlight": "Conditions",
+    "desc": "Transparent booking rules, check-in schedules, dune safety guidelines, and included gear for {marca} tours in {sede}.",
+    "vigencia": "Updated · December 2026",
+    "indice_tit": "Quick index:",
     "clausulas": [
       {
         "num": "01",
-        "icono": "fa-solid fa-toolbox",
-        "titulo": "Free Use of Tools",
-        "texto": "{app} provides free web utilities for image optimization, technical file viewing, and SEO/Speed analysis.",
+        "icono": "fa-solid fa-calendar-check",
+        "titulo": "Bookings & Confirmation",
+        "texto": "Spots are confirmed once your date, group size, and tour are coordinated online or via our official WhatsApp.",
         "items": [
-          "You may use all tools for personal or commercial projects.",
-          "Local tools (ImgWii, JSON Reader, MD Reader) process files 100% in your browser.",
-          "We do not guarantee uninterrupted uptime of third-party APIs such as Google PageSpeed."
+          "Please share names, exact date, and boot size if joining standing sandboarding.",
+          "Promotional prices apply only to direct bookings within the active promo window.",
+          "Private groups and overnight camping require advance coordination."
         ]
       },
       {
         "num": "02",
-        "icono": "fa-solid fa-key",
-        "titulo": "API Keys & Quotas",
-        "texto": "For SEO Test and Speed Test, you may use the shared system quota or enter your own API Key in /en/ajustes.",
+        "icono": "fa-solid fa-clock-rotate-left",
+        "titulo": "Cancellations & Rescheduling",
+        "texto": "Travel plans shift—reach out early and we will gladly help adjust your booking.",
         "items": [
-          "Any API Key saved in /en/ajustes stays strictly inside your browser.",
-          "Responsible usage helps prevent temporary Google rate limits."
+          "Free cancellation or date change up to 24 hours before departure.",
+          "Arrivals after check-in closes ({horario}) may miss the main sunset departure.",
+          "In extreme weather, we reschedule free of charge or coordinate a refund."
         ]
       },
       {
         "num": "03",
-        "icono": "fa-solid fa-shield-halved",
-        "titulo": "Ownership of Your Files",
-        "texto": "We never claim rights over or store copies of the images, JSON, or documents you process on the platform.",
+        "icono": "fa-solid fa-helmet-safety",
+        "titulo": "Safety & Health",
+        "texto": "Sandboarding and bodyboarding are outdoor adventure sports that require following guide instructions.",
         "items": [
-          "Every converted or downloaded file remains 100% yours.",
-          "Clearing your browser storage removes all local cache."
+          "Provided helmets and protective goggles are mandatory during descents.",
+          "Please inform your guide of recent injuries, pregnancy, or medical conditions.",
+          "Guides may adapt routes or dune heights to keep the group safe."
         ]
       },
       {
         "num": "04",
-        "icono": "fa-solid fa-envelope-open-text",
-        "titulo": "Contact & Bug Reports",
-        "texto": "If you spot an issue or want to suggest an improvement, reach out via our official channels.",
+        "icono": "fa-solid fa-person-snowboarding",
+        "titulo": "Gear & Personal Belongings",
+        "texto": "We inspect and wax all boards, bindings, and safety gear before each departure.",
         "items": [
-          "Official site: {linkweb}",
-          "Support email: {correo}"
+          "Keep phones, sunglasses, and cameras secured against fine desert sand.",
+          "Intentional damage or unreturned gear is assessed at the end of the tour.",
+          "Official support channel: {canal}."
+        ]
+      }
+    ]
+  },
+  "privacidad": {
+    "page_title": "Privacy Policy",
+    "badge": "Data Protection · Peru Law No. 29733",
+    "titulo_start": "Privacy",
+    "titulo_highlight": "Policy",
+    "desc": "At {marca}, we respect your personal data and use it strictly to coordinate bookings and provide direct support.",
+    "vigencia": "Updated · December 2026",
+    "indice_tit": "Quick index:",
+    "clausulas": [
+      {
+        "num": "01",
+        "icono": "fa-solid fa-user-lock",
+        "titulo": "Data We Collect",
+        "texto": "We only ask for information needed to confirm your Huacachina experience.",
+        "items": [
+          "Name, WhatsApp/phone number, and optional email for booking confirmation.",
+          "Tour preferences (date, group size, language, or boot size).",
+          "On the Complaints Book, only fields required by INDECOPI regulations."
+        ]
+      },
+      {
+        "num": "02",
+        "icono": "fa-solid fa-bullseye",
+        "titulo": "How We Use Your Data",
+        "texto": "Your information is used strictly for operations and traveler support.",
+        "items": [
+          "Confirming departures, check-in reminders, and sharing HD tour photos.",
+          "Handling questions, rescheduling requests, feedback, or formal claims.",
+          "We never sell or share your personal details with third-party advertisers."
+        ]
+      },
+      {
+        "num": "03",
+        "icono": "fa-solid fa-camera",
+        "titulo": "Tour Photography",
+        "texto": "Sunset tour photos are shared with participants in the group.",
+        "items": [
+          "If you prefer not to appear on our social channels, just let your guide know at check-in.",
+          "You may request removal of any specific photo via {canal}."
+        ]
+      },
+      {
+        "num": "04",
+        "icono": "fa-solid fa-scale-balanced",
+        "titulo": "Your Privacy Rights",
+        "texto": "You may request access, correction, or deletion of your data under Peru Law No. 29733.",
+        "items": [
+          "Direct support in {sede} or via {canal}.",
+          "All privacy requests are handled promptly and transparently."
         ]
       }
     ]
   },
   "cookies": {
     "page_title": "Cookie Policy",
-    "badge": "🍪 Local Storage · {app}",
+    "badge": "Digital Transparency · {marca}",
     "titulo_start": "Cookie &",
     "titulo_highlight": "Storage Policy",
-    "desc": "At {app} we respect your privacy. We only store technical keys in your own browser (LocalStorage) to remember your preferences.",
-    "vigencia": "Version {version} · November 2026",
+    "desc": "We do not use invasive ad trackers. Only basic functional preferences are stored locally so the site feels instant.",
+    "vigencia": "Updated · December 2026",
     "clausulas": [
       {
         "num": "01",
-        "icono": "fa-solid fa-cookie-bite",
-        "titulo": "What do we store in your browser?",
-        "texto": "We use LocalStorage to remember your theme (Light/Dark), sidebar state, active guide in Learn, and your latest SEO/Speed report cache."
+        "icono": "fa-solid fa-bolt",
+        "titulo": "Functional Local Storage",
+        "texto": "Your browser keeps light/dark theme, currency (USD/PEN), and tiny caches for instant navigation."
       },
       {
         "num": "02",
-        "icono": "fa-solid fa-key",
-        "titulo": "Your Google API Key",
-        "texto": "If you configure your key in /en/ajustes, it is saved exclusively in your browser and never sent to external databases."
-      },
-      {
-        "num": "03",
-        "icono": "fa-solid fa-shield-halved",
-        "titulo": "Zero ad trackers",
-        "texto": "We do not use third-party advertising cookies or sell browsing data."
-      },
-      {
-        "num": "04",
-        "icono": "fa-solid fa-laptop-file",
-        "titulo": "Full browser control",
-        "texto": "You can clear local storage anytime from your browser settings or DevTools. Questions: {correo}."
+        "icono": "fa-solid fa-heart",
+        "titulo": "Zero Ad Tracking",
+        "texto": "We never sell profiles or run invasive ad pixels. You can clear browser storage anytime in settings."
       }
     ],
-    "tabla_tit": "Technical Registry of Active Keys",
-    "col_clave": "Key / Name",
-    "col_tipo": "Category",
+    "tabla_tit": "Keys stored in your browser",
+    "col_clave": "Key",
+    "col_tipo": "Type",
     "col_proposito": "Purpose",
     "col_duracion": "Duration",
     "filas": [
-      { "clave": "witema", "tipo": "Essential", "proposito": "Stores your visual theme preference (Light or Dark) without flicker.", "duracion": "Persistent" },
-      { "clave": "dv_sidebar_collapsed", "tipo": "Preference", "proposito": "Remembers whether the sidebar is expanded or collapsed.", "duracion": "Persistent" },
-      { "clave": "dv_aprender_tab", "tipo": "Preference", "proposito": "Restores the last viewed guide in /en/aprender.", "duracion": "Persistent" },
-      { "clave": "dv_seo_cache / dv_speed_cache", "tipo": "Functional", "proposito": "Caches your latest SEO/Speed report for instant reload.", "duracion": "Local" },
-      { "clave": "dv_google_keys", "tipo": "Optional", "proposito": "Stores your personal Google PageSpeed API key if configured in /en/ajustes.", "duracion": "Local" }
+      { "clave": "witema", "tipo": "Preference", "proposito": "Remembers Light or Dark theme.", "duracion": "Persistent" },
+      { "clave": "wimoneda", "tipo": "Preference", "proposito": "Remembers USD ($) or PEN (S/) currency.", "duracion": "Persistent" },
+      { "clave": "tw_tours_cache", "tipo": "Performance", "proposito": "Fast loading of tour catalog.", "duracion": "Temporary" },
+      { "clave": "tw_likes_*", "tipo": "Interaction", "proposito": "Remembers your likes on tours & blogs.", "duracion": "Persistent" }
     ]
-  },
-  "privacidad": {
-    "page_title": "Privacy Policy",
-    "badge": "🔒 Privacy by Design · {app}",
-    "titulo_start": "Privacy",
-    "titulo_highlight": "Policy",
-    "desc": "At {app} we prioritize local browser processing so your files and settings always stay under your control.",
-    "vigencia": "Version {version} · November 2026",
-    "indice_tit": "Quick index:",
-    "clausulas": [
-      {
-        "num": "01",
-        "icono": "fa-solid fa-database",
-        "titulo": "Locally Processed Data",
-        "texto": "ImgWii, JSON Reader, and MD Reader run completely in-memory inside your browser without uploading files to any server.",
-        "items": [
-          "Your images, JSON, and Markdown files never leave your device.",
-          "Contact or Feedback submissions are stored locally in your session history."
-        ]
-      },
-      {
-        "num": "02",
-        "icono": "fa-solid fa-globe",
-        "titulo": "Live Queries (SEO Test & Speed Test)",
-        "texto": "When you analyze a public URL in /en/seo-test or /en/speed-test, that URL is queried via Google PageSpeed API and our metadata endpoint.",
-        "items": [
-          "Only the public URL you explicitly enter is queried.",
-          "We never index or publish your audit results."
-        ]
-      },
-      {
-        "num": "03",
-        "icono": "fa-solid fa-shield-halved",
-        "titulo": "Security & HTTPS",
-        "texto": "{app} is served entirely over HTTPS on Cloudflare Workers with active security headers.",
-        "items": [
-          "TLS-encrypted connections across all routes.",
-          "Direct privacy inquiries: {correo}."
-        ]
-      }
-    ]
-  },
-  "contacto": {
-    "page_title": "Contact",
-    "badge": "📬 Direct Contact · {app}",
-    "titulo_start": "Let's Talk About",
-    "titulo_highlight": "{app}",
-    "desc": "Have a tool idea, spotted a bug, or want to collaborate? Reach out directly.",
-    "card_wa_tit": "Official Web Channel",
-    "card_wa_btn": "Visit {app}",
-    "card_mail_tit": "Direct Email",
-    "card_mail_btn": "Send Email",
-    "card_sede_tit": "Author & Project",
-    "card_sede_btn": "Browse Tools",
-    "card_plat_tit": "Status & Version",
-    "form_tit": "Send Us a Message",
-    "form_desc": "Your message is saved in your local history and helps us improve {app}.",
-    "lbl_nombre": "Full Name *",
-    "ph_nombre": "e.g. John Carter",
-    "lbl_correo": "Email Address *",
-    "ph_correo": "john@my-business.com",
-    "lbl_asunto": "Subject / Tool *",
-    "ph_asunto": "e.g. Suggestion for Speed Test or ImgWii",
-    "lbl_mensaje": "Message *",
-    "ph_mensaje": "Tell us what improvement or feature you'd like to see...",
-    "btn_enviar": "Send Message",
-    "exito_tit": "Message Saved!",
-    "exito_desc": "Thank you for your message. You can also write directly to {correo} for a quick reply.",
-    "btn_nuevo": "Send Another Message"
   },
   "feedback": {
-    "page_title": "Feedback",
-    "badge": "⭐ Your Opinion Improves {app}",
-    "titulo_start": "Share Your",
-    "titulo_highlight": "Experience",
-    "desc": "Help us keep refining the speed and usefulness of {app} ({slogan}).",
-    "lbl_rating": "Overall Rating *",
-    "lbl_cat": "Evaluated Tool *",
-    "cats": [
-      "ImgWii (WebP & Resize)",
-      "JSON Reader & MD Reader",
-      "SEO Test & Meta Tags",
-      "Speed Test (Core Web Vitals)",
-      "Learn & Guides"
-    ],
-    "lbl_nombre": "Your Name (Optional)",
-    "ph_nombre": "e.g. John Carter",
-    "lbl_comentario": "Your Comment or Suggestion *",
-    "ph_comentario": "What was most useful or what should we improve in v2?",
-    "btn_enviar": "Submit Feedback",
-    "exito_tit": "Thank You for Your Feedback!",
-    "exito_desc": "Your rating has been recorded and helps us build an even better v2.",
-    "btn_nuevo": "Submit Another Review"
-  },
-  "mas": {
-    "page_title": "More Tools",
-    "badge": "📱 Full Menu · {app}",
-    "titulo_start": "More on",
-    "titulo_highlight": "{app}",
-    "desc": "Access the rest of our developer tools and project information.",
-    "tools_title": "Additional Tools",
-    "about_title": "Info & Legal",
-    "ajustes_label": "API Settings",
-    "extra_subs": {
-      "aprender": "Astro, CF & Resend Guides",
-      "ajustes": "Google PageSpeed Keys"
-    }
+    "page_title": "Feedback & Suggestions",
+    "badge": "Your Voice Matters · {marca}",
+    "titulo_start": "Help Us",
+    "titulo_highlight": "Keep Improving",
+    "desc": "Tell us what you loved about your Huacachina tour or what small detail we can make even better.",
+    "lbl_rating": "How would you rate your experience? *",
+    "lbl_cat": "Topic *",
+    "cats": ["Tours & Guides", "Gear & Safety", "Photos & Bonfire", "Website & Booking", "Other suggestion"],
+    "lbl_nombre": "Your name (optional)",
+    "ph_nombre": "e.g. Sam W.",
+    "lbl_comentario": "Comment or suggestion *",
+    "ph_comentario": "Share what stood out or what we can improve...",
+    "btn_enviar": "Send Feedback",
+    "exito_tit": "Thank You for Sharing!",
+    "exito_desc": "Your feedback helps us deliver the best adventure in the dunes of Huacachina.",
+    "btn_nuevo": "Leave another note"
   }
 }

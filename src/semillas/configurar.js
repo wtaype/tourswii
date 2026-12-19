@@ -51,7 +51,8 @@ export const configurar = {
     privacidad: '/privacidad',
     terminos: '/terminos',
     cookies: '/cookies',
-    reclamos: '/reclamos'
+    reclamos: '/libro-de-reclamaciones',
+    redes: '/redes'
   },
 
   canalesOficiales: {
@@ -89,7 +90,7 @@ export const configurar = {
     { id: 'privacidad', href: '/privacidad', icono: 'fa-solid fa-shield-halved' },
     { id: 'terminos', href: '/terminos', icono: 'fa-solid fa-file-contract' },
     { id: 'cookies', href: '/cookies', icono: 'fa-solid fa-cookie-bite' },
-    { id: 'reclamos', href: '/reclamos', icono: 'fa-solid fa-book-open' }
+    { id: 'reclamos', href: '/libro-de-reclamaciones', icono: 'fa-solid fa-book-open' }
   ]
 };
 

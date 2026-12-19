@@ -1,0 +1,115 @@
+---
+// src/feature/acercas/secciones/NotFound.astro
+// Página 404 compacta (ES/EN auto-detectado por URL · temática dunas de Huacachina · tokens witema)
+const LINKS_ES = [
+  { href: '/tours/', ico: 'fa-solid fa-person-snowboarding', t: 'Tours', d: 'Sandboard, bodyboard y camping' },
+  { href: '/reservar/', ico: 'fa-solid fa-calendar-check', t: 'Reservar', d: 'Cupos diarios sin comisiones' },
+  { href: '/blogs/', ico: 'fa-solid fa-compass', t: 'Blogs', d: 'Guías de Ica y Huacachina' },
+  { href: '/noticias/', ico: 'fa-solid fa-bullhorn', t: 'Noticias', d: 'Promos y temporada vigente' }
+];
+const EN_COPY = {
+  badge: 'Route not found · Huacachina',
+  title: 'Looks like this trail drifted into the dunes',
+  desc: 'The page you are looking for does not exist or has moved. Jump back to the oasis and keep exploring.',
+  tips: [
+    'Tip: sunset departures check in at 2:50 PM at Hospedaje Hawka.',
+    'Tip: pro waxed boards, boots & helmets are included on our tours.',
+    'Tip: book direct with no extra platform commissions.'
+  ],
+  home: 'Back to Home',
+  tours: 'Explore Tours',
+  head: 'Quick routes to get back on track',
+  links: [
+    { href: '/en/tours/', t: 'Tours', d: 'Sandboard, bodyboard & camping' },
+    { href: '/en/reservar/', t: 'Book Now', d: 'Daily spots, zero commissions' },
+    { href: '/en/blogs/', t: 'Blogs', d: 'Ica & Huacachina guides' },
+    { href: '/en/noticias/', t: 'News', d: 'Current promos & updates' }
+  ]
+};
+---
+
+<section class="nf-wrap" id="nfRoot" data-en={JSON.stringify(EN_COPY)}>
+  <div class="conwii">
+    <div class="nf-card">
+      <div class="nf-badge"><i class="fa-solid fa-compass" aria-hidden="true"></i> <span data-nf="badge">Ruta no encontrada · Huacachina</span></div>
+
+      <div class="nf-digits" aria-label="404">
+        <span class="nf-num">4</span>
+        <button type="button" class="nf-orb" id="nfOrb" aria-label="Cambiar consejo">
+          <i class="fa-solid fa-compass" aria-hidden="true"></i>
+        </button>
+        <span class="nf-num">4</span>
+      </div>
+
+      <h1 class="nf-title" data-nf="title">Parece que este camino se perdió en las dunas</h1>
+      <p class="nf-desc" data-nf="desc">La página que buscas no existe o cambió de ruta. Vuelve al oasis y sigue explorando Huacachina.</p>
+
+      <button type="button" class="nf-tip" id="nfTipBtn">
+        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+        <span data-nf="tip">Consejo: las salidas sunset hacen check-in 2:50 PM en Hospedaje Hawka.</span>
+      </button>
+
+      <div class="nf-acts">
+        <a href="/" class="nf-btn is-pri" data-nf-href="home"><i class="fa-solid fa-house" aria-hidden="true"></i> <span data-nf="home">Volver al Inicio</span></a>
+        <a href="/tours/" class="nf-btn" data-nf-href="tours"><i class="fa-solid fa-person-snowboarding" aria-hidden="true"></i> <span data-nf="tours">Ver Tours</span></a>
+      </div>
+
+      <p class="nf-head" data-nf="head">Rutas rápidas para volver al viaje</p>
+      <div class="nf-grid">
+        {LINKS_ES.map((l) => (
+          <a href={l.href} class="nf-link">
+            <span class="nf-link-ico" aria-hidden="true"><i class={l.ico}></i></span>
+            <strong>{l.t}</strong>
+            <small>{l.d}</small>
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script is:inline>
+  (() => {
+    const bind = () => {
+      const root = document.getElementById('nfRoot');
+      if (!root || root.dataset.ready === '1') return;
+      root.dataset.ready = '1';
+      let tips = [
+        'Consejo: las salidas sunset hacen check-in 2:50 PM en Hospedaje Hawka.',
+        'Consejo: incluimos tablas enceradas, botas rígidas y casco.',
+        'Consejo: reserva directo sin comisiones extra.'
+      ];
+      if (/^\/en(\/|$)/.test(location.pathname)) {
+        try {
+          const en = JSON.parse(root.dataset.en || '{}');
+          document.documentElement.lang = 'en';
+          ['badge', 'title', 'desc', 'home', 'tours', 'head'].forEach((k) => {
+            const el = root.querySelector(`[data-nf="${k}"]`);
+            if (el && en[k]) el.textContent = en[k];
+          });
+          root.querySelector('[data-nf-href="home"]')?.setAttribute('href', '/en/');
+          root.querySelector('[data-nf-href="tours"]')?.setAttribute('href', '/en/tours/');
+          if (Array.isArray(en.tips) && en.tips.length) { tips = en.tips; const tEl = root.querySelector('[data-nf="tip"]'); if (tEl) tEl.textContent = tips[0]; }
+          root.querySelectorAll('.nf-link').forEach((card, i) => {
+            const it = en.links?.[i]; if (!it) return;
+            card.setAttribute('href', it.href);
+            const st = card.querySelector('strong'); const sm = card.querySelector('small');
+            if (st) st.textContent = it.t; if (sm) sm.textContent = it.d;
+          });
+        } catch {}
+      }
+      let idx = 0;
+      const orb = document.getElementById('nfOrb');
+      const tipEl = root.querySelector('[data-nf="tip"]');
+      const rotar = () => {
+        idx = (idx + 1) % tips.length;
+        if (tipEl) tipEl.textContent = tips[idx];
+        if (orb) { orb.classList.remove('is-pop'); void orb.offsetWidth; orb.classList.add('is-pop'); }
+      };
+      orb?.addEventListener('click', rotar);
+      document.getElementById('nfTipBtn')?.addEventListener('click', rotar);
+    };
+    bind();
+    document.addEventListener('astro:page-load', bind);
+  })();
+</script>

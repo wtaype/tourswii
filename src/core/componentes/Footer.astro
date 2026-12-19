@@ -3,7 +3,6 @@
 // Pie global (Img 9 · 100% dinámico desde negocio/negocioIdiomas/tours · tokens witema.css · Luz/Noche)
 import { buildWaUrl } from '@semillas';
 import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
-import { datosTours, getTourLang } from '@feature/personal/modulos/productos/dataProductos.js';
 import { buildRuta, langPrincipal, type Idioma } from '@idioma';
 
 interface Props {
@@ -30,21 +29,63 @@ const PAGO_ICO = (p = '') => {
   return 'fa-solid fa-money-bill-wave';
 };
 
-const toursLinks = (datosTours || [])
-  .filter((t: any) => t?.activo !== false && t?.slug)
-  .slice(0, 4)
-  .map((t: any) => ({
-    titulo: getTourLang(t, idioma, true)?.titulo || t.slug,
-    href: buildRuta(`/${t.slug}`, idioma)
-  }));
-
 const redesActivas = (redes || []).filter((r: any) => r?.visible !== false && r?.url && /^https?:\/\//i.test(String(r.url))).slice(0, 4);
 
 const UI: Record<string, Record<string, string>> = {
-  es: { desc: 'Operador local de aventuras en las dunas de Huacachina, Ica, Perú. Sandboard con botas pro, bodyboard, buggies 4x4, fogata y cócteles al atardecer.', chLbl: 'CANALES & REDES OFICIALES:', pages: 'Páginas & Tours', allTours: 'Todos los Tours', news: 'Noticias & Promos', pack: 'Qué Llevar a las Dunas', blog: 'Blogs & Guías de Ica', faq: 'Preguntas Frecuentes', payTit: 'Medios de Pago y Horarios', paySub: 'Aceptamos los siguientes medios de pago sin recargos adicionales:', daily: 'Salida Diaria', recTit: 'Libro de Reclamaciones', recSub: 'Conforme al Código de Protección y Defensa del Consumidor de INDECOPI.', recBtn: 'Libro Virtual', recOk: 'Libro Virtual 100% Conforme', rights: 'Todos los derechos reservados.', top: 'Volver arriba', priv: 'Privacidad', terms: 'Términos', cook: 'Cookies' },
-  en: { desc: 'Local adventure operator in the dunes of Huacachina, Ica, Peru. Pro sandboarding, bodyboard, 4x4 buggies, sunset bonfire & cocktails.', chLbl: 'OFFICIAL CHANNELS:', pages: 'Pages & Tours', allTours: 'All Tours', news: 'News & Promos', pack: 'What to Pack', blog: 'Blogs & Ica Guides', faq: 'FAQ', payTit: 'Payment Methods & Schedule', paySub: 'Accepted payment methods with zero hidden fees:', daily: 'Daily Departure', recTit: 'Complaints Book', recSub: 'Virtual consumer complaints book in accordance with Peruvian law (INDECOPI).', recBtn: 'Virtual Book', recOk: '100% Compliant', rights: 'All rights reserved.', top: 'Back to top', priv: 'Privacy', terms: 'Terms', cook: 'Cookies' }
+  es: {
+    desc: 'Operador local de aventuras en las dunas de Huacachina, Ica, Perú. Sandboard con botas pro, bodyboard, buggies 4x4, fogata y cócteles al atardecer.',
+    chLbl: 'CANALES & REDES OFICIALES:',
+    pages: 'Páginas Oficiales',
+    nosotros: 'Nosotros',
+    terminos: 'Términos de Servicio',
+    privacidad: 'Política de Privacidad',
+    cookies: 'Política de Cookies',
+    contacto: 'Contacto y Sede',
+    feedback: 'Feedback y Sugerencias',
+    allTours: 'Todos los Tours',
+    blog: 'Blogs & Guías',
+    payTit: 'Medios de Pago y Horarios',
+    paySub: 'Aceptamos los siguientes medios de pago sin recargos adicionales:',
+    daily: 'Salida Diaria',
+    recTit: 'Libro de Reclamaciones',
+    recSub: 'Conforme al Código de Protección y Defensa del Consumidor de INDECOPI.',
+    recOk: 'Libro Virtual 100% Conforme',
+    rights: 'Todos los derechos reservados.',
+    top: 'Volver arriba'
+  },
+  en: {
+    desc: 'Local adventure operator in the dunes of Huacachina, Ica, Peru. Pro sandboarding, bodyboard, 4x4 buggies, sunset bonfire & cocktails.',
+    chLbl: 'OFFICIAL CHANNELS:',
+    pages: 'Official Pages',
+    nosotros: 'About Us',
+    terminos: 'Terms of Service',
+    privacidad: 'Privacy Policy',
+    cookies: 'Cookie Policy',
+    contacto: 'Contact & Base',
+    feedback: 'Feedback & Suggestions',
+    allTours: 'All Tours',
+    blog: 'Blogs & Guides',
+    payTit: 'Payment Methods & Schedule',
+    paySub: 'Accepted payment methods with zero hidden fees:',
+    daily: 'Daily Departure',
+    recTit: 'Complaints Book',
+    recSub: 'Virtual consumer complaints book in accordance with Peruvian law (INDECOPI).',
+    recOk: '100% Compliant Virtual Book',
+    rights: 'All rights reserved.',
+    top: 'Back to top'
+  }
 };
 const ui = UI[idioma] || UI.es;
+const paginasOficiales = [
+  { href: buildRuta('/nosotros', idioma), lbl: ui.nosotros },
+  { href: buildRuta('/terminos', idioma), lbl: ui.terminos },
+  { href: buildRuta('/privacidad', idioma), lbl: ui.privacidad },
+  { href: buildRuta('/cookies', idioma), lbl: ui.cookies },
+  { href: buildRuta('/contacto', idioma), lbl: ui.contacto },
+  { href: buildRuta('/feedback', idioma), lbl: ui.feedback },
+  { href: buildRuta('/tours', idioma), lbl: ui.allTours },
+  { href: buildRuta('/blogs', idioma), lbl: ui.blog }
+];
 ---
 
 <footer class="sb-footer" id="pie">
@@ -61,32 +102,27 @@ const ui = UI[idioma] || UI.es;
           </div>
         </a>
         <p class="sb-ft-desc">{ui.desc}</p>
-        {redesActivas.length > 0 && (
-          <>
-            <span class="sb-ft-lbl">{ui.chLbl}</span>
-            <div class="sb-ft-socials">
-              {redesActivas.map((r: any) => (
-                <a href={r.url} target="_blank" rel="noopener noreferrer" class="sb-ft-chip">
-                  <i class={r.icono || 'fa-solid fa-link'} aria-hidden="true"></i>
-                  <span>{r.nombre}</span>
-                </a>
-              ))}
-            </div>
-          </>
-        )}
+        <span class="sb-ft-lbl">{ui.chLbl}</span>
+        <div class="sb-ft-socials">
+          {redesActivas.map((r: any) => (
+            <a href={r.url} target="_blank" rel="noopener noreferrer" class="sb-ft-chip">
+              <i class={r.icono || 'fa-solid fa-link'} aria-hidden="true"></i>
+              <span>{r.nombre}</span>
+            </a>
+          ))}
+          <a href="/redes/" class="sb-ft-chip is-linkwii" aria-label="LinkWii — Official Links">
+            <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+            <span>LinkWii</span>
+          </a>
+        </div>
       </div>
 
       <div class="sb-ft-col">
-        <h3 class="sb-ft-h"><i class="fa-solid fa-compass" aria-hidden="true"></i> {ui.pages}</h3>
+        <h3 class="sb-ft-h"><i class="fa-solid fa-landmark" aria-hidden="true"></i> {ui.pages}</h3>
         <ul class="sb-ft-links">
-          {toursLinks.map((t: any) => (
-            <li><a href={t.href}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>{t.titulo}</span></a></li>
+          {paginasOficiales.map((p) => (
+            <li><a href={p.href} data-astro-prefetch="viewport"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>{p.lbl}</span></a></li>
           ))}
-          <li><a href={buildRuta('/tours', idioma)}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>{ui.allTours}</span></a></li>
-          <li><a href={buildRuta('/blogs', idioma)}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>{ui.blog}</span></a></li>
-          <li><a href={buildRuta('/noticias', idioma)}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>{ui.news}</span></a></li>
-          <li><a href={`${homeHref}#que-llevar`}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>{ui.pack}</span></a></li>
-          <li><a href={`${homeHref}#faq`}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>{ui.faq}</span></a></li>
         </ul>
       </div>
 
@@ -110,11 +146,16 @@ const ui = UI[idioma] || UI.es;
       <div class="sb-ft-col">
         <h3 class="sb-ft-h"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {ui.recTit}</h3>
         <p class="sb-ft-sub">{ui.recSub}</p>
-        <a href={buildRuta('/reclamos', idioma)} class="sb-ft-rec" data-astro-prefetch="viewport">
-          <span class="sb-ft-rec-box">
-            <strong>{ui.recTit}</strong>
-            <i class="fa-solid fa-book-open" aria-hidden="true"></i>
-          </span>
+        <a href={buildRuta('/libro-de-reclamaciones', idioma)} class="sb-ft-rec" data-astro-prefetch="viewport">
+          <img
+            src="/repowii/libro-de-reclamaciones.webp"
+            alt={ui.recTit}
+            width="196"
+            height="56"
+            class="sb-ft-rec-img"
+            loading="lazy"
+            decoding="async"
+          />
           <small>{ui.recOk}</small>
         </a>
         {contacto.whatsapp && (
@@ -127,12 +168,7 @@ const ui = UI[idioma] || UI.es;
 
     <div class="sb-ft-bottom">
       <p>© {year} {marca.nombreComercial || 'Sand Board Evolution'} · {marca.sede || 'Huacachina, Ica, Perú'}. {ui.rights}</p>
-      <div class="sb-ft-bot-links">
-        <a href={buildRuta('/privacidad', idioma)}>{ui.priv}</a>
-        <a href={buildRuta('/terminos', idioma)}>{ui.terms}</a>
-        <a href={buildRuta('/cookies', idioma)}>{ui.cook}</a>
-        <a href="#hero" class="sb-ft-top"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i> {ui.top}</a>
-      </div>
+      <a href="#wimain" class="sb-ft-top"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i> {ui.top}</a>
     </div>
   </div>
 </footer>

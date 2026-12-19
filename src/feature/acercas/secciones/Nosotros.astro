@@ -1,25 +1,31 @@
 ---
 // src/feature/acercas/secciones/Nosotros.astro
-// 🏛️ Página Nosotros (0 Imágenes · Puro Texto Estructurado + Gráficos CSS · 0ms · .conwii 85vw)
-
+// Página Nosotros · 100% dinámico desde D1 negocio + negocioIdiomas (0 imágenes · .conwii 81vw)
 import { getFeatureLang, langPrincipal, type Idioma } from '@idioma';
-import { WII_INFO, rellenarWii } from '../lib/wiiVars';
+import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
 
 interface Props {
   idioma?: Idioma;
 }
 
 const { idioma = langPrincipal } = Astro.props;
-const locales = import.meta.glob<Record<string, any>>('../idioma/*.json', {
-  eager: true,
-  import: 'default'
-});
-const t = rellenarWii(getFeatureLang(locales, idioma).nosotros || {});
+const locales = import.meta.glob<Record<string, any>>('../idioma/*.json', { eager: true, import: 'default' });
+const { marca, contacto, tarifas } = datosApp;
+const appLang = getAppLang(datosApp, idioma);
+const nombre = marca.nombreComercial || 'Sand Board Evolution';
+const sede = marca.sede || 'Huacachina, Ica, Perú';
+const rating = Number(tarifas.rating) > 0 ? `${tarifas.rating}★` : '4.9★';
+const resenas = Number(tarifas.reservasQ) > 0 ? `${tarifas.reservasQ}+` : '688+';
+const horario = contacto.checkinHorario || appLang.horario || '2:50 PM – 3:20 PM';
+const correo = String(contacto.correo || '').trim();
 
-const tituloHighlight = t.titulo_highlight || '';
-const historiaP1 = t.historia_p1 || '';
-const historiaP2 = t.historia_p2 || '';
+const fill = (v: any): any => typeof v === 'string'
+  ? v.replaceAll('{marca}', nombre).replaceAll('{sede}', sede).replaceAll('{rating}', rating).replaceAll('{resenas}', resenas).replaceAll('{horario}', horario)
+  : Array.isArray(v) ? v.map(fill)
+  : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).map(([k, val]) => [k, fill(val)]))
+  : v;
 
+const t = fill(getFeatureLang(locales, idioma).nosotros || {});
 const metricas = Array.isArray(t.metricas) ? t.metricas : [];
 const valores = Array.isArray(t.valores) ? t.valores : [];
 const proceso = Array.isArray(t.proceso) ? t.proceso : [];
@@ -28,49 +34,30 @@ const pilares = Array.isArray(t.pilares) ? t.pilares : [];
 
 <section class="acercas-page-wrap" aria-label={t.page_title || 'Nosotros'}>
   <div class="conwii">
-    <!-- Encabezado Corporativo -->
     <header class="acercas-hero-header">
-      {t.badge && <div class="acercas-badge-pill">{t.badge}</div>}
-      <h1 class="acercas-hero-title">
-        {t.titulo_start} {tituloHighlight && <span>{tituloHighlight}</span>}
-      </h1>
+      {t.badge && <div class="acercas-badge-pill"><i class="fa-solid fa-mountain-sun" aria-hidden="true"></i> <span>{t.badge}</span></div>}
+      <h1 class="acercas-hero-title">{t.titulo_start} {t.titulo_highlight && <span>{t.titulo_highlight}</span>}</h1>
       {t.desc && <p class="acercas-hero-desc">{t.desc}</p>}
 
       <div class="acercas-meta-strip">
-        <span class="acercas-meta-chip">
-          <i class="fa-solid fa-code"></i>
-          <span>{WII_INFO.by}</span>
-        </span>
-        <span class="acercas-meta-chip">
-          <i class="fa-solid fa-envelope"></i>
-          <span>{WII_INFO.correo}</span>
-        </span>
-        <span class="acercas-meta-chip">
-          <i class="fa-solid fa-bolt"></i>
-          <span>v{WII_INFO.version} · {WII_INFO.slogan}</span>
-        </span>
+        <span class="acercas-meta-chip"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span>{contacto.referencia ? `${contacto.referencia} · ${sede}` : sede}</span></span>
+        <span class="acercas-meta-chip"><i class="fa-solid fa-star" aria-hidden="true"></i> <span>{rating} · {resenas}</span></span>
+        <span class="acercas-meta-chip"><i class="fa-regular fa-clock" aria-hidden="true"></i> <span>{horario}</span></span>
+        {correo && <span class="acercas-meta-chip"><i class="fa-solid fa-envelope" aria-hidden="true"></i> <span>{correo}</span></span>}
       </div>
     </header>
 
-    <!-- Bloque 1: Historia + Gráficos de Métricas (0 imágenes) -->
     <div class="nosotros-intro-grid">
       <article class="nosotros-story-card">
         <div class="nosotros-story-body">
           <h2 class="nosotros-story-title">{t.historia_titulo}</h2>
-          <p class="nosotros-story-text">{historiaP1}</p>
-          {historiaP2 && <p class="nosotros-story-text">{historiaP2}</p>}
+          <p class="nosotros-story-text">{t.historia_p1}</p>
+          {t.historia_p2 && <p class="nosotros-story-text">{t.historia_p2}</p>}
           {t.historia_p3 && <p class="nosotros-story-text">{t.historia_p3}</p>}
         </div>
-
         <div class="nosotros-mv-grid">
-          <div class="nosotros-mv-box">
-            <h3>{t.mision_tit}</h3>
-            <p>{t.mision_desc}</p>
-          </div>
-          <div class="nosotros-mv-box">
-            <h3>{t.vision_tit}</h3>
-            <p>{t.vision_desc}</p>
-          </div>
+          <div class="nosotros-mv-box"><h3>{t.mision_tit}</h3><p>{t.mision_desc}</p></div>
+          <div class="nosotros-mv-box"><h3>{t.vision_tit}</h3><p>{t.vision_desc}</p></div>
         </div>
       </article>
 
@@ -83,16 +70,13 @@ const pilares = Array.isArray(t.pilares) ? t.pilares : [];
                 <span class="nosotros-metric-label">{m.label}</span>
                 <strong class="nosotros-metric-val">{m.valor}</strong>
               </div>
-              <div class="nosotros-metric-track">
-                <div class="nosotros-metric-fill" data-pct={m.pct}></div>
-              </div>
+              <div class="nosotros-metric-track"><div class="nosotros-metric-fill" style={`width:${m.pct || '90%'}`}></div></div>
             </div>
           ))}
         </div>
       </aside>
     </div>
 
-    <!-- Bloque 2: Principios de Cultura Técnica -->
     {valores.length > 0 && (
       <div class="nosotros-block-section">
         <h2 class="nosotros-block-heading">{t.valores_titulo}</h2>
@@ -108,7 +92,6 @@ const pilares = Array.isArray(t.pilares) ? t.pilares : [];
       </div>
     )}
 
-    <!-- Bloque 3: Metodología de Ingeniería en 4 Fases -->
     {proceso.length > 0 && (
       <div class="nosotros-block-section">
         <h2 class="nosotros-block-heading">{t.proceso_titulo}</h2>
@@ -124,16 +107,13 @@ const pilares = Array.isArray(t.pilares) ? t.pilares : [];
       </div>
     )}
 
-    <!-- Bloque 4: Pilares de Garantía -->
     {pilares.length > 0 && (
       <div class="nosotros-block-section">
         <h2 class="nosotros-block-heading">{t.pilares_titulo}</h2>
         <div class="nosotros-pilares-grid">
           {pilares.map((p: any) => (
             <article class="nosotros-pilar-card">
-              <div class="nosotros-pilar-icon">
-                <i class={p.icono}></i>
-              </div>
+              <div class="nosotros-pilar-icon"><i class={p.icono} aria-hidden="true"></i></div>
               <h3>{p.titulo}</h3>
               <p>{p.desc}</p>
             </article>
