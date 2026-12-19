@@ -105,6 +105,7 @@
 .gl-tag-cat { top: 8px; left: 8px; text-transform: uppercase; letter-spacing: 0.03em; }
 .gl-tag-src { top: 8px; right: 8px; }
 .gl-tag-src.is-r2 { background: rgba(16, 185, 129, 0.9); color: #ffffff; }
+.gl-tag-src.is-d1 { background: rgba(2, 132, 199, 0.92); color: #ffffff; }
 .gl-tag-kb { bottom: 8px; right: 8px; font-family: ui-monospace, monospace; }
 
 .gl-body { padding: 11px 12px; display: grid; gap: 8px; align-content: space-between; }
@@ -140,6 +141,9 @@
 .gl-ico-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .gl-ico-btn.is-pin { background: var(--mco-light); border-color: var(--color-primary); color: var(--color-primary); }
 .gl-ico-btn.is-del:hover:not(:disabled) { border-color: #ef4444; color: #ef4444; }
+.gl-ico-btn.is-d1 { border-color: var(--border-accent); color: var(--color-primary); }
+.gl-ico-btn.is-d1:hover:not(:disabled) { background: var(--mco-light); border-color: var(--color-primary); color: var(--color-primary); }
+.gl-ico-btn:disabled { opacity: 0.65; cursor: wait; }
 .gl-ico-btn.is-lock { opacity: 0.45; cursor: help; }
 
 @media (max-width: 1200px) { .gl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

@@ -11,6 +11,7 @@ import {
   actualizarMetaImagen,
   autoHidratarGaleria,
   eliminarImagenGaleria,
+  guardarImagenD1,
   obtenerGaleriaLocal,
   sincronizarGaleriaNube,
   subirImagenGaleria
@@ -67,11 +68,19 @@ export function inicializarGaleria() {
 
     grid.innerHTML = visibles.map((img) => {
       const esR2 = img.origen === 'r2';
+      const enD1 = Boolean(img.actualizado);
+      const srcLabel = esR2 ? 'R2' : (enD1 ? 'Repo · D1' : 'Repo');
+      const srcCls = esR2 ? 'is-r2' : (enD1 ? 'is-d1' : '');
+      const accionFinal = esR2
+        ? `<button type="button" class="gl-ico-btn is-del" data-act="del" data-id="${esc(img.id)}" data-witip="Eliminar de R2 y Galería"><i class="fa-solid fa-trash"></i></button>`
+        : enD1
+          ? `<button type="button" class="gl-ico-btn is-lock" data-act="del" data-id="${esc(img.id)}" data-witip="Protegida en /repowii/ · Guardada en D1"><i class="fa-solid fa-lock"></i></button>`
+          : `<button type="button" class="gl-ico-btn is-d1" data-act="d1" data-id="${esc(img.id)}" data-witip="Guardar en D1"><i class="fa-solid fa-cloud-arrow-up"></i></button>`;
       return `<article class="gl-card ${img.pin ? 'is-pin' : ''}" data-id="${esc(img.id)}">
         <div class="gl-thumb-box">
           <img src="${esc(img.url)}" alt="${esc(img.alt)}" class="gl-thumb wi_img_clickable" loading="lazy" />
           <span class="gl-tag-cat">${esc(img.categoria)}</span>
-          <span class="gl-tag-src ${esR2 ? 'is-r2' : ''}">${esR2 ? 'R2' : 'Repo'}</span>
+          <span class="gl-tag-src ${srcCls}">${srcLabel}</span>
           <span class="gl-tag-kb">${img.pesoKb} KB</span>
         </div>
         <div class="gl-body">
@@ -94,9 +103,7 @@ export function inicializarGaleria() {
             <button type="button" class="gl-ico-btn" data-act="md" data-url="${esc(img.url)}" data-alt="${esc(img.alt)}" data-witip="Copiar Markdown ![alt](url)">MD</button>
             <button type="button" class="gl-ico-btn ${img.pin ? 'is-pin' : ''}" data-act="pin" data-id="${esc(img.id)}" data-witip="${img.pin ? 'Desfijar' : 'Fijar arriba'}"><i class="fa-solid fa-thumbtack"></i></button>
             <button type="button" class="gl-ico-btn" data-act="edit" data-witip="Editar Alt y Categoría"><i class="fa-solid fa-pen"></i></button>
-            <button type="button" class="gl-ico-btn ${esR2 ? 'is-del' : 'is-lock'}" data-act="del" data-id="${esc(img.id)}" data-witip="${esR2 ? 'Eliminar de R2 y Galería' : 'Imagen fija del repositorio (/repowii/)'}">
-              <i class="fa-solid ${esR2 ? 'fa-trash' : 'fa-lock'}"></i>
-            </button>
+            ${accionFinal}
           </div>
         </div>
       </article>`;
@@ -244,6 +251,23 @@ export function inicializarGaleria() {
       await actualizarMetaImagen(id, { pin: !item.pin });
       lista = obtenerGaleriaLocal();
       renderGrid();
+      return;
+    }
+
+    if (act === 'd1') {
+      const htmlPrev = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
+      try {
+        await guardarImagenD1(id);
+        lista = obtenerGaleriaLocal();
+        renderGrid();
+        Notificacion('Foto guardada en D1.', 'success');
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = htmlPrev;
+        Notificacion(err?.message || 'No se pudo guardar en D1.', 'error');
+      }
       return;
     }
 

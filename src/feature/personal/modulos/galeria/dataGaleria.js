@@ -35,10 +35,32 @@ export function ordenarGaleria(lista = []) {
   });
 }
 
+function fusionarConSemillas(remotos = []) {
+  const porUrl = new Map();
+  const d1Ids = new Set();
+  let maxId = BASE_GALERIA_ID - 1;
+  for (const raw of (Array.isArray(remotos) ? remotos : [])) {
+    const n = normalizarImagen(raw);
+    if (!n.url) continue;
+    porUrl.set(n.url, n);
+    d1Ids.add(Number(n.id));
+    maxId = Math.max(maxId, Number(n.id) || 0);
+  }
+  for (const sem of galeriaSemillaLista()) {
+    if (porUrl.has(sem.url)) continue;
+    const sid = Number(sem.id);
+    const idLibre = d1Ids.has(sid) ? ++maxId : sid;
+    d1Ids.add(idLibre);
+    maxId = Math.max(maxId, idLibre);
+    porUrl.set(sem.url, normalizarImagen({ ...sem, id: idLibre, actualizado: '' }, idLibre));
+  }
+  return [...porUrl.values()];
+}
+
 export function obtenerGaleriaLocal() {
   const cache = getls(STORAGE_KEY_GALERIA);
-  const src = Array.isArray(cache) && cache.length ? cache : galeriaSemillaLista();
-  return ordenarGaleria(src.map((g, i) => normalizarImagen(g, BASE_GALERIA_ID + i)));
+  const src = Array.isArray(cache) && cache.length ? cache : [];
+  return ordenarGaleria(fusionarConSemillas(src));
 }
 
 function guardarLocal(lista) {
@@ -49,6 +71,11 @@ function guardarLocal(lista) {
     window.dispatchEvent(new CustomEvent(EVENTO_GALERIA_ACTUALIZADA, { detail: ordenadas }));
   }
   return ordenadas;
+}
+
+function upsertLocal(item) {
+  const n = normalizarImagen(item);
+  return guardarLocal([n, ...obtenerGaleriaLocal().filter((x) => x.url !== n.url)]);
 }
 
 async function reqGaleriaApi(path, method = 'GET', body = undefined) {
@@ -68,8 +95,7 @@ export async function autoHidratarGaleria(forzar = false) {
   try {
     const data = await reqGaleriaApi('/api/gestor/galeria');
     const rem = Array.isArray(data.imagenes) ? data.imagenes : [];
-    if (!rem.length) return obtenerGaleriaLocal();
-    return guardarLocal(rem.map(normalizarImagen));
+    return guardarLocal(fusionarConSemillas(rem));
   } catch {
     return obtenerGaleriaLocal();
   }
@@ -94,13 +120,22 @@ export async function subirImagenGaleria(file, categoria = 'Sandboard') {
     fecha: fechaHoy()
   }, nextId);
 
-  guardarLocal([nuevo, ...obtenerGaleriaLocal().filter((x) => x.url !== nuevo.url)]);
+  upsertLocal(nuevo);
   reqGaleriaApi('/api/gestor/galeria', 'POST', { datos: { ...nuevo, id: Number(nuevo.id) } })
-    .then((out) => {
-      if (out.imagen) guardarLocal([normalizarImagen(out.imagen), ...obtenerGaleriaLocal().filter((x) => x.url !== nuevo.url)]);
-    })
+    .then((out) => { if (out.imagen) upsertLocal(out.imagen); })
     .catch(() => {});
   return nuevo;
+}
+
+export async function guardarImagenD1(id) {
+  const item = obtenerGaleriaLocal().find((x) => String(x.id) === String(id));
+  if (!item) throw new Error('Imagen no encontrada.');
+  const out = await reqGaleriaApi('/api/gestor/galeria', 'POST', { datos: { ...item, id: Number(item.id) } });
+  const guardada = out.imagen
+    ? normalizarImagen(out.imagen)
+    : normalizarImagen({ ...item, actualizado: out.actualizado || new Date().toISOString() });
+  upsertLocal(guardada);
+  return guardada;
 }
 
 export async function actualizarMetaImagen(id, cambios = {}) {
@@ -110,7 +145,13 @@ export async function actualizarMetaImagen(id, cambios = {}) {
   const actualizado = normalizarImagen({ ...actual[idx], ...cambios, id: actual[idx].id });
   actual[idx] = actualizado;
   guardarLocal(actual);
-  await reqGaleriaApi('/api/gestor/galeria', 'POST', { datos: { ...actualizado, id: Number(actualizado.id) } }).catch(() => {});
+  try {
+    const out = await reqGaleriaApi('/api/gestor/galeria', 'POST', { datos: { ...actualizado, id: Number(actualizado.id) } });
+    if (out.imagen) {
+      upsertLocal(out.imagen);
+      return normalizarImagen(out.imagen);
+    }
+  } catch {}
   return actualizado;
 }
 
@@ -136,13 +177,10 @@ export async function sincronizarGaleriaNube() {
     reqGaleriaApi('/api/gestor/galeria')
   ]);
 
-  const porUrl = new Map(obtenerGaleriaLocal().map((x) => [x.url, x]));
-  if (resD1.status === 'fulfilled' && Array.isArray(resD1.value?.imagenes)) {
-    for (const r of resD1.value.imagenes) {
-      const n = normalizarImagen(r);
-      porUrl.set(n.url, n);
-    }
-  }
+  const base = resD1.status === 'fulfilled' && Array.isArray(resD1.value?.imagenes)
+    ? fusionarConSemillas(resD1.value.imagenes)
+    : obtenerGaleriaLocal();
+  const porUrl = new Map(base.map((x) => [x.url, x]));
 
   let nextId = [...porUrl.values()].reduce((m, x) => Math.max(m, Number(x.id) || BASE_GALERIA_ID - 1), BASE_GALERIA_ID - 1) + 1;
   const nuevos = [];
@@ -166,9 +204,15 @@ export async function sincronizarGaleriaNube() {
     }
   }
 
-  const finalLista = guardarLocal([...porUrl.values()]);
   if (nuevos.length) {
-    await reqGaleriaApi('/api/gestor/galeria', 'POST', { lote: nuevos.map((n) => ({ ...n, id: Number(n.id) })) }).catch(() => {});
+    const out = await reqGaleriaApi('/api/gestor/galeria', 'POST', { lote: nuevos.map((n) => ({ ...n, id: Number(n.id) })) }).catch(() => null);
+    if (Array.isArray(out?.imagenes)) {
+      for (const r of out.imagenes) {
+        const n = normalizarImagen(r);
+        porUrl.set(n.url, n);
+      }
+    }
   }
+  const finalLista = guardarLocal([...porUrl.values()]);
   return { lista: finalLista, r2Ok: resR2.status === 'fulfilled' };
 }
