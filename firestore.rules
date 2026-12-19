@@ -44,11 +44,5 @@ service cloud.firestore {
       allow get, list: if vincular() || esDueno(resource.data.userId);
       allow update: if vincular() && esDueno(request.resource.data.userId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userId']);
     }
-
-    // 4. Temporal -> D1 (Fase 6 elimina estas 4 lineas)
-    match /{col}/{id} {
-      allow read: if col in ['blogs', 'galeria'];
-      allow write: if col in ['blogs', 'galeria'] && esGestor();
-    }
   }
 }

@@ -1,0 +1,269 @@
+---
+// src/feature/personal/modulos/clientes/tabs/General.astro
+// Pestaña General: Directorio CRM (clientes 70000001+) + Panel Derecho (Recordatorio / Confirmar / Agradecer / Agregar)
+interface Props {
+  tours: Array<{ id: number; slug: string; titulo: string; usd: number; pen: number; horarios: string[] }>;
+  fechaDef: string;
+}
+const { tours, fechaDef } = Astro.props;
+---
+
+<div class="cl-pane" id="clPaneGeneral">
+  <div class="cl-gen-grid">
+    <!-- Columna Izquierda: Directorio -->
+    <section class="cl-card-box">
+      <div class="cl-box-head">
+        <h2><i class="fa-solid fa-address-book" aria-hidden="true"></i> Directorio</h2>
+        <div class="cl-mini-pills" id="clDirPills">
+          <button type="button" class="cl-filter is-active" data-dir-filtro="todos">Todos <b id="clDirAllCnt">0</b></button>
+          <button type="button" class="cl-filter" data-dir-filtro="cuenta">Con cuenta <b id="clDirAccCnt">0</b></button>
+          <button type="button" class="cl-filter" data-dir-filtro="sin">Sin cuenta <b id="clDirNoAccCnt">0</b></button>
+        </div>
+      </div>
+
+      <div class="cl-dir-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" id="clDirSearch" class="cl-inp is-full" placeholder="Buscar nombre, #70000001, correo o WhatsApp..." aria-label="Buscar clientes" />
+      </div>
+
+      <div class="cl-table-wrap">
+        <table class="cl-table">
+          <thead>
+            <tr>
+              <th>Cliente ID</th>
+              <th>Viajero</th>
+              <th>Contacto</th>
+              <th>Reservas</th>
+              <th class="is-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="clDirBody">
+            <tr><td colspan="5" class="cl-td-empty">Cargando directorio de clientes...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Columna Derecha: Centro de Acción Rápida (4 modos) -->
+    <aside class="cl-card-box cl-action-box">
+      <div class="cl-box-head">
+        <h2>Gestionar clientes</h2>
+        <button type="button" class="cl-btn-ghost" id="clActClear" title="Limpiar formulario">
+          <i class="fa-solid fa-eraser" aria-hidden="true"></i> Limpiar
+        </button>
+      </div>
+
+      <div class="cl-mode-tabs" id="clModeTabs" role="tablist">
+        <button type="button" class="cl-mode-btn" data-cl-mode="recordatorio" role="tab">
+          <i class="fa-regular fa-bell" aria-hidden="true"></i>
+          <span>Recordatorio</span>
+        </button>
+        <button type="button" class="cl-mode-btn" data-cl-mode="confirmar" role="tab">
+          <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+          <span>Confirmar</span>
+        </button>
+        <button type="button" class="cl-mode-btn" data-cl-mode="agradecer" role="tab">
+          <i class="fa-regular fa-heart" aria-hidden="true"></i>
+          <span>Agradecer</span>
+        </button>
+        <button type="button" class="cl-mode-btn is-active" data-cl-mode="agregar" role="tab">
+          <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+          <span>Agregar</span>
+        </button>
+      </div>
+
+      <!-- MODO: AGREGAR / EDITAR CLIENTE (70000001+) -->
+      <form class="cl-mode-form" id="clFormAgregar" data-mode-panel="agregar">
+        <div class="cl-mode-banner">
+          <span class="cl-mode-ico"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></span>
+          <div>
+            <small>Directorio CRM (sin crear cuenta web)</small>
+            <strong id="clNextCliLabel">Cliente #70000001</strong>
+          </div>
+        </div>
+        <input type="hidden" id="clCliEditId" value="" />
+
+        <div class="cl-fgrid">
+          <label class="cl-field">
+            <span>Nombre *</span>
+            <input type="text" id="clAddNombre" class="cl-inp is-full" placeholder="Ej. Ana" required />
+          </label>
+          <label class="cl-field">
+            <span>Apellidos</span>
+            <input type="text" id="clAddApellidos" class="cl-inp is-full" placeholder="Opcional" />
+          </label>
+          <label class="cl-field">
+            <span>Correo electrónico *</span>
+            <input type="email" id="clAddEmail" class="cl-inp is-full" placeholder="ana@correo.com" required />
+          </label>
+          <label class="cl-field">
+            <span>WhatsApp / Celular</span>
+            <input type="tel" id="clAddWa" class="cl-inp is-full" placeholder="+51 987 654 321" />
+          </label>
+        </div>
+
+        <label class="cl-field">
+          <span>Idioma preferido</span>
+          <select id="clAddIdioma" class="cl-sel is-full">
+            <option value="es">Español (ES)</option>
+            <option value="en">English (EN)</option>
+            <option value="pt">Português (PT)</option>
+            <option value="fr">Français (FR)</option>
+            <option value="de">Deutsch (DE)</option>
+            <option value="nl">Nederlands (NL)</option>
+            <option value="it">Italiano (IT)</option>
+            <option value="ja">日本語 (JA)</option>
+            <option value="zh">中文 (ZH)</option>
+            <option value="ko">한국어 (KO)</option>
+          </select>
+        </label>
+
+        <label class="cl-field">
+          <span>Notas internas (opcional)</span>
+          <textarea id="clAddNotas" class="cl-inp is-full is-area" rows="2" placeholder="Solo visible para el equipo..."></textarea>
+        </label>
+
+        <p class="cl-hint">
+          <i class="fa-solid fa-lock" aria-hidden="true"></i>
+          Solo guarda la ficha en tu directorio. Cuando el viajero cree su cuenta con este correo, se vinculará solo.
+        </p>
+
+        <button type="submit" class="cl-btn-pri" id="clBtnSaveCli">
+          <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+          <span>Guardar cliente</span>
+        </button>
+      </form>
+
+      <!-- MODO: CONFIRMAR / CREAR RESERVA MANUAL (#600001+ · Doc ID 5 chars) -->
+      <form class="cl-mode-form" id="clFormConfirmar" data-mode-panel="confirmar" hidden>
+        <div class="cl-mode-banner is-ok">
+          <span class="cl-mode-ico"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span>
+          <div>
+            <small>Reserva confirmada + enlace ?n=</small>
+            <strong id="clNextResLabel">Reserva #600001</strong>
+          </div>
+        </div>
+
+        <label class="cl-field">
+          <span>Tour *</span>
+          <select id="clResTour" class="cl-sel is-full">
+            {tours.map((t) => (
+              <option value={t.id} data-slug={t.slug} data-titulo={t.titulo} data-usd={t.usd} data-pen={t.pen} data-horarios={t.horarios.join('|')}>
+                #{t.id} · {t.titulo} (${t.usd} USD)
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <div class="cl-fgrid">
+          <label class="cl-field">
+            <span>Nombre viajero *</span>
+            <input type="text" id="clResNombre" class="cl-inp is-full" placeholder="Ej. Ana López" required />
+          </label>
+          <label class="cl-field">
+            <span>Correo *</span>
+            <input type="email" id="clResEmail" class="cl-inp is-full" placeholder="ana@correo.com" required />
+          </label>
+          <label class="cl-field">
+            <span>WhatsApp</span>
+            <input type="tel" id="clResWa" class="cl-inp is-full" placeholder="+51 987 654 321" />
+          </label>
+          <label class="cl-field">
+            <span>Viajeros (1–40)</span>
+            <input type="number" id="clResPax" class="cl-inp is-full" min="1" max="40" value="1" />
+          </label>
+          <label class="cl-field">
+            <span>Fecha *</span>
+            <input type="date" id="clResFecha" class="cl-inp is-full" value={fechaDef} required />
+          </label>
+          <label class="cl-field">
+            <span>Turno *</span>
+            <select id="clResHora" class="cl-sel is-full"></select>
+          </label>
+          <label class="cl-field">
+            <span>Moneda</span>
+            <select id="clResMoneda" class="cl-sel is-full">
+              <option value="usd">USD ($)</option>
+              <option value="pen">PEN (S/)</option>
+            </select>
+          </label>
+          <label class="cl-field">
+            <span>Precio unit.</span>
+            <input type="number" id="clResPrecio" class="cl-inp is-full" step="0.01" min="0" value={tours[0]?.usd ?? 40} />
+          </label>
+        </div>
+
+        <label class="cl-field">
+          <span>Notas (opcional)</span>
+          <textarea id="clResNotas" class="cl-inp is-full is-area" rows="2" placeholder="Observaciones del tour..."></textarea>
+        </label>
+
+        <button type="submit" class="cl-btn-pri" id="clBtnCrearRes">
+          <i class="fa-solid fa-check-double" aria-hidden="true"></i>
+          <span>Guardar y preparar WhatsApp</span>
+        </button>
+      </form>
+
+      <!-- MODO: RECORDATORIO / AGRADECER (WhatsApp 1 clic + preview en vivo) -->
+      <form class="cl-mode-form" id="clFormMensaje" data-mode-panel="mensaje" hidden>
+        <div class="cl-mode-banner" id="clMsgBanner">
+          <span class="cl-mode-ico"><i class="fa-regular fa-bell" aria-hidden="true"></i></span>
+          <div>
+            <small id="clMsgSub">Antes del tour · Hospedaje Hawka</small>
+            <strong id="clMsgTit">Recordatorio por WhatsApp</strong>
+          </div>
+        </div>
+
+        <div class="cl-fgrid">
+          <label class="cl-field">
+            <span>Nombre *</span>
+            <input type="text" id="clMsgNombre" class="cl-inp is-full" placeholder="Ej. Ana López" required />
+          </label>
+          <label class="cl-field">
+            <span>WhatsApp</span>
+            <input type="tel" id="clMsgWa" class="cl-inp is-full" placeholder="+51 987 654 321" />
+          </label>
+        </div>
+
+        <label class="cl-field">
+          <span>Tour asociado</span>
+          <select id="clMsgTour" class="cl-sel is-full">
+            {tours.map((t) => (
+              <option value={t.slug} data-titulo={t.titulo} data-id={t.id}>#{t.id} · {t.titulo}</option>
+            ))}
+          </select>
+        </label>
+
+        <div class="cl-fgrid" id="clMsgExtraRow">
+          <label class="cl-field">
+            <span>Fecha</span>
+            <input type="date" id="clMsgFecha" class="cl-inp is-full" value={fechaDef} />
+          </label>
+          <label class="cl-field">
+            <span>Turno / Código</span>
+            <input type="text" id="clMsgHora" class="cl-inp is-full" placeholder="3:00 PM" value="3:00 PM" />
+          </label>
+        </div>
+
+        <label class="cl-field">
+          <span>Mensaje de WhatsApp</span>
+          <textarea id="clMsgTexto" class="cl-inp is-full is-area" rows="4"></textarea>
+        </label>
+
+        <p class="cl-hint">
+          <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+          Se abre WhatsApp con el mensaje y enlace listos.
+        </p>
+
+        <div class="cl-msg-acts">
+          <button type="button" class="cl-btn-sec" id="clBtnCopyMsg">
+            <i class="fa-regular fa-copy" aria-hidden="true"></i> Copiar
+          </button>
+          <button type="submit" class="cl-btn-wa" id="clBtnSendMsgWa">
+            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Abrir WhatsApp
+          </button>
+        </div>
+      </form>
+    </aside>
+  </div>
+</div>

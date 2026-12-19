@@ -94,7 +94,7 @@ export function inicializarGaleria() {
             <button type="button" class="gl-ico-btn" data-act="md" data-url="${esc(img.url)}" data-alt="${esc(img.alt)}" data-witip="Copiar Markdown ![alt](url)">MD</button>
             <button type="button" class="gl-ico-btn ${img.pin ? 'is-pin' : ''}" data-act="pin" data-id="${esc(img.id)}" data-witip="${img.pin ? 'Desfijar' : 'Fijar arriba'}"><i class="fa-solid fa-thumbtack"></i></button>
             <button type="button" class="gl-ico-btn" data-act="edit" data-witip="Editar Alt y Categoría"><i class="fa-solid fa-pen"></i></button>
-            <button type="button" class="gl-ico-btn ${esR2 ? 'is-del' : 'is-lock'}" data-act="del" data-id="${esc(img.id)}" data-witip="${esR2 ? 'Eliminar de R2 y Firestore' : 'Imagen fija del repositorio (/repowii/)'}">
+            <button type="button" class="gl-ico-btn ${esR2 ? 'is-del' : 'is-lock'}" data-act="del" data-id="${esc(img.id)}" data-witip="${esR2 ? 'Eliminar de R2 y Galería' : 'Imagen fija del repositorio (/repowii/)'}">
               <i class="fa-solid ${esR2 ? 'fa-trash' : 'fa-lock'}"></i>
             </button>
           </div>
@@ -239,7 +239,7 @@ export function inicializarGaleria() {
     }
 
     if (act === 'pin') {
-      const item = lista.find((x) => x.id === id);
+      const item = lista.find((x) => String(x.id) === String(id));
       if (!item) return;
       await actualizarMetaImagen(id, { pin: !item.pin });
       lista = obtenerGaleriaLocal();
@@ -248,7 +248,7 @@ export function inicializarGaleria() {
     }
 
     if (act === 'del') {
-      const item = lista.find((x) => x.id === id);
+      const item = lista.find((x) => String(x.id) === String(id));
       if (!item) return;
       if (item.origen !== 'r2') {
         return Notificacion('Las fotos fijas de /repowii/ están protegidas del borrado.', 'info');
@@ -260,7 +260,7 @@ export function inicializarGaleria() {
         await eliminarImagenGaleria(id);
         lista = obtenerGaleriaLocal();
         renderGrid();
-        Notificacion('Imagen eliminada de R2 y Firestore.', 'success');
+        Notificacion('Imagen eliminada de R2 y D1.', 'success');
       }
     }
   });
@@ -279,7 +279,7 @@ export function inicializarGaleria() {
       const res = await sincronizarGaleriaNube();
       lista = res.lista;
       renderGrid();
-      Notificacion(res.r2Ok ? 'Galería sincronizada con R2 y Firestore.' : 'Firestore sincronizado (R2 requiere Worker activo).', 'success');
+      Notificacion(res.r2Ok ? 'Galería sincronizada con R2 y D1.' : 'Galería D1 sincronizada (R2 requiere Worker activo).', 'success');
     } catch {
       Notificacion('Error sincronizando galería.', 'error');
     } finally {

@@ -23,7 +23,14 @@ import {
   crearReviewD1,
   listarReviewsGestorD1,
   gestionarReviewD1,
-  MAX_FOTOS_REVIEW
+  MAX_FOTOS_REVIEW,
+  leerBlogsD1,
+  guardarBlogsLoteD1,
+  eliminarBlogD1,
+  guardarAjustesBlogD1,
+  leerGaleriaD1,
+  guardarGaleriaLoteD1,
+  eliminarImagenD1
 } from './src/semillas/tablas/tablas.js';
 
 const AUTH_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -357,6 +364,47 @@ const GESTOR_RUTAS = {
       }
       const res = await autoSembrarTourswii(db, auth.uid);
       return json({ ok: true, recurso, filas: res.filas, actualizado: res.actualizado }, 200, {}, db);
+    }
+  },
+  blogs: {
+    reqDb: true,
+    GET: async ({ url, db }) => json({ ok: true, ...(await leerBlogsD1(db, (url.searchParams.get('lang') || '').trim().toLowerCase())) }, 200, {}, db),
+    POST: async ({ request, auth, db }) => {
+      const body = await leerJsonReq(request, false);
+      const lista = Array.isArray(body?.lote) ? body.lote : (body?.datos ? [body.datos] : [body]);
+      const saved = await guardarBlogsLoteD1(db, lista, { userId: auth.uid });
+      return json(saved.ok ? saved : { ok: false, error: saved.error }, saved.ok ? 200 : (saved.status || 400), {}, db);
+    },
+    DELETE: async ({ request, url, db }) => {
+      const body = await leerJsonReq(request, false);
+      const del = await eliminarBlogD1(db, url.searchParams.get('id') || body?.id);
+      return json(del.ok ? del : { ok: false, error: del.error }, del.ok ? 200 : (del.status || 400), {}, db);
+    }
+  },
+  'blogs-ajustes': {
+    reqDb: true,
+    GET: async ({ db }) => { const r = await leerBlogsD1(db); return json({ ok: true, datos: r.ajustes, enD1: r.enD1Ajustes, actualizado: r.actualizado }, 200, {}, db); },
+    POST: async ({ request, db }) => {
+      const payload = await leerJsonReq(request);
+      if (!payload) return json({ ok: false, error: 'JSON inválido' }, 400);
+      return json(await guardarAjustesBlogD1(db, payload), 200, {}, db);
+    }
+  },
+  galeria: {
+    reqDb: true,
+    GET: async ({ db }) => json({ ok: true, ...(await leerGaleriaD1(db)) }, 200, {}, db),
+    POST: async ({ request, auth, db }) => {
+      const body = await leerJsonReq(request, false);
+      const lista = Array.isArray(body?.lote) ? body.lote : (body?.datos ? [body.datos] : [body]);
+      const saved = await guardarGaleriaLoteD1(db, lista, { userId: auth.uid });
+      return json(saved.ok ? saved : { ok: false, error: saved.error }, saved.ok ? 200 : (saved.status || 400), {}, db);
+    },
+    DELETE: async ({ request, env, url, db }) => {
+      const body = await leerJsonReq(request, false);
+      const del = await eliminarImagenD1(db, url.searchParams.get('id') || body?.id);
+      if (!del.ok) return json({ ok: false, error: del.error }, del.status || 400, {}, db);
+      if (del.origen === 'r2' && del.key) await borrarMediaR2(env, url.origin, [del.key]);
+      return json({ ok: true, id: del.id }, 200, {}, db);
     }
   },
   ai: { POST: async ({ request, env }) => runAiProxy(request, env) },

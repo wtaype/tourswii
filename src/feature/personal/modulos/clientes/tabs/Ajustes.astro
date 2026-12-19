@@ -1,0 +1,69 @@
+---
+// src/feature/personal/modulos/clientes/tabs/Ajustes.astro
+// Pestaña Ajustes: Plantillas WhatsApp editables + Contadores atómicos (clientes/ajustes y reservas/ajustes)
+import { linkweb } from '@wii';
+---
+
+<div class="cl-pane" id="clPaneAjustes" hidden>
+  <div class="cl-aj-grid">
+    <section class="cl-card-box">
+      <div class="cl-box-head">
+        <h2><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Plantillas de WhatsApp</h2>
+        <button type="button" class="cl-btn-ghost" id="clAjReset">
+          <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Restaurar
+        </button>
+      </div>
+      <p class="cl-sub-sm">
+        Variables disponibles: <code>{'{nombre}'}</code> <code>{'{codigo}'}</code> <code>{'{reservaId}'}</code> <code>{'{tour}'}</code> <code>{'{fecha}'}</code> <code>{'{hora}'}</code> <code>{'{pax}'}</code> <code>{'{total}'}</code> <code>{'{punto}'}</code> <code>{'{enlace}'}</code> <code>{'{resenaUrl}'}</code>
+      </p>
+
+      <form id="clFormAjustes" class="cl-aj-form">
+        <label class="cl-field">
+          <span>Recordatorio previo al tour</span>
+          <textarea id="clTplRec" class="cl-inp is-full is-area" rows="3"></textarea>
+        </label>
+        <label class="cl-field">
+          <span>Confirmación de reserva</span>
+          <textarea id="clTplConf" class="cl-inp is-full is-area" rows="3"></textarea>
+        </label>
+        <label class="cl-field">
+          <span>Agradecimiento post-tour (pide reseña D1)</span>
+          <textarea id="clTplAgr" class="cl-inp is-full is-area" rows="3"></textarea>
+        </label>
+
+        <button type="submit" class="cl-btn-pri" id="clBtnSaveAj">
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+          <span>Guardar plantillas</span>
+        </button>
+      </form>
+    </section>
+
+    <aside class="cl-card-box">
+      <div class="cl-box-head">
+        <h2><i class="fa-solid fa-database" aria-hidden="true"></i> Contadores &amp; Dominio</h2>
+      </div>
+      <div class="cl-aj-stats">
+        <div class="cl-aj-row">
+          <span>Último <b>clienteId</b></span>
+          <strong class="cl-mono" id="clAjUltCli">70000000</strong>
+        </div>
+        <div class="cl-aj-row">
+          <span>Último <b>reservaId</b></span>
+          <strong class="cl-mono" id="clAjUltRes">600000</strong>
+        </div>
+        <div class="cl-aj-row">
+          <span>Dirección web oficial</span>
+          <strong class="cl-mono is-url" id="clAjLinkweb">{linkweb}</strong>
+        </div>
+        <div class="cl-aj-row">
+          <span>Envío de correos</span>
+          <span class="cl-chip is-pendiente">Próximamente</span>
+        </div>
+      </div>
+      <p class="cl-hint">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        Cuando actives tu dominio oficial, todos los enlaces de reserva y el envío de correos se actualizarán automáticamente.
+      </p>
+    </aside>
+  </div>
+</div>

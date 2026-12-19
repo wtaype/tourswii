@@ -12,7 +12,10 @@ const RECURSOS_D1 = new Map([
   ['tourswii', 'app'],
   ['tours', 'tours'],
   ['productos', 'tours'],
-  ['ajustesTours', 'ajustes-tours']
+  ['ajustesTours', 'ajustes-tours'],
+  ['blogs', 'blogs'],
+  ['blogs-ajustes', 'blogs-ajustes'],
+  ['galeria', 'galeria']
 ]);
 
 const COOLDOWN_SEG = 30;
@@ -406,7 +409,7 @@ export function actualizarCentral({
     persistir: async () => {
       if (recursoD1) {
         const out = await reqD1Gestor(`/api/gestor/${recursoD1}`, 'POST', { datos: limpios });
-        const datoFinal = out.tour || out.datos || limpios;
+        const datoFinal = out.tour || out.blog || out.imagen || out.datos || limpios;
         return { emitir: listaStorage === undefined ? datoFinal : undefined, extra: { datos: datoFinal, out } };
       }
 

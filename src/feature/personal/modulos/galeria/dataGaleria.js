@@ -1,74 +1,48 @@
 // src/feature/personal/modulos/galeria/dataGaleria.js
-// 🖼️ Capa Canónica de Galería (R2 env.MEDIA + 1 único doc Map galeria/principal + Caché 0ms)
-import galeriaSemilla from '@semillas/galeria.json';
+// Capa Canónica de Galería en Cloudflare D1 (`galeria 40001+` INTEGER + R2 env.MEDIA — 0 Firestore)
+
+import {
+  BASE_GALERIA_ID,
+  galeriaSemillaLista,
+  normalizarImagenDto
+} from '@semillas/tablas/galeriaTabla.js';
 import { eliminarObjetoR2, listarObjetosR2, subirImagenR2 } from '@core/servicios/r2Storage.js';
-import { wiFirebaseUID } from '@widev/firebaseuid.js';
 import { getls, savels } from '@widev/storage.js';
-import { loadDb } from '@feature/auth/firebaseLoader.js';
+import { obtenerHeadersGestor } from '@servicios/firebase.js';
 
 export const COLECCION_GALERIA = 'galeria';
-export const DOC_GALERIA_ID = 'principal';
 export const STORAGE_KEY_GALERIA = 'tw_galeria_cache';
 export const EVENTO_GALERIA_ACTUALIZADA = 'wi:galeria-actualizado';
 export const CATEGORIAS_GALERIA = ['Sandboard', 'Bodyboard', 'Sunset & Fogata', 'Equipo', 'Branding', 'General'];
+export { BASE_GALERIA_ID };
 
 const TS_KEY = `${STORAGE_KEY_GALERIA}_ts`;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const fechaHoy = () => new Date().toISOString().slice(0, 10).replace(/-/g, '/');
 
-const toMs = (v, fb = Date.now()) => {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v?.toMillis === 'function') return v.toMillis();
-  if (typeof v?.seconds === 'number') return v.seconds * 1000;
-  const parsed = Date.parse(String(v || ''));
-  return Number.isFinite(parsed) ? parsed : fb;
-};
-
 const carpetaDesdeCat = (cat = 'general') =>
   String(cat || 'general').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'general';
 
-export function normalizarImagen(raw = {}) {
-  const ahora = Date.now();
-  const url = String(raw.url || '').trim();
-  const key = String(raw.key || (url.startsWith('/media/') ? url.slice(7) : '')).trim();
-  const origen = raw.origen === 'r2' || url.startsWith('/media/') || /^https?:\/\/.*r2/i.test(url) ? 'r2' : 'repo';
-  const nombre = String(raw.nombre || key.split('/').pop() || url.split('/').pop() || 'imagen.webp').trim();
-  const id = String(raw.id || '').trim().length >= 8 ? String(raw.id).trim() : wiFirebaseUID(20);
-  const altBase = nombre.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim();
-
-  return {
-    id,
-    key,
-    url,
-    nombre,
-    alt: String(raw.alt || raw.titulo || altBase || 'Fotografía Huacachina').trim(),
-    origen,
-    categoria: String(raw.categoria || 'General').trim() || 'General',
-    pesoKb: Math.max(1, Math.round(Number(raw.pesoKb || raw.size / 1024 || 60))),
-    dimensiones: String(raw.dimensiones || 'WebP HD').trim(),
-    pin: Boolean(raw.pin),
-    fecha: String(raw.fecha || fechaHoy()).slice(0, 10).replace(/-/g, '/'),
-    creado: toMs(raw.creado, ahora),
-    actualizado: toMs(raw.actualizado, ahora)
-  };
+export function normalizarImagen(raw = {}, fallbackId = BASE_GALERIA_ID) {
+  const dto = normalizarImagenDto(raw, fallbackId);
+  return { ...dto, id: String(dto.id) };
 }
 
 export function ordenarGaleria(lista = []) {
   return [...(lista || [])].sort((a, b) => {
     if (Boolean(a.pin) !== Boolean(b.pin)) return a.pin ? -1 : 1;
-    if ((b.actualizado || 0) !== (a.actualizado || 0)) return (b.actualizado || 0) - (a.actualizado || 0);
-    return (b.creado || 0) - (a.creado || 0);
+    return (Number(b.id) || 0) - (Number(a.id) || 0);
   });
 }
 
 export function obtenerGaleriaLocal() {
   const cache = getls(STORAGE_KEY_GALERIA);
-  const src = Array.isArray(cache) && cache.length ? cache : (Array.isArray(galeriaSemilla) ? galeriaSemilla : []);
-  return ordenarGaleria(src.map(normalizarImagen));
+  const src = Array.isArray(cache) && cache.length ? cache : galeriaSemillaLista();
+  return ordenarGaleria(src.map((g, i) => normalizarImagen(g, BASE_GALERIA_ID + i)));
 }
 
 function guardarLocal(lista) {
-  const ordenadas = ordenarGaleria(lista.map(normalizarImagen));
+  const ordenadas = ordenarGaleria(lista.map((g, i) => normalizarImagen(g, BASE_GALERIA_ID + i)));
   savels(STORAGE_KEY_GALERIA, ordenadas, null);
   savels(TS_KEY, Date.now(), null);
   if (typeof window !== 'undefined') {
@@ -77,34 +51,13 @@ function guardarLocal(lista) {
   return ordenadas;
 }
 
-function serializarMapa(lista = []) {
-  const map = {};
-  for (const item of lista) map[item.id] = item;
-  return map;
-}
-
-async function escribirMapaCompleto(lista) {
-  const { db, doc, setDoc, serverTimestamp } = await loadDb();
-  const u = getls('wismile');
-  await setDoc(doc(db, COLECCION_GALERIA, DOC_GALERIA_ID), {
-    imagenes: serializarMapa(lista),
-    total: lista.length,
-    userId: u?.uid || '',
-    actualizado: serverTimestamp()
-  });
-}
-
-async function upsertClaveFirestore(item, listaCompleta) {
-  try {
-    const { db, doc, updateDoc, serverTimestamp } = await loadDb();
-    await updateDoc(doc(db, COLECCION_GALERIA, DOC_GALERIA_ID), {
-      [`imagenes.${item.id}`]: item,
-      total: listaCompleta.length,
-      actualizado: serverTimestamp()
-    });
-  } catch {
-    await escribirMapaCompleto(listaCompleta);
-  }
+async function reqGaleriaApi(path, method = 'GET', body = undefined) {
+  const headers = await obtenerHeadersGestor(true);
+  if (!headers) throw new Error('Sesión de gestor no disponible.');
+  const res = await fetch(path, { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || out.ok === false) throw new Error(out.error || `Error D1 (${res.status})`);
+  return out;
 }
 
 export async function autoHidratarGaleria(forzar = false) {
@@ -113,24 +66,10 @@ export async function autoHidratarGaleria(forzar = false) {
     return obtenerGaleriaLocal();
   }
   try {
-    const { db, doc, getDoc } = await loadDb();
-    const snap = await getDoc(doc(db, COLECCION_GALERIA, DOC_GALERIA_ID));
-    if (!snap.exists()) return obtenerGaleriaLocal();
-
-    const rem = snap.data()?.imagenes || {};
-    const porId = new Map(obtenerGaleriaLocal().map((x) => [x.id, x]));
-    const porKey = new Map([...porId.values()].map((x) => [x.key || x.url, x]));
-    let cambio = false;
-
-    for (const r of Object.values(rem)) {
-      const norm = normalizarImagen(r);
-      const previo = porId.get(norm.id) || porKey.get(norm.key || norm.url);
-      if (!previo || norm.actualizado > previo.actualizado) {
-        porId.set(norm.id, norm);
-        cambio = true;
-      }
-    }
-    return cambio ? guardarLocal([...porId.values()]) : obtenerGaleriaLocal();
+    const data = await reqGaleriaApi('/api/gestor/galeria');
+    const rem = Array.isArray(data.imagenes) ? data.imagenes : [];
+    if (!rem.length) return obtenerGaleriaLocal();
+    return guardarLocal(rem.map(normalizarImagen));
   } catch {
     return obtenerGaleriaLocal();
   }
@@ -140,8 +79,9 @@ export async function subirImagenGaleria(file, categoria = 'Sandboard') {
   const cat = String(categoria || 'Sandboard').trim() || 'Sandboard';
   const res = await subirImagenR2(file, carpetaDesdeCat(cat));
   const alt = (file.name || 'imagen').replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim();
+  const nextId = obtenerGaleriaLocal().reduce((m, x) => Math.max(m, Number(x.id) || BASE_GALERIA_ID - 1), BASE_GALERIA_ID - 1) + 1;
   const nuevo = normalizarImagen({
-    id: wiFirebaseUID(20),
+    id: nextId,
     key: res.key,
     url: res.url,
     nombre: res.key.split('/').pop(),
@@ -151,92 +91,84 @@ export async function subirImagenGaleria(file, categoria = 'Sandboard') {
     pesoKb: res.pesoKb,
     dimensiones: res.dimensiones,
     pin: false,
-    fecha: fechaHoy(),
-    creado: Date.now(),
-    actualizado: Date.now()
-  });
+    fecha: fechaHoy()
+  }, nextId);
 
-  const siguiente = guardarLocal([nuevo, ...obtenerGaleriaLocal().filter((x) => x.url !== nuevo.url)]);
-  upsertClaveFirestore(nuevo, siguiente).catch(() => {});
+  guardarLocal([nuevo, ...obtenerGaleriaLocal().filter((x) => x.url !== nuevo.url)]);
+  reqGaleriaApi('/api/gestor/galeria', 'POST', { datos: { ...nuevo, id: Number(nuevo.id) } })
+    .then((out) => {
+      if (out.imagen) guardarLocal([normalizarImagen(out.imagen), ...obtenerGaleriaLocal().filter((x) => x.url !== nuevo.url)]);
+    })
+    .catch(() => {});
   return nuevo;
 }
 
 export async function actualizarMetaImagen(id, cambios = {}) {
   const actual = obtenerGaleriaLocal();
-  const idx = actual.findIndex((x) => x.id === id);
+  const idx = actual.findIndex((x) => String(x.id) === String(id));
   if (idx < 0) return null;
-
-  const actualizado = normalizarImagen({ ...actual[idx], ...cambios, id: actual[idx].id, actualizado: Date.now() });
+  const actualizado = normalizarImagen({ ...actual[idx], ...cambios, id: actual[idx].id });
   actual[idx] = actualizado;
-  const siguiente = guardarLocal(actual);
-  await upsertClaveFirestore(actualizado, siguiente).catch(() => {});
+  guardarLocal(actual);
+  await reqGaleriaApi('/api/gestor/galeria', 'POST', { datos: { ...actualizado, id: Number(actualizado.id) } }).catch(() => {});
   return actualizado;
 }
 
 export async function eliminarImagenGaleria(id) {
   const actual = obtenerGaleriaLocal();
-  const target = actual.find((x) => x.id === id);
+  const target = actual.find((x) => String(x.id) === String(id));
   if (!target) return { ok: false, error: 'Imagen no encontrada.' };
   if (target.origen !== 'r2') return { ok: false, error: 'Imagen fija del repositorio (/repowii/).' };
 
-  if (target.key) await eliminarObjetoR2(target.key);
-  const siguiente = guardarLocal(actual.filter((x) => x.id !== target.id));
-
+  const siguiente = guardarLocal(actual.filter((x) => String(x.id) !== String(target.id)));
   try {
-    const { db, doc, updateDoc, deleteField, serverTimestamp } = await loadDb();
-    await updateDoc(doc(db, COLECCION_GALERIA, DOC_GALERIA_ID), {
-      [`imagenes.${target.id}`]: deleteField(),
-      total: siguiente.length,
-      actualizado: serverTimestamp()
-    });
+    await reqGaleriaApi(`/api/gestor/galeria?id=${encodeURIComponent(target.id)}`, 'DELETE');
   } catch {
-    escribirMapaCompleto(siguiente).catch(() => {});
+    if (target.key) await eliminarObjetoR2(target.key).catch(() => {});
   }
   return { ok: true, lista: siguiente };
 }
 
-/** Fusiona bucket R2 real + doc galeria/principal (1 Read) + semilla /repowii/ sin duplicar archivos en R2. */
+/** Fusiona bucket R2 + D1 galeria + semilla /repowii/ sin duplicar URLs. */
 export async function sincronizarGaleriaNube() {
-  const { db, doc, getDoc } = await loadDb();
-  const [resR2, snapFs] = await Promise.allSettled([
+  const [resR2, resD1] = await Promise.allSettled([
     listarObjetosR2(),
-    getDoc(doc(db, COLECCION_GALERIA, DOC_GALERIA_ID))
+    reqGaleriaApi('/api/gestor/galeria')
   ]);
 
-  const mapa = new Map(obtenerGaleriaLocal().map((x) => [x.id, x]));
-  const porClave = () => new Map([...mapa.values()].map((x) => [x.key || x.url, x]));
-
-  if (snapFs.status === 'fulfilled' && snapFs.value.exists()) {
-    const rem = snapFs.value.data()?.imagenes || {};
-    for (const r of Object.values(rem)) {
-      const norm = normalizarImagen(r);
-      mapa.set(norm.id, norm);
+  const porUrl = new Map(obtenerGaleriaLocal().map((x) => [x.url, x]));
+  if (resD1.status === 'fulfilled' && Array.isArray(resD1.value?.imagenes)) {
+    for (const r of resD1.value.imagenes) {
+      const n = normalizarImagen(r);
+      porUrl.set(n.url, n);
     }
   }
 
+  let nextId = [...porUrl.values()].reduce((m, x) => Math.max(m, Number(x.id) || BASE_GALERIA_ID - 1), BASE_GALERIA_ID - 1) + 1;
+  const nuevos = [];
   if (resR2.status === 'fulfilled' && Array.isArray(resR2.value)) {
-    const claves = porClave();
     for (const obj of resR2.value) {
-      if (claves.has(obj.key) || claves.has(obj.url)) continue;
+      if (porUrl.has(obj.url)) continue;
       const folder = String(obj.key || '').split('/')[0];
       const catMatch = CATEGORIAS_GALERIA.find((c) => carpetaDesdeCat(c) === folder);
       const item = normalizarImagen({
-        id: wiFirebaseUID(20),
+        id: nextId++,
         key: obj.key,
         url: obj.url,
         origen: 'r2',
         categoria: catMatch || 'General',
         pesoKb: Math.max(1, Math.round((obj.size || 60000) / 1024)),
         dimensiones: 'WebP R2',
-        fecha: obj.uploaded ? String(obj.uploaded).slice(0, 10).replace(/-/g, '/') : fechaHoy(),
-        creado: obj.uploaded || Date.now(),
-        actualizado: obj.uploaded || Date.now()
+        fecha: obj.uploaded ? String(obj.uploaded).slice(0, 10).replace(/-/g, '/') : fechaHoy()
       });
-      mapa.set(item.id, item);
+      porUrl.set(item.url, item);
+      nuevos.push(item);
     }
   }
 
-  const final = guardarLocal([...mapa.values()]);
-  await escribirMapaCompleto(final).catch(() => {});
-  return { lista: final, r2Ok: resR2.status === 'fulfilled' };
+  const finalLista = guardarLocal([...porUrl.values()]);
+  if (nuevos.length) {
+    await reqGaleriaApi('/api/gestor/galeria', 'POST', { lote: nuevos.map((n) => ({ ...n, id: Number(n.id) })) }).catch(() => {});
+  }
+  return { lista: finalLista, r2Ok: resR2.status === 'fulfilled' };
 }

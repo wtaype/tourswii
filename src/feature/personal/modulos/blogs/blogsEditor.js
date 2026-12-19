@@ -516,9 +516,10 @@ export function createEditorController({ onSaved, onSelectTab, onPostChange }) {
         const baseIdActual = getVal('blLangId') || clusterId;
 
         for (const [code, trad] of Object.entries(resultados)) {
+          const assignedId = nextId++;
           nuevos.push({
-            id: wiFirebaseUID(20),
-            postId: nextId++,
+            id: String(assignedId),
+            postId: assignedId,
             lang: code,
             langId: baseIdActual,
             titulo: trad.titulo || `${titulo} (${code.toUpperCase()})`,

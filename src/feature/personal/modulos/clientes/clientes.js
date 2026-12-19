@@ -1,48 +1,41 @@
 // src/feature/personal/modulos/clientes/clientes.js
-// 👥 Controlador /personal/clientes — Reservas Directas (Firestore) + Moderación Reviews (Cloudflare D1)
+// Controlador /personal/clientes Pro — CRM (70000001+), Reservas (600001+ / ?n=), Reviews D1 y Ajustes WA
 
 import { wiSpin } from '@widev/spin.js';
 import { wiConfirmar } from '@widev/confirmar.js';
 import { Notificacion } from '@widev/mensajes.js';
+import { wicopy } from '@widev/copy.js';
 import { wiTiempo, formatearFechaHora, parseFechaD1 } from '@widev/fecha.js';
 import { wiflags } from '@widev/flags.js';
 import { imgwii } from '@widev/imgwii.js';
 import { wiGaleria } from '@widev/galeria.js';
+import { avatar as calcIniciales } from '@widev/nombre.js';
 import { filtrarOrdenarReviews, renderFotosReview, PAISES_90, CIUDADES_ISO } from '@feature/tours/lib/listaPais.js';
-import { getDb, obtenerHeadersGestor } from '@servicios/firebase.js';
-import { buildWaUrl } from '@semillas/configurar.js';
+import { obtenerHeadersGestor, getDb } from '@servicios/firebase.js';
 import { COLECCION_RESERVAS, ahoraPeru } from '@feature/reservar/reservasDb.js';
+import {
+  BASE_CLIENTE_ID,
+  BASE_RESERVA_ID,
+  PLANTILLAS_WA_DEF,
+  getFsApi,
+  cargarDatosCrm,
+  guardarClienteCrm,
+  confirmarReservaConCrm,
+  crearReservaManualCrm,
+  guardarAjustesCrm,
+  eliminarClienteCrm,
+  construirEnlaceReserva,
+  construirEnlaceResena,
+  prepararMensajeWa,
+  fmtTotal,
+  exportarReservasCsv
+} from './crmDb.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s = '') => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const ESTADOS_RES = [
-  ['pendiente', 'Pendientes'],
-  ['confirmada', 'Confirmadas'],
-  ['completada', 'Completadas'],
-  ['cancelada', 'Canceladas'],
-  ['todas', 'Todas']
-];
-
-const ESTADOS_REV = [
-  ['pendiente', 'Pendientes'],
-  ['aprobada', 'Aprobadas'],
-  ['rechazada', 'Declinadas'],
-  ['todas', 'Todas']
-];
-
-let _fsApi = null;
-const getFsApi = () => (_fsApi ||= import('firebase/firestore/lite'));
-
-const toMs = (v) => {
-  if (!v) return 0;
-  if (typeof v?.toMillis === 'function') return v.toMillis();
-  if (typeof v?.seconds === 'number') return v.seconds * 1000;
-  const p = parseFechaD1(String(v));
-  return p || Date.parse(String(v)) || 0;
-};
-
-const fmtTotal = (r = {}) => (r.moneda === 'pen' ? `S/ ${Number(r.totalEstimado || 0).toFixed(2)}` : `$ ${Number(r.totalEstimado || 0).toFixed(2)} USD`);
+const ESTADOS_RES = [['pendiente', 'Pendientes'], ['hoy', 'Hoy'], ['confirmada', 'Confirmadas'], ['completada', 'Completadas'], ['cancelada', 'Canceladas'], ['todas', 'Todas']];
+const ESTADOS_REV = [['pendiente', 'Pendientes'], ['aprobada', 'Aprobadas'], ['rechazada', 'Declinadas'], ['todas', 'Todas']];
 
 async function apiGestor(path, opts = {}) {
   const hdrs = await obtenerHeadersGestor(true);
@@ -58,184 +51,392 @@ export function inicializarClientes() {
   if (!panel || panel.dataset.clReady === '1') return;
   panel.dataset.clReady = '1';
 
-  let tab = 'reservas';
-  let estadoRes = 'pendiente';
+  const puntoOficial = panel.dataset.punto || 'Av. Ángela Perotti s/n, Huacachina (Ref: Hospedaje Hawka)';
+  const hoyIso = panel.dataset.hoy || ahoraPeru().iso;
+
+  let tab = 'general';
+  let mode = 'agregar';
+  let dirFiltro = 'todos';
+  let dirQuery = '';
+  let estadoRes = 'todas';
+  let resQuery = '';
+  let resDias = 0;
+  let resTourSlug = '';
+  let resTourId = '';
   let estadoRev = 'pendiente';
-  let tourVal = '';
-  let tourIdSel = '';
-  let diasFiltro = 0;
-  let ordenFiltro = 'recientes';
-  let queryFiltro = '';
+  let revQuery = '';
+  let revOrden = 'recientes';
+  let revTour = '';
+  let cliSelId = 0;
+
+  let clientes = [];
   let reservas = [];
   let reviews = [];
   let revConteo = {};
   let revLoaded = false;
+  let plantillasWa = { ...PLANTILLAS_WA_DEF };
+  let ultCli = BASE_CLIENTE_ID - 1;
+  let ultRes = BASE_RESERVA_ID - 1;
+  let modalCtx = { url: '', texto: '' };
 
-  const listEl = $('clMainList');
-  const filtrosEl = $('clFiltros');
   const syncBtn = $('clBtnSync');
-  const tourSel = $('clTourFilter');
+  const syncTimeEl = $('clSyncTime');
 
-  const renderFiltros = () => {
-    if (!filtrosEl) return;
-    const defs = tab === 'reservas' ? ESTADOS_RES : ESTADOS_REV;
-    const activo = tab === 'reservas' ? estadoRes : estadoRev;
-    const counts = tab === 'reservas'
-      ? {
-          pendiente: reservas.filter((r) => r.estado === 'pendiente').length,
-          confirmada: reservas.filter((r) => r.estado === 'confirmada').length,
-          completada: reservas.filter((r) => r.estado === 'completada').length,
-          cancelada: reservas.filter((r) => r.estado === 'cancelada').length,
-          todas: reservas.length
-        }
-      : { pendiente: revConteo.pendiente || 0, aprobada: revConteo.aprobada || 0, rechazada: revConteo.rechazada || 0, todas: revConteo.todas || 0 };
-
-    filtrosEl.innerHTML = defs.map(([k, lbl]) => `
-      <button type="button" class="cl-filter ${activo === k ? 'is-active' : ''}" data-cl-estado="${k}">
-        <span>${lbl}</span><b>(${counts[k] || 0})</b>
-      </button>`).join('');
-
-    if ($('clPendBadge')) $('clPendBadge').textContent = `${counts.pendiente || 0} pendientes`;
+  const syncContadores = () => {
+    if ($('clTabCliCnt')) $('clTabCliCnt').textContent = `(${clientes.length})`;
     if ($('clTabResCnt')) $('clTabResCnt').textContent = `(${reservas.length})`;
     if ($('clTabRevCnt') && revLoaded) $('clTabRevCnt').textContent = `(${revConteo.pendiente ?? reviews.length})`;
+    const editId = Number($('clCliEditId')?.value || 0);
+    if ($('clNextCliLabel')) $('clNextCliLabel').textContent = editId >= BASE_CLIENTE_ID ? `Editando #${editId}` : `Cliente #${ultCli + 1}`;
+    if ($('clNextResLabel')) $('clNextResLabel').textContent = `Reserva #${ultRes + 1}`;
+    if ($('clAjUltCli')) $('clAjUltCli').textContent = String(ultCli);
+    if ($('clAjUltRes')) $('clAjUltRes').textContent = String(ultRes);
+    if ($('clTplRec')) $('clTplRec').value = plantillasWa.recordatorio;
+    if ($('clTplConf')) $('clTplConf').value = plantillasWa.confirmar;
+    if ($('clTplAgr')) $('clTplAgr').value = plantillasWa.agradecer;
   };
 
-  const renderReservas = () => {
-    if (!listEl) return;
-    const q = queryFiltro.toLowerCase();
-    const hoyIso = ahoraPeru().iso;
-    const hoyMs = Date.parse(`${hoyIso}T00:00:00Z`) || Date.now();
+  const syncHorariosManual = () => {
+    const tourSel = $('clResTour');
+    const horaSel = $('clResHora');
+    const monSel = $('clResMoneda');
+    const precioInp = $('clResPrecio');
+    if (!(tourSel instanceof HTMLSelectElement) || !(horaSel instanceof HTMLSelectElement)) return;
+    const opt = tourSel.selectedOptions?.[0];
+    const hrs = (opt?.getAttribute('data-horarios') || '3:00 PM').split('|').filter(Boolean);
+    horaSel.innerHTML = hrs.map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join('');
+    if (precioInp instanceof HTMLInputElement) {
+      const m = monSel instanceof HTMLSelectElement ? monSel.value : 'usd';
+      precioInp.value = opt?.getAttribute(m === 'pen' ? 'data-pen' : 'data-usd') || '0';
+    }
+  };
 
-    const lista = reservas
-      .filter((r) => estadoRes === 'todas' || r.estado === estadoRes)
-      .filter((r) => !tourIdSel || String(r.tourId) === String(tourIdSel) || r.tourSlug === tourVal)
-      .filter((r) => {
-        if (!diasFiltro) return true;
-        const ms = Date.parse(`${r.fecha}T12:00:00Z`);
-        if (!ms) return true;
-        const diffDias = (ms - hoyMs) / 86400000;
-        return diasFiltro === 1 ? r.fecha === hoyIso : diffDias >= -1 && diffDias <= diasFiltro;
-      })
-      .filter((r) => !q || [r.codigo, r.reservaId, r.clienteNombre, r.clienteEmail, r.clienteWhatsapp, r.tourTitulo, r.tourId, r.puntoEncuentro, r.notas]
-        .some((v) => String(v || '').toLowerCase().includes(q)))
-      .sort((a, b) => {
-        if (ordenFiltro === 'antiguas') return toMs(a.creado) - toMs(b.creado);
-        if (ordenFiltro === 'proxima') return String(a.fecha || '').localeCompare(String(b.fecha || ''));
-        return toMs(b.creado) - toMs(a.creado);
-      });
+  const actualizarPreviewMensaje = () => {
+    if (mode !== 'recordatorio' && mode !== 'agradecer') return;
+    const nom = $('clMsgNombre')?.value.trim() || 'viajero';
+    const sel = $('clMsgTour');
+    const opt = sel instanceof HTMLSelectElement ? sel.selectedOptions?.[0] : null;
+    const slug = opt?.value || '';
+    const tit = opt?.getAttribute('data-titulo') || 'Tour Huacachina';
+    const cli = clientes.find((c) => c.clienteId === cliSelId);
+    const ult = reservas.find((r) => String(r.clienteEmail || '').toLowerCase() === String(cli?.email || '').toLowerCase());
+    const lang = cli?.idioma || ult?.idioma || 'es';
+    const { texto } = prepararMensajeWa({
+      plantilla: plantillasWa[mode],
+      vars: {
+        nombre: nom,
+        codigo: ult?.codigo || '',
+        reservaId: ult?.reservaId || ultRes + 1,
+        tour: tit,
+        fecha: $('clMsgFecha')?.value || hoyIso,
+        hora: $('clMsgHora')?.value.trim() || '3:00 PM',
+        pax: ult?.pax || 1,
+        total: ult ? fmtTotal(ult) : '',
+        punto: puntoOficial,
+        enlace: ult?.codigo ? construirEnlaceReserva(ult.codigo, lang) : `${construirEnlaceReserva('', lang).replace(/\?n=$/, '')}/`,
+        resenaUrl: construirEnlaceResena(slug, lang)
+      }
+    });
+    if ($('clMsgTexto')) $('clMsgTexto').value = texto;
+  };
+
+  const setTab = (next) => {
+    tab = next;
+    $('clTabs')?.querySelectorAll('[data-cl-tab]').forEach((b) => {
+      const on = b.getAttribute('data-cl-tab') === next;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    ['general', 'reservas', 'reviews', 'ajustes'].forEach((k) => {
+      const el = $(`clPane${k.charAt(0).toUpperCase() + k.slice(1)}`);
+      if (el) el.hidden = k !== next;
+    });
+    if (next === 'reviews' && !revLoaded) cargarReviews();
+    else renderTodo();
+  };
+
+  const setMode = (next) => {
+    mode = next;
+    $('clModeTabs')?.querySelectorAll('[data-cl-mode]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-cl-mode') === next));
+    $('clFormAgregar').hidden = next !== 'agregar';
+    $('clFormConfirmar').hidden = next !== 'confirmar';
+    $('clFormMensaje').hidden = next !== 'recordatorio' && next !== 'agradecer';
+    if (next === 'recordatorio' || next === 'agradecer') {
+      const esRec = next === 'recordatorio';
+      if ($('clMsgTit')) $('clMsgTit').textContent = esRec ? 'Recordatorio por WhatsApp' : 'Agradecimiento post-tour';
+      if ($('clMsgSub')) $('clMsgSub').textContent = esRec ? 'Antes del tour · Hospedaje Hawka' : 'Invita a dejar reseña D1';
+      if ($('clMsgExtraRow')) $('clMsgExtraRow').hidden = !esRec;
+      const ico = $('clMsgBanner')?.querySelector('.cl-mode-ico i');
+      if (ico) ico.className = esRec ? 'fa-regular fa-bell' : 'fa-regular fa-heart';
+      actualizarPreviewMensaje();
+    }
+    syncContadores();
+  };
+
+  const fillDesdeCliente = (c) => {
+    cliSelId = c.clienteId;
+    const full = `${c.nombre || ''} ${c.apellidos || ''}`.trim();
+    if ($('clCliEditId')) $('clCliEditId').value = String(c.clienteId);
+    if ($('clAddNombre')) $('clAddNombre').value = c.nombre || '';
+    if ($('clAddApellidos')) $('clAddApellidos').value = c.apellidos || '';
+    if ($('clAddEmail')) $('clAddEmail').value = c.email || '';
+    if ($('clAddWa')) $('clAddWa').value = c.whatsapp || '';
+    if ($('clAddIdioma')) $('clAddIdioma').value = c.idioma || 'es';
+    if ($('clAddNotas')) $('clAddNotas').value = c.notas || '';
+    if ($('clResNombre')) $('clResNombre').value = full;
+    if ($('clResEmail')) $('clResEmail').value = c.email || '';
+    if ($('clResWa')) $('clResWa').value = c.whatsapp || '';
+    if ($('clMsgNombre')) $('clMsgNombre').value = full;
+    if ($('clMsgWa')) $('clMsgWa').value = c.whatsapp || '';
+    actualizarPreviewMensaje();
+    syncContadores();
+    renderDirectorio();
+  };
+
+  const limpiarFormularios = () => {
+    cliSelId = 0;
+    if ($('clCliEditId')) $('clCliEditId').value = '';
+    $('clFormAgregar')?.reset();
+    $('clFormConfirmar')?.reset();
+    $('clFormMensaje')?.reset();
+    syncHorariosManual();
+    actualizarPreviewMensaje();
+    syncContadores();
+    renderDirectorio();
+  };
+
+  const abrirModalOk = ({ reserva, cliente, urlReserva, waTexto, waUrl }) => {
+    modalCtx = { url: urlReserva, texto: waTexto };
+    if ($('clOkTit')) $('clOkTit').textContent = `Reserva #${reserva.reservaId || reserva.codigo} guardada`;
+    if ($('clOkSummary')) {
+      $('clOkSummary').innerHTML = `
+        <strong>${esc(reserva.clienteNombre)} ${cliente?.clienteId ? `· Cliente #${cliente.clienteId}` : ''}</strong>
+        <span>${esc(reserva.fecha)} · ${esc(reserva.hora)} · ${Number(reserva.pax || 1)} pax</span>
+        <span class="is-hi">${esc(reserva.tourTitulo)} · ${esc(fmtTotal(reserva))}</span>
+        <span>Código: <b>${esc(reserva.codigo)}</b> · ${esc(urlReserva.replace(/^https?:\/\//, ''))}</span>
+      `;
+    }
+    if ($('clOkWaTxt')) $('clOkWaTxt').value = waTexto;
+    if ($('clOkWaOpen') instanceof HTMLAnchorElement) $('clOkWaOpen').href = waUrl;
+    if ($('clOkModal')) $('clOkModal').hidden = false;
+  };
+
+  const renderDirectorio = () => {
+    const tbody = $('clDirBody');
+    if (!tbody) return;
+    const conCuenta = clientes.filter((c) => Boolean(c.userId)).length;
+    if ($('clDirAllCnt')) $('clDirAllCnt').textContent = String(clientes.length);
+    if ($('clDirAccCnt')) $('clDirAccCnt').textContent = String(conCuenta);
+    if ($('clDirNoAccCnt')) $('clDirNoAccCnt').textContent = String(clientes.length - conCuenta);
+
+    const q = dirQuery.toLowerCase();
+    const lista = clientes
+      .filter((c) => dirFiltro === 'todos' || (dirFiltro === 'cuenta' ? Boolean(c.userId) : !c.userId))
+      .filter((c) => !q || [c.clienteId, c.nombre, c.apellidos, c.email, c.whatsapp].some((v) => String(v || '').toLowerCase().includes(q)));
 
     if (!lista.length) {
-      listEl.innerHTML = `<p class="cl-empty">No hay reservas en "${esc(estadoRes)}" con estos filtros.</p>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="cl-td-empty">${clientes.length ? 'Ningún cliente coincide con el filtro.' : 'Aún no hay clientes registrados. Confirma una reserva o agrega uno a la derecha.'}</td></tr>`;
       return;
     }
 
-    listEl.innerHTML = lista.map((r) => {
-      const creadoMs = toMs(r.creado);
-      const tiempoTxt = creadoMs ? `${wiTiempo(creadoMs, 'es')} · ${formatearFechaHora(creadoMs, 'es')}` : '';
-      const waMsg = `¡Hola ${r.clienteNombre}! Confirmamos tu reserva ${r.codigo} para ${r.tourTitulo} el ${r.fecha} (${r.hora}), ${r.pax} pax. ¡Te esperamos en Huacachina!`;
-      const waUrl = buildWaUrl(waMsg, r.clienteWhatsapp);
+    tbody.innerHTML = lista.map((c) => {
+      const full = `${c.nombre || ''} ${c.apellidos || ''}`.trim() || 'Viajero';
       return `
-      <article class="cl-card" data-res-id="${esc(r.codigo)}">
-        <div class="cl-card-top">
-          <div class="cl-meta">
-            <span class="cl-chip is-cod">${esc(r.codigo)}</span>
-            <span class="cl-chip is-${esc(r.estado || 'pendiente')}">${esc(String(r.estado || 'pendiente').toUpperCase())}</span>
-            <span class="cl-chip">#${esc(r.tourId)} · ${esc(r.tourTitulo)}</span>
-            <span class="cl-chip"><i class="fa-regular fa-calendar"></i> ${esc(r.fecha)} · ${esc(r.hora)}</span>
-            <span class="cl-chip ${r.correoEnviado ? 'is-confirmada' : ''}">
-              <i class="fa-regular fa-envelope"></i> ${r.correoEnviado ? 'Correo ✓' : 'Sin correo'}
-            </span>
+      <tr data-cli-id="${c.clienteId}" class="${cliSelId === c.clienteId ? 'is-selected' : ''}">
+        <td><span class="cl-id-badge">${c.clienteId}</span></td>
+        <td>
+          <div class="cl-person">
+            <span class="cl-ava">${esc(calcIniciales(full))}</span>
+            <div>
+              <strong>${esc(full)}</strong>
+              <span class="cl-cell-sub"><span class="cl-dot ${c.userId ? 'is-on' : ''}"></span> ${c.userId ? 'Cuenta activa' : 'Sin cuenta'}</span>
+            </div>
           </div>
-          <span class="cl-res-price">${Number(r.pax || 1)} pax · ${esc(fmtTotal(r))}</span>
-        </div>
+        </td>
+        <td>
+          <div class="cl-copy-line"><i class="fa-regular fa-envelope"></i><span>${esc(c.email)}</span><button type="button" class="cl-ico-mini" data-copy="${esc(c.email)}" title="Copiar correo"><i class="fa-regular fa-copy"></i></button></div>
+          ${c.whatsapp ? `<div class="cl-copy-line"><i class="fa-brands fa-whatsapp"></i><span>${esc(c.whatsapp)}</span><button type="button" class="cl-ico-mini" data-copy="${esc(c.whatsapp)}" title="Copiar WhatsApp"><i class="fa-regular fa-copy"></i></button></div>` : ''}
+        </td>
+        <td>
+          <span class="cl-cell-main">${Number(c.reservasCount || 0)} reservas</span>
+          ${c.ultimaReserva ? `<span class="cl-cell-sub">${esc(c.ultimaReserva)}</span>` : ''}
+        </td>
+        <td class="is-right">
+          <div class="cl-row-acts">
+            <button type="button" class="cl-act-ico is-info" data-cli-act="confirmar" data-id="${c.clienteId}" title="Nueva reserva"><i class="fa-regular fa-calendar-plus"></i></button>
+            <button type="button" class="cl-act-ico is-wa" data-cli-act="agradecer" data-id="${c.clienteId}" title="Enviar mensaje"><i class="fa-brands fa-whatsapp"></i></button>
+            <button type="button" class="cl-act-ico is-del" data-cli-act="eliminar" data-id="${c.clienteId}" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  };
 
-        <div class="cl-res-grid">
-          <div><strong>Turista:</strong> ${esc(r.clienteNombre)} (${esc(r.idioma || 'es')})</div>
-          <div><strong>Email:</strong> <a class="cl-res-link" href="mailto:${esc(r.clienteEmail)}">${esc(r.clienteEmail)}</a></div>
-          <div><strong>WhatsApp:</strong> <a class="cl-res-link" href="${esc(waUrl)}" target="_blank" rel="noopener">${esc(r.clienteWhatsapp)}</a></div>
-          <div><strong>Encuentro:</strong> ${esc(r.puntoEncuentro || r.recojoDetalle || '-')}</div>
-        </div>
-        ${r.notas ? `<p class="cl-comment"><strong>Notas:</strong> ${esc(r.notas)}</p>` : ''}
-        ${tiempoTxt ? `<div class="cl-meta"><span class="cl-chip"><i class="fa-regular fa-clock"></i> Recibida ${esc(tiempoTxt)}</span></div>` : ''}
+  const filtrarReservasVisibles = () => {
+    const q = resQuery.toLowerCase();
+    const hoyMs = Date.parse(`${hoyIso}T00:00:00Z`) || Date.now();
+    return reservas
+      .filter((r) => (estadoRes === 'todas' ? true : estadoRes === 'hoy' ? r.fecha === hoyIso : r.estado === estadoRes))
+      .filter((r) => !resTourId || String(r.tourId) === String(resTourId) || r.tourSlug === resTourSlug)
+      .filter((r) => {
+        if (!resDias) return true;
+        const ms = Date.parse(`${r.fecha}T12:00:00Z`);
+        if (!ms) return true;
+        const diff = (ms - hoyMs) / 86400000;
+        return resDias === 1 ? r.fecha === hoyIso : diff >= -1 && diff <= resDias;
+      })
+      .filter((r) => !q || [r.codigo, r.reservaId, r.clienteId, r.clienteNombre, r.clienteEmail, r.clienteWhatsapp, r.tourTitulo, r.tourId].some((v) => String(v || '').toLowerCase().includes(q)));
+  };
 
-        <div class="cl-card-btns">
-          ${r.estado !== 'confirmada' ? `<button type="button" class="cl-btn is-ok" data-res-act="confirmar" data-id="${esc(r.codigo)}"><i class="fa-solid fa-check"></i> Confirmar</button>` : ''}
-          <button type="button" class="cl-btn is-mail" data-res-act="correo" data-id="${esc(r.codigo)}">
-            <i class="fa-solid fa-paper-plane"></i> ${r.estado !== 'confirmada' ? 'Confirmar + Correo' : 'Reenviar Correo'}
-          </button>
-          <a class="cl-btn is-wa" href="${esc(waUrl)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
-          ${r.estado !== 'completada' && r.estado !== 'cancelada' ? `<button type="button" class="cl-btn" data-res-act="completar" data-id="${esc(r.codigo)}"><i class="fa-solid fa-flag-checkered"></i> Completar</button>` : ''}
-          ${r.estado !== 'cancelada' ? `<button type="button" class="cl-btn is-no" data-res-act="cancelar" data-id="${esc(r.codigo)}"><i class="fa-solid fa-ban"></i> Cancelar</button>` : ''}
-          <button type="button" class="cl-btn is-del" data-res-act="eliminar" data-id="${esc(r.codigo)}"><i class="fa-solid fa-trash"></i> Eliminar</button>
-        </div>
-      </article>`;
+  const renderReservas = () => {
+    const tbody = $('clResBody');
+    const filt = $('clFiltrosRes');
+    const pendCnt = reservas.filter((r) => r.estado === 'pendiente').length;
+    const hoyCnt = reservas.filter((r) => r.fecha === hoyIso && r.estado !== 'cancelada').length;
+    const confCnt = reservas.filter((r) => r.estado === 'confirmada').length;
+    const totalPax = reservas.filter((r) => r.estado !== 'cancelada').reduce((s, r) => s + Number(r.pax || 0), 0);
+
+    if ($('clKpiPend')) $('clKpiPend').textContent = String(pendCnt);
+    if ($('clKpiHoy')) $('clKpiHoy').textContent = String(hoyCnt);
+    if ($('clKpiConf')) $('clKpiConf').textContent = String(confCnt);
+    if ($('clKpiPax')) $('clKpiPax').textContent = `${totalPax} pax`;
+
+    if (filt) {
+      const cnts = {
+        pendiente: pendCnt,
+        hoy: hoyCnt,
+        confirmada: confCnt,
+        completada: reservas.filter((r) => r.estado === 'completada').length,
+        cancelada: reservas.filter((r) => r.estado === 'cancelada').length,
+        todas: reservas.length
+      };
+      filt.innerHTML = ESTADOS_RES.map(([k, lbl]) => `<button type="button" class="cl-filter ${estadoRes === k ? 'is-active' : ''}" data-res-estado="${k}"><span>${lbl}</span><b>(${cnts[k] || 0})</b></button>`).join('');
+    }
+    if (!tbody) return;
+
+    const lista = filtrarReservasVisibles();
+    if (!lista.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="cl-td-empty">No hay reservas en "${esc(estadoRes)}" con estos filtros.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = lista.map((r) => {
+      const urlRes = construirEnlaceReserva(r.codigo, r.idioma);
+      const { url: waUrl } = prepararMensajeWa({
+        plantilla: r.estado === 'confirmada' ? plantillasWa.confirmar : plantillasWa.recordatorio,
+        vars: {
+          nombre: r.clienteNombre, codigo: r.codigo, reservaId: r.reservaId || r.codigo,
+          tour: r.tourTitulo, fecha: r.fecha, hora: r.hora, pax: r.pax,
+          total: fmtTotal(r), punto: r.puntoEncuentro || puntoOficial, enlace: urlRes
+        },
+        telefono: r.clienteWhatsapp
+      });
+      return `
+      <tr>
+        <td>
+          <span class="cl-id-badge is-cod">${esc(r.codigo)}</span>
+          ${r.reservaId ? `<span class="cl-cell-sub">#${esc(r.reservaId)}</span>` : ''}
+        </td>
+        <td>
+          <span class="cl-cell-main">${esc(r.fecha)}</span>
+          <span class="cl-cell-sub">${esc(r.hora)}</span>
+        </td>
+        <td>
+          <span class="cl-cell-main">${esc(r.clienteNombre)} ${r.clienteId ? `<small class="cl-mono">#${esc(r.clienteId)}</small>` : ''}</span>
+          <span class="cl-cell-sub">${esc(r.clienteWhatsapp || '-')} · ${esc(r.clienteEmail)}</span>
+        </td>
+        <td>
+          <span class="cl-cell-main">#${esc(r.tourId)} · ${esc(r.tourTitulo)}</span>
+          <span class="cl-cell-sub">${Number(r.pax || 1)} pax · ${esc(r.origen || 'web')}</span>
+        </td>
+        <td>
+          <span class="cl-chip is-${esc(r.estado || 'pendiente')}">${esc(String(r.estado || 'pendiente').toUpperCase())}</span>
+        </td>
+        <td><strong class="cl-mono">${esc(fmtTotal(r))}</strong></td>
+        <td class="is-right">
+          <div class="cl-row-acts">
+            ${r.estado !== 'confirmada' ? `<button type="button" class="cl-act-ico is-ok" data-res-act="confirmar" data-id="${esc(r.codigo)}" title="Confirmar (#600001+ y #70000001+)"><i class="fa-solid fa-check"></i></button>` : ''}
+            <a href="${esc(waUrl)}" target="_blank" rel="noopener" class="cl-act-ico is-wa" title="Abrir WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+            <button type="button" class="cl-act-ico" data-copy="${esc(urlRes)}" title="Copiar enlace ?n="><i class="fa-solid fa-link"></i></button>
+            ${r.estado === 'confirmada' ? `<button type="button" class="cl-act-ico is-info" data-res-act="completar" data-id="${esc(r.codigo)}" title="Marcar completada"><i class="fa-solid fa-flag-checkered"></i></button>` : ''}
+            <button type="button" class="cl-act-ico is-del" data-res-act="eliminar" data-id="${esc(r.codigo)}" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </td>
+      </tr>`;
     }).join('');
   };
 
   const renderReviews = () => {
+    const filt = $('clFiltrosRev');
+    if (filt) {
+      filt.innerHTML = ESTADOS_REV.map(([k, lbl]) => `<button type="button" class="cl-filter ${estadoRev === k ? 'is-active' : ''}" data-rev-estado="${k}"><span>${lbl}</span><b>(${revConteo[k] || 0})</b></button>`).join('');
+    }
+    const listEl = $('clRevList');
     if (!listEl) return;
-    const porTour = reviews.filter((r) => !tourVal || r.tourSlug === tourVal);
-    const filtradas = filtrarOrdenarReviews(porTour, { dias: diasFiltro, orden: ordenFiltro, q: queryFiltro });
+    const porTour = reviews.filter((r) => !revTour || r.tourSlug === revTour);
+    const filtradas = filtrarOrdenarReviews(porTour, { dias: 0, orden: revOrden, q: revQuery });
     if (!filtradas.length) {
-      listEl.innerHTML = `<p class="cl-empty">No hay reseñas que coincidan en "${esc(estadoRev)}".</p>`;
+      listEl.innerHTML = `<p class="cl-empty">No hay reseñas en "${esc(estadoRev)}".</p>`;
       return;
     }
-
     listEl.innerHTML = filtradas.map((r) => {
       const stars = '<i class="fa-solid fa-star" aria-hidden="true"></i>'.repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));
       const verOn = Number(r.verificada) === 1;
       const flag = r.autorPais ? wiflags(r.autorPais, { lang: 'es', ciudades: CIUDADES_ISO, paises: PAISES_90 }) : { html: '' };
       const ms = parseFechaD1(r.creado);
       const fechaTxt = ms ? `${wiTiempo(ms, 'es')} · ${formatearFechaHora(ms, 'es')}` : '';
-      const fotosHtml = renderFotosReview(r.fotos, { wrapCls: 'cl-fotos', imgCls: 'cl-rev-foto', alt: r.autorNombre || 'Viajero', size: 64 });
       return `
       <article class="cl-card" data-rev-id="${Number(r.id)}">
         <div class="cl-card-top">
           <div class="cl-meta">
             <strong>${esc(r.autorNombre)}</strong>
             ${r.autorPais ? `<span class="cl-chip">${flag.html || ''}${esc(r.autorPais)}</span>` : ''}
-            ${r.autorEmail ? `<span class="cl-chip">${esc(r.autorEmail)}</span>` : ''}
             <span class="cl-chip is-${esc(r.estado)}">${esc(r.estado.toUpperCase())}</span>
             <span class="cl-chip">${esc(r.tourSlug)}</span>
-            ${fechaTxt ? `<span class="cl-chip"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${esc(fechaTxt)}</span>` : ''}
+            ${fechaTxt ? `<span class="cl-chip"><i class="fa-regular fa-clock"></i> ${esc(fechaTxt)}</span>` : ''}
           </div>
-          <span class="cl-stars" aria-label="${Number(r.rating)}/5">${stars}</span>
+          <span class="cl-stars">${stars}</span>
         </div>
         <p class="cl-comment">${esc(r.comentario)}</p>
-        ${fotosHtml}
+        ${renderFotosReview(r.fotos, { wrapCls: 'cl-fotos', imgCls: 'cl-rev-foto', alt: r.autorNombre || 'Viajero', size: 64 })}
         <div class="cl-reply-box">
-          <input type="text" class="cl-reply-inp" data-cl-reply value="${esc(r.respuestaGestor || '')}" placeholder="Escribe una respuesta oficial del equipo..." />
+          <input type="text" class="cl-reply-inp" data-cl-reply value="${esc(r.respuestaGestor || '')}" placeholder="Respuesta oficial del equipo..." />
           <button type="button" class="cl-btn" data-cl-act="responder" data-id="${Number(r.id)}"><i class="fa-solid fa-paper-plane"></i> Responder</button>
         </div>
         <div class="cl-card-btns">
           ${r.estado !== 'aprobada' ? `<button type="button" class="cl-btn is-ok" data-cl-act="aprobar" data-id="${Number(r.id)}"><i class="fa-solid fa-check"></i> Aceptar</button>` : ''}
           ${r.estado !== 'rechazada' ? `<button type="button" class="cl-btn is-no" data-cl-act="declinar" data-id="${Number(r.id)}"><i class="fa-solid fa-xmark"></i> Declinar</button>` : ''}
-          <button type="button" class="cl-btn ${verOn ? 'is-on' : ''}" data-cl-act="verificar" data-val="${verOn ? '0' : '1'}" data-id="${Number(r.id)}">
-            <i class="fa-solid fa-shield-halved"></i> ${verOn ? 'Verificado ✓' : 'Marcar verificado'}
-          </button>
+          <button type="button" class="cl-btn ${verOn ? 'is-on' : ''}" data-cl-act="verificar" data-val="${verOn ? '0' : '1'}" data-id="${Number(r.id)}"><i class="fa-solid fa-shield-halved"></i> ${verOn ? 'Verificado' : 'Verificar'}</button>
           <button type="button" class="cl-btn is-del" data-cl-act="eliminar" data-id="${Number(r.id)}"><i class="fa-solid fa-trash"></i> Eliminar</button>
         </div>
       </article>`;
     }).join('');
-
     imgwii.ver(listEl);
     if (!window.__twClientesGaleria) window.__twClientesGaleria = wiGaleria('.cl-rev-foto', { altFallback: 'Reseña' });
   };
 
-  const renderActual = () => {
-    renderFiltros();
-    tab === 'reservas' ? renderReservas() : renderReviews();
+  const renderTodo = () => {
+    syncContadores();
+    renderDirectorio();
+    renderReservas();
+    if (tab === 'reviews') renderReviews();
   };
 
-  const cargarReservas = async () => {
+  const cargarTodoCrm = async () => {
     wiSpin(syncBtn, true, 'Cargando...');
     try {
-      const [db, fs] = await Promise.all([getDb(), getFsApi()]);
-      const snap = await fs.getDocs(fs.query(fs.collection(db, COLECCION_RESERVAS), fs.orderBy('creado', 'desc'), fs.limit(120)));
-      reservas = snap.docs.map((d) => ({ ...d.data(), codigo: d.id }));
-      renderActual();
+      const data = await cargarDatosCrm();
+      reservas = data.reservas;
+      clientes = data.clientes;
+      plantillasWa = data.ajustesCli.plantillasWa;
+      ultCli = data.ajustesCli.ultimoId;
+      ultRes = data.ultimoReservaId;
+      if (syncTimeEl) syncTimeEl.textContent = `Actualizado: ${new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}`;
+      renderTodo();
     } catch (err) {
-      if (listEl) listEl.innerHTML = `<p class="cl-empty">${esc(err?.message || 'No se pudieron leer las reservas desde Firestore (App Check / Reglas).')}</p>`;
+      const msg = esc(err?.message || 'Sin permisos en Firestore.');
+      if ($('clDirBody')) $('clDirBody').innerHTML = `<tr><td colspan="5" class="cl-td-empty">${msg}</td></tr>`;
+      if ($('clResBody')) $('clResBody').innerHTML = `<tr><td colspan="7" class="cl-td-empty">${msg}</td></tr>`;
     } finally {
       wiSpin(syncBtn, false);
     }
@@ -248,155 +449,182 @@ export function inicializarClientes() {
       reviews = data.reviews || [];
       revConteo = data.conteo || {};
       revLoaded = true;
-      renderActual();
+      renderTodo();
     } catch (err) {
-      if (listEl) listEl.innerHTML = `<p class="cl-empty">${esc(err?.message || 'No se pudo conectar con /api/gestor/reviews (D1).')}</p>`;
+      if ($('clRevList')) $('clRevList').innerHTML = `<p class="cl-empty">${esc(err?.message || 'Error leyendo D1.')}</p>`;
     } finally {
       wiSpin(syncBtn, false);
     }
   };
 
+  // Delegación de eventos globales del módulo
   $('clTabs')?.addEventListener('click', (e) => {
-    const btn = e.target instanceof Element ? e.target.closest('[data-cl-tab]') : null;
-    if (!btn) return;
-    tab = btn.getAttribute('data-cl-tab') || 'reservas';
-    $('clTabs')?.querySelectorAll('[data-cl-tab]').forEach((b) => {
-      const on = b === btn;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    if (tab === 'reviews' && !revLoaded) cargarReviews();
-    else renderActual();
+    const b = e.target instanceof Element ? e.target.closest('[data-cl-tab]') : null;
+    if (b) setTab(b.getAttribute('data-cl-tab') || 'general');
+  });
+  $('clModeTabs')?.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('[data-cl-mode]') : null;
+    if (b) setMode(b.getAttribute('data-cl-mode') || 'agregar');
+  });
+  $('clActClear')?.addEventListener('click', limpiarFormularios);
+  syncBtn?.addEventListener('click', () => (tab === 'reviews' ? cargarReviews() : cargarTodoCrm()));
+  $('clBtnNuevaRes')?.addEventListener('click', () => { setTab('general'); setMode('confirmar'); $('clResNombre')?.focus(); });
+  $('clBtnNuevoCli')?.addEventListener('click', () => { setTab('general'); limpiarFormularios(); setMode('agregar'); $('clAddNombre')?.focus(); });
+  $('clBtnExport')?.addEventListener('click', () => {
+    const lista = filtrarReservasVisibles();
+    if (!lista.length) return Notificacion('No hay reservas visibles para exportar.', 'warning');
+    exportarReservasCsv(lista);
+    Notificacion(`${lista.length} reservas exportadas a CSV.`, 'success');
   });
 
-  filtrosEl?.addEventListener('click', (e) => {
-    const btn = e.target instanceof Element ? e.target.closest('[data-cl-estado]') : null;
-    if (!btn) return;
-    const est = btn.getAttribute('data-cl-estado') || 'pendiente';
-    if (tab === 'reservas') {
-      estadoRes = est;
-      renderActual();
-    } else {
-      estadoRev = est;
-      cargarReviews();
+  // Filtros Directorio & Reservas & Reviews
+  $('clDirPills')?.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('[data-dir-filtro]') : null;
+    if (!b) return;
+    dirFiltro = b.getAttribute('data-dir-filtro') || 'todos';
+    $('clDirPills')?.querySelectorAll('[data-dir-filtro]').forEach((x) => x.classList.toggle('is-active', x === b));
+    renderDirectorio();
+  });
+  $('clDirSearch')?.addEventListener('input', (e) => { dirQuery = e.target?.value?.trim() || ''; renderDirectorio(); });
+  $('clFiltrosRes')?.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('[data-res-estado]') : null;
+    if (b) { estadoRes = b.getAttribute('data-res-estado') || 'todas'; renderReservas(); }
+  });
+  $('clSearchRes')?.addEventListener('input', (e) => { resQuery = e.target?.value?.trim() || ''; renderReservas(); });
+  $('clFechaFilter')?.addEventListener('change', (e) => { resDias = Number(e.target?.value || 0); renderReservas(); });
+  $('clTourFilter')?.addEventListener('change', (e) => {
+    resTourSlug = e.target?.value || '';
+    resTourId = e.target?.selectedOptions?.[0]?.getAttribute('data-tour-id') || '';
+    renderReservas();
+  });
+  $('clFiltrosRev')?.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('[data-rev-estado]') : null;
+    if (b) { estadoRev = b.getAttribute('data-rev-estado') || 'pendiente'; cargarReviews(); }
+  });
+  $('clSearchRev')?.addEventListener('input', (e) => { revQuery = e.target?.value?.trim() || ''; renderReviews(); });
+  $('clOrdenRev')?.addEventListener('change', (e) => { revOrden = e.target?.value || 'recientes'; renderReviews(); });
+  $('clTourRev')?.addEventListener('change', (e) => { revTour = e.target?.value || ''; renderReviews(); });
+
+  // Copiar rápido global dentro del panel
+  panel.addEventListener('click', (e) => {
+    const cp = e.target instanceof Element ? e.target.closest('[data-copy]') : null;
+    if (cp) {
+      e.stopPropagation();
+      wicopy(cp.getAttribute('data-copy') || '', cp, '¡Copiado!');
     }
   });
 
-  tourSel?.addEventListener('change', () => {
-    tourVal = tourSel.value || '';
-    tourIdSel = tourSel.selectedOptions?.[0]?.getAttribute('data-tour-id') || '';
-    renderActual();
-  });
-
-  $('clFechaFilter')?.addEventListener('change', (e) => {
-    diasFiltro = e.target instanceof HTMLSelectElement ? Number(e.target.value || 0) : 0;
-    renderActual();
-  });
-
-  $('clOrden')?.addEventListener('change', (e) => {
-    ordenFiltro = e.target instanceof HTMLSelectElement ? e.target.value : 'recientes';
-    renderActual();
-  });
-
-  $('clSearch')?.addEventListener('input', (e) => {
-    queryFiltro = e.target instanceof HTMLInputElement ? e.target.value.trim() : '';
-    renderActual();
-  });
-
-  syncBtn?.addEventListener('click', () => (tab === 'reservas' ? cargarReservas() : cargarReviews()));
-
-  listEl?.addEventListener('click', async (e) => {
-    // 1. Acciones sobre Reservas (Firestore + Correo)
-    const resBtn = e.target instanceof Element ? e.target.closest('[data-res-act]') : null;
-    if (resBtn instanceof HTMLButtonElement) {
-      const codigo = resBtn.getAttribute('data-id') || '';
-      const act = resBtn.getAttribute('data-res-act') || '';
-      const r = reservas.find((x) => x.codigo === codigo);
-      if (!r || !act) return;
-
-      if (act === 'eliminar' || act === 'cancelar') {
-        const esDel = act === 'eliminar';
-        const ok = await wiConfirmar(
-          esDel ? `¿Eliminar definitivamente la reserva ${codigo}?` : `¿Marcar como cancelada la reserva ${codigo}?`,
-          { titulo: esDel ? 'Eliminar Reserva' : 'Cancelar Reserva', tipo: esDel ? 'danger' : 'warning', siTexto: esDel ? 'Eliminar' : 'Cancelar reserva', noTexto: 'Volver' }
-        );
+  // Clic en fila / acciones del Directorio
+  $('clDirBody')?.addEventListener('click', async (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-cli-act]') : null;
+    if (btn) {
+      e.stopPropagation();
+      const id = Number(btn.getAttribute('data-id') || 0);
+      const act = btn.getAttribute('data-cli-act') || '';
+      const cli = clientes.find((c) => c.clienteId === id);
+      if (!cli) return;
+      if (act === 'eliminar') {
+        const ok = await wiConfirmar(`¿Eliminar la ficha de ${cli.nombre} (#${id}) de clientes?`, { titulo: 'Eliminar Cliente', tipo: 'danger', siTexto: 'Eliminar', noTexto: 'Cancelar' });
         if (!ok) return;
-      }
-
-      wiSpin(resBtn, true);
-      try {
-        const [db, fs] = await Promise.all([getDb(), getFsApi()]);
-        const ref = fs.doc(db, COLECCION_RESERVAS, codigo);
-
-        if (act === 'eliminar') {
-          await fs.deleteDoc(ref);
-          reservas = reservas.filter((x) => x.codigo !== codigo);
-          Notificacion(`Reserva ${codigo} eliminada de Firestore.`, 'success');
-          renderActual();
-          return;
+        try {
+          await eliminarClienteCrm(id);
+          clientes = clientes.filter((c) => c.clienteId !== id);
+          if (cliSelId === id) limpiarFormularios();
+          renderTodo();
+          Notificacion(`Cliente #${id} eliminado.`, 'success');
+        } catch (err) {
+          Notificacion(err?.message || 'Error eliminando cliente.', 'error');
         }
-
-        const estadoMap = { confirmar: 'confirmada', correo: 'confirmada', completar: 'completada', cancelar: 'cancelada' };
-        const nuevoEstado = estadoMap[act] || r.estado || 'pendiente';
-        const envioCorreo = act === 'correo';
-        let correoOk = false;
-        let correoSkipped = false;
-
-        if (envioCorreo) {
-          const resMail = await apiGestor('/api/correo/enviar', {
-            method: 'POST',
-            body: JSON.stringify({
-              tipo: 'reserva-tour',
-              estadoForzado: 'confirmada',
-              reserva: { ...r, creado: undefined, actualizado: undefined, estado: 'confirmada' }
-            })
-          });
-          correoSkipped = Boolean(resMail?.skipped);
-          correoOk = Boolean(resMail?.ok && !correoSkipped);
-        }
-
-        const patch = { estado: nuevoEstado, actualizado: fs.serverTimestamp(), ...(correoOk ? { correoEnviado: true } : {}) };
-        await fs.updateDoc(ref, patch);
-        r.estado = nuevoEstado;
-        if (correoOk) r.correoEnviado = true;
-
-        Notificacion(
-          envioCorreo
-            ? (correoOk ? `Confirmada ${codigo} y correo enviado al turista.` : `Confirmada ${codigo} en Firestore (enlaza Service Binding CORREO para enviar email).`)
-            : `Reserva ${codigo} actualizada a "${nuevoEstado}".`,
-          correoSkipped ? 'warning' : 'success'
-        );
-        renderActual();
-      } catch (err) {
-        Notificacion(err?.message || 'No se pudo actualizar la reserva en Firestore.', 'error');
-      } finally {
-        wiSpin(resBtn, false);
+        return;
       }
+      fillDesdeCliente(cli);
+      setMode(act === 'confirmar' ? 'confirmar' : 'agradecer');
       return;
     }
+    const tr = e.target instanceof Element ? e.target.closest('tr[data-cli-id]') : null;
+    if (tr) {
+      const cli = clientes.find((c) => c.clienteId === Number(tr.getAttribute('data-cli-id')));
+      if (cli) fillDesdeCliente(cli);
+    }
+  });
 
-    // 2. Acciones sobre Reviews (D1)
-    const revBtn = e.target instanceof Element ? e.target.closest('[data-cl-act]') : null;
-    if (!(revBtn instanceof HTMLButtonElement)) return;
-    const id = Number(revBtn.getAttribute('data-id') || 0);
-    const accion = revBtn.getAttribute('data-cl-act') || '';
-    if (!id || !accion) return;
+  // Acciones en tabla de Reservas
+  $('clResBody')?.addEventListener('click', async (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-res-act]') : null;
+    if (!(btn instanceof HTMLButtonElement)) return;
+    const codigo = btn.getAttribute('data-id') || '';
+    const act = btn.getAttribute('data-res-act') || '';
+    const r = reservas.find((x) => x.codigo === codigo);
+    if (!r) return;
 
-    if (accion === 'eliminar') {
-      const ok = await wiConfirmar('¿Eliminar permanentemente esta reseña de Cloudflare D1?', {
-        titulo: 'Eliminar Reseña',
-        tipo: 'danger',
-        siTexto: 'Eliminar',
-        noTexto: 'Cancelar'
-      });
+    if (act === 'eliminar') {
+      const ok = await wiConfirmar(`¿Eliminar definitivamente la reserva ${codigo}?`, { titulo: 'Eliminar Reserva', tipo: 'danger', siTexto: 'Eliminar', noTexto: 'Volver' });
       if (!ok) return;
     }
+    wiSpin(btn, true);
+    try {
+      if (act === 'eliminar') {
+        const [db, fs] = await Promise.all([getDb(), getFsApi()]);
+        await fs.deleteDoc(fs.doc(db, COLECCION_RESERVAS, codigo));
+        reservas = reservas.filter((x) => x.codigo !== codigo);
+        Notificacion(`Reserva ${codigo} eliminada.`, 'success');
+        renderTodo();
+        return;
+      }
+      if (act === 'confirmar') {
+        const res = await confirmarReservaConCrm(r, clientes);
+        const idx = reservas.findIndex((x) => x.codigo === codigo);
+        if (idx >= 0) reservas[idx] = { ...reservas[idx], ...res.reserva };
+        if (res.cliente) {
+          const ci = clientes.findIndex((c) => c.clienteId === res.cliente.clienteId);
+          if (ci >= 0) clientes[ci] = { ...clientes[ci], ...res.cliente };
+          else clientes = [res.cliente, ...clientes].sort((a, b) => b.clienteId - a.clienteId);
+        }
+        if (res.ultimoReservaId) ultRes = res.ultimoReservaId;
+        if (res.ultimoClienteId) ultCli = res.ultimoClienteId;
+        renderTodo();
+        const urlRes = construirEnlaceReserva(codigo, res.reserva.idioma);
+        const { texto, url } = prepararMensajeWa({
+          plantilla: plantillasWa.confirmar,
+          vars: {
+            nombre: res.reserva.clienteNombre, codigo, reservaId: res.reserva.reservaId,
+            tour: res.reserva.tourTitulo, fecha: res.reserva.fecha, hora: res.reserva.hora,
+            pax: res.reserva.pax, total: fmtTotal(res.reserva), punto: res.reserva.puntoEncuentro || puntoOficial, enlace: urlRes
+          },
+          telefono: res.reserva.clienteWhatsapp
+        });
+        abrirModalOk({ reserva: res.reserva, cliente: res.cliente, urlReserva: urlRes, waTexto: texto, waUrl: url });
+        Notificacion(`Confirmada #${res.reserva.reservaId} · Cliente #${res.cliente?.clienteId}`, 'success');
+        return;
+      }
+      if (act === 'completar') {
+        const [db, fs] = await Promise.all([getDb(), getFsApi()]);
+        await fs.updateDoc(fs.doc(db, COLECCION_RESERVAS, codigo), { estado: 'completada', actualizado: fs.serverTimestamp() });
+        r.estado = 'completada';
+        renderTodo();
+        Notificacion(`Reserva ${codigo} marcada completada.`, 'success');
+      }
+    } catch (err) {
+      Notificacion(err?.message || 'Error actualizando reserva.', 'error');
+    } finally {
+      wiSpin(btn, false);
+    }
+  });
 
-    const card = revBtn.closest('.cl-card');
-    const respuesta = card?.querySelector('[data-cl-reply]')?.value?.trim() || '';
-    const verificada = revBtn.getAttribute('data-val') === '1';
-
-    wiSpin(revBtn, true);
+  // Reviews D1 acciones
+  $('clRevList')?.addEventListener('click', async (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-cl-act]') : null;
+    if (!(btn instanceof HTMLButtonElement)) return;
+    const id = Number(btn.getAttribute('data-id') || 0);
+    const accion = btn.getAttribute('data-cl-act') || '';
+    if (!id || !accion) return;
+    if (accion === 'eliminar') {
+      const ok = await wiConfirmar('¿Eliminar esta reseña de Cloudflare D1?', { titulo: 'Eliminar Reseña', tipo: 'danger', siTexto: 'Eliminar', noTexto: 'Cancelar' });
+      if (!ok) return;
+    }
+    const respuesta = btn.closest('.cl-card')?.querySelector('[data-cl-reply]')?.value?.trim() || '';
+    const verificada = btn.getAttribute('data-val') === '1';
+    wiSpin(btn, true);
     try {
       await apiGestor('/api/gestor/reviews', { method: 'POST', body: JSON.stringify({ id, accion, respuesta, verificada }) });
       Notificacion('Reseña actualizada en D1.', 'success');
@@ -404,12 +632,136 @@ export function inicializarClientes() {
     } catch (err) {
       Notificacion(err?.message || 'Error moderando reseña.', 'error');
     } finally {
-      wiSpin(revBtn, false);
+      wiSpin(btn, false);
     }
   });
 
-  renderFiltros();
-  cargarReservas();
+  // Formularios del panel derecho
+  $('clFormAgregar')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('clBtnSaveCli');
+    wiSpin(btn, true, 'Guardando...');
+    try {
+      const { cliente, esNuevo } = await guardarClienteCrm({
+        clienteId: $('clCliEditId')?.value || 0,
+        nombre: $('clAddNombre')?.value, apellidos: $('clAddApellidos')?.value,
+        email: $('clAddEmail')?.value, whatsapp: $('clAddWa')?.value,
+        idioma: $('clAddIdioma')?.value, notas: $('clAddNotas')?.value
+      }, clientes);
+      const ci = clientes.findIndex((c) => c.clienteId === cliente.clienteId);
+      if (ci >= 0) clientes[ci] = cliente;
+      else clientes = [cliente, ...clientes].sort((a, b) => b.clienteId - a.clienteId);
+      if (esNuevo && cliente.clienteId > ultCli) ultCli = cliente.clienteId;
+      limpiarFormularios();
+      renderTodo();
+      Notificacion(esNuevo ? `Cliente #${cliente.clienteId} creado.` : `Cliente #${cliente.clienteId} actualizado.`, 'success');
+    } catch (err) {
+      Notificacion(err?.message || 'No se pudo guardar el cliente.', 'error');
+    } finally {
+      wiSpin(btn, false);
+    }
+  });
+
+  $('clResTour')?.addEventListener('change', syncHorariosManual);
+  $('clResMoneda')?.addEventListener('change', syncHorariosManual);
+
+  $('clFormConfirmar')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('clBtnCrearRes');
+    const tourSel = $('clResTour');
+    const opt = tourSel instanceof HTMLSelectElement ? tourSel.selectedOptions?.[0] : null;
+    wiSpin(btn, true, 'Guardando...');
+    try {
+      const res = await crearReservaManualCrm({
+        tourId: Number(opt?.value || 0),
+        tourSlug: opt?.getAttribute('data-slug') || '',
+        tourTitulo: opt?.getAttribute('data-titulo') || '',
+        clienteNombre: $('clResNombre')?.value,
+        clienteEmail: $('clResEmail')?.value,
+        clienteWhatsapp: $('clResWa')?.value,
+        pax: Number($('clResPax')?.value || 1),
+        fecha: $('clResFecha')?.value,
+        hora: $('clResHora')?.value,
+        moneda: $('clResMoneda')?.value,
+        precioUnitario: Number($('clResPrecio')?.value || 0),
+        puntoEncuentro: puntoOficial,
+        notas: $('clResNotas')?.value
+      }, clientes);
+      reservas = [res.reserva, ...reservas];
+      if (res.cliente) {
+        const ci = clientes.findIndex((c) => c.clienteId === res.cliente.clienteId);
+        if (ci >= 0) clientes[ci] = { ...clientes[ci], ...res.cliente };
+        else clientes = [res.cliente, ...clientes].sort((a, b) => b.clienteId - a.clienteId);
+      }
+      if (res.ultimoReservaId) ultRes = res.ultimoReservaId;
+      if (res.ultimoClienteId) ultCli = res.ultimoClienteId;
+      renderTodo();
+      const urlRes = construirEnlaceReserva(res.reserva.codigo, res.reserva.idioma);
+      const { texto, url } = prepararMensajeWa({
+        plantilla: plantillasWa.confirmar,
+        vars: {
+          nombre: res.reserva.clienteNombre, codigo: res.reserva.codigo, reservaId: res.reserva.reservaId,
+          tour: res.reserva.tourTitulo, fecha: res.reserva.fecha, hora: res.reserva.hora,
+          pax: res.reserva.pax, total: fmtTotal(res.reserva), punto: puntoOficial, enlace: urlRes
+        },
+        telefono: res.reserva.clienteWhatsapp
+      });
+      abrirModalOk({ reserva: res.reserva, cliente: res.cliente, urlReserva: urlRes, waTexto: texto, waUrl: url });
+    } catch (err) {
+      Notificacion(err?.message || 'Error creando reserva.', 'error');
+    } finally {
+      wiSpin(btn, false);
+    }
+  });
+
+  ['clMsgNombre', 'clMsgTour', 'clMsgFecha', 'clMsgHora'].forEach((id) => $(id)?.addEventListener('input', actualizarPreviewMensaje));
+  $('clMsgTour')?.addEventListener('change', actualizarPreviewMensaje);
+  $('clBtnCopyMsg')?.addEventListener('click', (e) => wicopy($('clMsgTexto')?.value || '', e.currentTarget, '¡Mensaje copiado!'));
+  $('clFormMensaje')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const texto = $('clMsgTexto')?.value?.trim() || '';
+    const tel = $('clMsgWa')?.value?.trim() || '';
+    if (!texto) return Notificacion('Escribe un mensaje antes de enviar.', 'warning');
+    const { url } = prepararMensajeWa({ plantilla: texto, vars: {}, telefono: tel });
+    window.open(url, '_blank', 'noopener');
+  });
+
+  // Ajustes WhatsApp
+  $('clAjReset')?.addEventListener('click', () => {
+    if ($('clTplRec')) $('clTplRec').value = PLANTILLAS_WA_DEF.recordatorio;
+    if ($('clTplConf')) $('clTplConf').value = PLANTILLAS_WA_DEF.confirmar;
+    if ($('clTplAgr')) $('clTplAgr').value = PLANTILLAS_WA_DEF.agradecer;
+  });
+  $('clFormAjustes')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('clBtnSaveAj');
+    wiSpin(btn, true, 'Guardando...');
+    try {
+      plantillasWa = await guardarAjustesCrm({
+        recordatorio: $('clTplRec')?.value,
+        confirmar: $('clTplConf')?.value,
+        agradecer: $('clTplAgr')?.value
+      });
+      syncContadores();
+      Notificacion('Plantillas guardadas.', 'success');
+    } catch (err) {
+      Notificacion(err?.message || 'Error guardando ajustes.', 'error');
+    } finally {
+      wiSpin(btn, false);
+    }
+  });
+
+  // Modal Éxito
+  const cerrarModal = () => { if ($('clOkModal')) $('clOkModal').hidden = true; };
+  $('clOkClose')?.addEventListener('click', cerrarModal);
+  $('clOkDone')?.addEventListener('click', cerrarModal);
+  $('clOkModal')?.addEventListener('click', (e) => { if (e.target === $('clOkModal')) cerrarModal(); });
+  $('clOkCopyLink')?.addEventListener('click', (e) => wicopy(modalCtx.url, e.currentTarget, '¡Enlace copiado!'));
+  $('clOkCopyMsg')?.addEventListener('click', (e) => wicopy(modalCtx.texto, e.currentTarget, '¡Mensaje copiado!'));
+
+  syncHorariosManual();
+  renderTodo();
+  cargarTodoCrm();
 }
 
 export const init = inicializarClientes;

@@ -1,73 +1,189 @@
 ---
 // src/feature/personal/modulos/clientes/Clientes.astro
-// 👥 Módulo /personal/clientes — Centro de Reservas Directas (Firestore) & Moderación de Reseñas (D1)
+// Módulo /personal/clientes Pro — CRM (70000001+), Reservas (600001+ / ?n=), Reviews D1 y Ajustes WA
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
 import { datosTours, ordenarTours, getTourLang } from '@feature/personal/modulos/productos/dataProductos.js';
+import { ahoraPeru } from '@feature/reservar/reservasDb.js';
+import General from './tabs/General.astro';
+import Ajustes from './tabs/Ajustes.astro';
 
-const tours = ordenarTours(datosTours || []);
+const toursRaw = ordenarTours(datosTours || []);
+const tours = toursRaw.map((t: any) => ({
+  id: Number(t.id),
+  slug: String(t.slug),
+  titulo: getTourLang(t, 'es', true).titulo || t.slug,
+  usd: Number(t.precios?.usd || 40),
+  pen: Number(t.precios?.pen || 140),
+  horarios: Array.isArray(t.horarios) && t.horarios.length ? t.horarios : [t.horaSalida || '3:00 PM']
+}));
+const appC = datosApp.contacto || {};
+const puntoOficial = [appC.direccion || 'Av. Ángela Perotti s/n, Huacachina', appC.referencia ? `(Ref: ${appC.referencia})` : ''].filter(Boolean).join(' ');
+const fechaDef = ahoraPeru().iso;
 ---
 
-<section class="ps-panel" id="panel-clientes">
+<section class="ps-panel" id="panel-clientes" data-punto={puntoOficial} data-hoy={fechaDef}>
   <header class="cl-head">
-    <div>
-      <div class="cl-head-top">
-        <h1 class="cl-title">
-          <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
-          <span>Reservas &amp; Clientes</span>
-        </h1>
-        <span class="cl-pill" id="clPendBadge">0 pendientes</span>
-      </div>
-      <p class="cl-sub" id="clSubTxt">
-        Confirma reservas directas de Firestore en 1 clic, envía confirmaciones por correo/WhatsApp y modera reseñas D1.
-      </p>
+    <div class="cl-tabs" id="clTabs" role="tablist" aria-label="Secciones de clientes">
+      <button type="button" class="cl-tab is-active" role="tab" aria-selected="true" data-cl-tab="general">
+        <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+        <span>General</span>
+        <b id="clTabCliCnt">(0)</b>
+      </button>
+      <button type="button" class="cl-tab" role="tab" aria-selected="false" data-cl-tab="reservas">
+        <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
+        <span>Reservas</span>
+        <b id="clTabResCnt">(0)</b>
+      </button>
+      <button type="button" class="cl-tab" role="tab" aria-selected="false" data-cl-tab="reviews">
+        <i class="fa-solid fa-star" aria-hidden="true"></i>
+        <span>Reviews D1</span>
+        <b id="clTabRevCnt"></b>
+      </button>
+      <button type="button" class="cl-tab" role="tab" aria-selected="false" data-cl-tab="ajustes">
+        <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+        <span>Ajustes</span>
+      </button>
     </div>
 
     <div class="cl-actions">
-      <div class="cl-tabs" id="clTabs" role="tablist" aria-label="Secciones de clientes">
-        <button type="button" class="cl-tab is-active" role="tab" aria-selected="true" data-cl-tab="reservas">
-          <i class="fa-solid fa-ticket" aria-hidden="true"></i>
-          <span>Reservas</span>
-          <b id="clTabResCnt">(0)</b>
-        </button>
-        <button type="button" class="cl-tab" role="tab" aria-selected="false" data-cl-tab="reviews">
-          <i class="fa-solid fa-star" aria-hidden="true"></i>
-          <span>Reviews D1</span>
-          <b id="clTabRevCnt"></b>
-        </button>
-      </div>
+      <span class="cl-sync-time" id="clSyncTime"></span>
       <button type="button" class="ps-btn cl-btn-sync" id="clBtnSync">
         <i class="fa-solid fa-rotate" aria-hidden="true"></i>
         <span>Actualizar</span>
       </button>
+      <a href="/reservar/" target="_blank" rel="noopener" class="ps-btn cl-btn-web">
+        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+        <span>Web Reservas</span>
+      </a>
     </div>
   </header>
 
-  <div class="cl-toolbar">
-    <div class="cl-filters" id="clFiltros"></div>
+  <!-- 1. GENERAL (CRM 70000001+ & Panel Derecho 4 Modos) -->
+  <General tours={tours} fechaDef={fechaDef} />
 
-    <div class="cl-tools-right">
-      <input type="search" id="clSearch" class="cl-inp" placeholder="Buscar código (ej. n5n1m), #600001, nombre o email..." aria-label="Buscar" />
-      <select id="clFechaFilter" class="cl-sel" aria-label="Filtrar por fecha">
-        <option value="0">Todas las fechas</option>
-        <option value="1">Hoy</option>
-        <option value="7">7 días</option>
-        <option value="30">30 días</option>
-      </select>
-      <select id="clOrden" class="cl-sel" aria-label="Ordenar">
-        <option value="recientes">Más recientes</option>
-        <option value="antiguas">Más antiguas</option>
-        <option value="proxima">Fecha de tour</option>
-        <option value="mejor">Mejor puntaje</option>
-      </select>
-      <select id="clTourFilter" class="cl-sel" aria-label="Filtrar por tour">
-        <option value="">Todos los tours</option>
-        {tours.map((t: any) => (
-          <option value={t.slug} data-tour-id={t.id}>#{t.id} · {getTourLang(t, 'es', true).titulo || t.slug}</option>
-        ))}
-      </select>
+  <!-- 2. RESERVAS (KPIs + Filtros + Tabla/Cards + Export CSV) -->
+  <div class="cl-pane" id="clPaneReservas" hidden>
+    <div class="cl-card-box cl-res-hero">
+      <div>
+        <h2><i class="fa-solid fa-ticket" aria-hidden="true"></i> Reservas Directas &amp; Confirmaciones</h2>
+        <p class="cl-sub">Confirma solicitudes web con <code>#600001+</code> y registra cada viajero con su número <code>#70000001+</code> en 1 clic.</p>
+      </div>
+      <div class="cl-hero-btns">
+        <button type="button" class="cl-btn-pri is-sm" id="clBtnNuevaRes">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i> Nueva Reserva
+        </button>
+        <button type="button" class="cl-btn-sec is-sm" id="clBtnNuevoCli">
+          <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Nuevo Cliente
+        </button>
+      </div>
+    </div>
+
+    <div class="cl-kpis">
+      <div class="cl-kpi is-warn">
+        <span class="cl-kpi-ico"><i class="fa-regular fa-clock" aria-hidden="true"></i></span>
+        <div><small>PENDIENTES WEB</small><strong id="clKpiPend">0</strong></div>
+      </div>
+      <div class="cl-kpi is-pri">
+        <span class="cl-kpi-ico"><i class="fa-regular fa-calendar" aria-hidden="true"></i></span>
+        <div><small>SALIDAS PARA HOY</small><strong id="clKpiHoy">0</strong></div>
+      </div>
+      <div class="cl-kpi is-ok">
+        <span class="cl-kpi-ico"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
+        <div><small>CONFIRMADAS</small><strong id="clKpiConf">0</strong></div>
+      </div>
+      <div class="cl-kpi is-info">
+        <span class="cl-kpi-ico"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+        <div><small>TOTAL VIAJEROS</small><strong id="clKpiPax">0 pax</strong></div>
+      </div>
+    </div>
+
+    <div class="cl-toolbar">
+      <div class="cl-filters" id="clFiltrosRes"></div>
+      <div class="cl-tools-right">
+        <input type="search" id="clSearchRes" class="cl-inp" placeholder="Código n5n1m, #600001, nombre o email..." aria-label="Buscar reservas" />
+        <select id="clFechaFilter" class="cl-sel" aria-label="Filtrar por fecha">
+          <option value="0">Todas las fechas</option>
+          <option value="1">Hoy</option>
+          <option value="7">7 días</option>
+          <option value="30">30 días</option>
+        </select>
+        <select id="clTourFilter" class="cl-sel" aria-label="Filtrar por tour">
+          <option value="">Todos los tours</option>
+          {tours.map((t) => (
+            <option value={t.slug} data-tour-id={t.id}>#{t.id} · {t.titulo}</option>
+          ))}
+        </select>
+        <button type="button" class="cl-btn-sec is-sm" id="clBtnExport">
+          <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Exportar CSV
+        </button>
+      </div>
+    </div>
+
+    <div class="cl-table-wrap cl-card-box is-flush">
+      <table class="cl-table cl-table-res">
+        <thead>
+          <tr>
+            <th>Código / #ID</th>
+            <th>Fecha y turno</th>
+            <th>Viajero &amp; contacto</th>
+            <th>Tour</th>
+            <th>Estado</th>
+            <th>Monto</th>
+            <th class="is-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="clResBody">
+          <tr><td colspan="7" class="cl-td-empty">Cargando reservas desde Firestore...</td></tr>
+        </tbody>
+      </table>
     </div>
   </div>
 
-  <div class="cl-list" id="clMainList">
-    <p class="cl-empty">Cargando reservas desde Firestore...</p>
+  <!-- 3. REVIEWS D1 -->
+  <div class="cl-pane" id="clPaneReviews" hidden>
+    <div class="cl-toolbar">
+      <div class="cl-filters" id="clFiltrosRev"></div>
+      <div class="cl-tools-right">
+        <input type="search" id="clSearchRev" class="cl-inp" placeholder="Buscar viajero, país o texto..." aria-label="Buscar reseñas" />
+        <select id="clOrdenRev" class="cl-sel" aria-label="Ordenar reseñas">
+          <option value="recientes">Más recientes</option>
+          <option value="antiguas">Más antiguas</option>
+          <option value="mejor">Mejor puntaje</option>
+        </select>
+        <select id="clTourRev" class="cl-sel" aria-label="Filtrar reseñas por tour">
+          <option value="">Todos los tours</option>
+          {tours.map((t) => (
+            <option value={t.slug}>#{t.id} · {t.titulo}</option>
+          ))}
+        </select>
+      </div>
+    </div>
+    <div class="cl-list" id="clRevList">
+      <p class="cl-empty">Abre esta pestaña para cargar las reseñas desde D1.</p>
+    </div>
+  </div>
+
+  <!-- 4. AJUSTES & PLANTILLAS -->
+  <Ajustes />
+
+  <!-- MODAL ÉXITO: Reserva #600001 guardada -->
+  <div class="cl-modal-bg" id="clOkModal" hidden role="dialog" aria-modal="true" aria-labelledby="clOkTit">
+    <div class="cl-modal">
+      <button type="button" class="cl-modal-x" id="clOkClose" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      <div class="cl-ok-ico"><i class="fa-solid fa-check" aria-hidden="true"></i></div>
+      <h3 id="clOkTit">Reserva #600001 guardada</h3>
+      <div class="cl-ok-summary" id="clOkSummary"></div>
+      <p class="cl-ok-mail"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Envía los detalles al viajero por WhatsApp:</p>
+      <div class="cl-ok-wa-box">
+        <small><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Mensaje de WhatsApp</small>
+        <textarea id="clOkWaTxt" class="cl-inp is-full is-area" rows="3" readonly></textarea>
+      </div>
+      <div class="cl-ok-btns">
+        <button type="button" class="cl-btn-sec" id="clOkCopyLink"><i class="fa-solid fa-link" aria-hidden="true"></i> Copiar enlace</button>
+        <button type="button" class="cl-btn-sec" id="clOkCopyMsg"><i class="fa-regular fa-copy" aria-hidden="true"></i> Copiar mensaje</button>
+        <a href="#" target="_blank" rel="noopener" class="cl-btn-wa" id="clOkWaOpen"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp</a>
+        <button type="button" class="cl-btn-ok" id="clOkDone"><i class="fa-solid fa-check" aria-hidden="true"></i> Listo</button>
+      </div>
+    </div>
   </div>
 </section>
