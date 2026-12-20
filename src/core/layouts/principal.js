@@ -219,6 +219,13 @@ if (typeof window !== 'undefined' && !window.__twPrincipalReady) {
       e.stopPropagation();
       userWrap?.classList.remove('is-open');
       userBtn?.setAttribute('aria-expanded', 'false');
+      const qs = window.location.search || '';
+      if (qs) {
+        langDrop?.querySelectorAll('.sb-lang-opt[href]').forEach((a) => {
+          const base = (a.getAttribute('href') || '').split('?')[0];
+          if (base) a.setAttribute('href', `${base}${qs}`);
+        });
+      }
       const open = langDrop?.classList.toggle('is-open');
       langBtn.setAttribute('aria-expanded', String(Boolean(open)));
       return;

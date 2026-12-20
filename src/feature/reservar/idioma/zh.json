@@ -105,5 +105,11 @@
   "qrHint": "集合时出示此二维码",
   "qrDownload": "下载二维码",
   "okTicketNum": "票号",
-  "okTourNum": "行程"
+  "okTourNum": "行程",
+  "okNombre": "姓名",
+  "okFecha": "日期",
+  "okTurno": "场次",
+  "okEncuentro": "集合地点",
+  "okTotal": "总计",
+  "lastTicketTxt": "查看我的上次预订"
 }

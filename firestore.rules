@@ -9,12 +9,14 @@ service cloud.firestore {
     function validarReserva(id, d) {
       return id.matches('^[a-z0-9]{7}$')
         && d.codigo == id && d.estado == 'pendiente' && d.correoEnviado == false && d.activo == true
+        && d.reservaId is int && d.reservaId >= 600001
+        && d.reservaId == getAfter(/databases/$(database)/documents/reservas/ajustes).data.ultimoId
         && d.creado == request.time && d.actualizado == request.time
         && (d.userId == 'webuser' ? d.origen == 'web' : d.origen == 'portal' && esDueno(d.userId))
         && d.tourId is int && d.tourId >= 10001 && d.tourId <= 19999
         && d.pax is int && d.pax >= 1 && d.pax <= 40
         && d.keys().size() <= 28
-        && d.keys().hasAll(['codigo', 'tourId', 'fecha', 'hora', 'pax', 'clienteNombre', 'clienteEmail', 'clienteNumero', 'estado', 'activo']);
+        && d.keys().hasAll(['codigo', 'reservaId', 'tourId', 'fecha', 'hora', 'pax', 'clienteNombre', 'clienteEmail', 'clienteNumero', 'estado', 'activo']);
     }
 
     // 1. Auth & RBAC (sin smileId · solo usuario + clienteId)
@@ -33,6 +35,10 @@ service cloud.firestore {
       allow list: if esDueno(resource.data.userId)
         || (request.auth != null && request.auth.token.email_verified == true && resource.data.clienteEmail == request.auth.token.email);
       allow create: if (esGestor() && (id == 'ajustes' || id.matches('^[a-z0-9]{7}$'))) || validarReserva(id, request.resource.data);
+      allow update: if id == 'ajustes'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimoId', 'actualizado'])
+        && request.resource.data.ultimoId == resource.data.ultimoId + 1
+        && request.resource.data.actualizado == request.time;
     }
 
     // 3. Clientes CRM (70000001+ + clientes/ajustes ultimoId: 70000000)

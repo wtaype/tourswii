@@ -12,7 +12,7 @@ import { wiGaleria } from '@widev/galeria.js';
 import { avatar as calcIniciales } from '@widev/nombre.js';
 import { filtrarOrdenarReviews, renderFotosReview, PAISES_90, CIUDADES_ISO } from '@feature/tours/lib/listaPais.js';
 import { obtenerHeadersGestor, getDb } from '@servicios/firebase.js';
-import { COLECCION_RESERVAS, ahoraPeru } from '@feature/reservar/reservasDb.js';
+import { COLECCION_RESERVAS, ahoraPeru, formatReservaId } from '@feature/reservar/reservasDb.js';
 import {
   BASE_CLIENTE_ID,
   BASE_RESERVA_ID,
@@ -285,7 +285,15 @@ export function inicializarClientes() {
         const diff = (ms - hoyMs) / 86400000;
         return resDias === 1 ? r.fecha === hoyIso : diff >= -1 && diff <= resDias;
       })
-      .filter((r) => !q || [r.codigo, r.reservaId, r.clienteId, r.clienteNombre, r.clienteEmail, r.clienteNumero, r.tourTitulo, r.tourId].some((v) => String(v || '').toLowerCase().includes(q)));
+      .filter((r) => {
+        if (!q) return true;
+        const qSp = q.replace(/\s+/g, '');
+        return [r.codigo, r.reservaId, r.clienteId, r.clienteNombre, r.clienteEmail, r.clienteNumero, r.tourTitulo, r.tourId]
+          .some((v) => {
+            const s = String(v || '').toLowerCase();
+            return s.includes(q) || (qSp.length >= 3 && s.replace(/\s+/g, '').includes(qSp));
+          });
+      });
   };
 
   const renderReservas = () => {
@@ -334,7 +342,7 @@ export function inicializarClientes() {
       return `
       <tr>
         <td>
-          ${r.reservaId ? `<span class="cl-id-badge is-cod">#${esc(r.reservaId)}</span><span class="cl-cell-sub cl-mono">${esc(r.codigo)}</span>` : `<span class="cl-id-badge is-cod">${esc(r.codigo)}</span>`}
+          ${r.reservaId ? `<span class="cl-id-badge is-cod">#${esc(formatReservaId(r.reservaId))}</span><span class="cl-cell-sub cl-mono">${esc(r.codigo)}</span>` : `<span class="cl-id-badge is-cod">${esc(r.codigo)}</span>`}
         </td>
         <td>
           <span class="cl-cell-main">${esc(r.fecha)}</span>

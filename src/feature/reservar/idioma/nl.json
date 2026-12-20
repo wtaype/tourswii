@@ -105,5 +105,11 @@
   "qrHint": "Toon deze QR bij check-in",
   "qrDownload": "Download QR",
   "okTicketNum": "Ticket",
-  "okTourNum": "Tour"
+  "okTourNum": "Tour",
+  "okNombre": "Naam",
+  "okFecha": "Datum",
+  "okTurno": "Tijdslot",
+  "okEncuentro": "Verzamelpunt",
+  "okTotal": "Totaal",
+  "lastTicketTxt": "Laatste boeking bekijken"
 }

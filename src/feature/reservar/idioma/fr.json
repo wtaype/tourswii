@@ -105,5 +105,11 @@
   "qrHint": "Présentez ce QR au check-in",
   "qrDownload": "Télécharger QR",
   "okTicketNum": "Billet",
-  "okTourNum": "Tour"
+  "okTourNum": "Tour",
+  "okNombre": "Nom",
+  "okFecha": "Date",
+  "okTurno": "Horaire",
+  "okEncuentro": "Point de RDV",
+  "okTotal": "Total",
+  "lastTicketTxt": "Voir ma dernière réservation"
 }

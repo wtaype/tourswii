@@ -6,15 +6,23 @@ import { wiRateLimit } from '@widev/ratelimit.js';
 import { wiCodigo } from '@widev/datauid.js';
 
 export const COLECCION_RESERVAS = 'reservas';
+export const DOC_AJUSTES_RESERVAS = 'ajustes';
+export const BASE_RESERVA_ID = 600001;
 export const CODIGO_RE = /^[a-z0-9]{7}$/;
 export const TOUR_ID_MIN = 10001;
 export const TOUR_ID_MAX = 19999;
 export const PAX_MAX = 40;
 export const MAX_RESERVA_KEYS = 28;
 export const REQUIRED_RESERVA_KEYS = [
-  'codigo', 'tourId', 'fecha', 'hora', 'pax',
+  'codigo', 'reservaId', 'tourId', 'fecha', 'hora', 'pax',
   'clienteNombre', 'clienteEmail', 'clienteNumero', 'estado', 'activo'
 ];
+
+/** Formatea 600001 → "600 001" para dictado y lectura instantánea en recepción. */
+export const formatReservaId = (n) => {
+  const s = String(Math.trunc(Number(n) || 0));
+  return /^\d{4,}$/.test(s) ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : s;
+};
 
 const CORREO_ENDPOINT = (import.meta.env?.PUBLIC_CORREO_WORKER || '').trim().replace(/\/+$/, '') || '/api/correo';
 const PERU_OFFSET_MS = -5 * 3600000;
@@ -70,6 +78,7 @@ export function construirUrlReserva(codigo = '', lang = 'es', origin = '') {
 export function validarPayloadReserva(d = {}) {
   const keys = Object.keys(d || {});
   if (!CODIGO_RE.test(String(d.codigo || ''))) return { ok: false, error: 'errSave' };
+  if (!Number.isInteger(d.reservaId) || d.reservaId < BASE_RESERVA_ID) return { ok: false, error: 'errSave' };
   if (d.estado !== 'pendiente' || d.correoEnviado !== false || d.activo !== true) return { ok: false, error: 'errSave' };
   if (!Number.isInteger(d.tourId) || d.tourId < TOUR_ID_MIN || d.tourId > TOUR_ID_MAX) return { ok: false, error: 'errSave' };
   if (!Number.isInteger(d.pax) || d.pax < 1 || d.pax > PAX_MAX) return { ok: false, error: 'errDatos' };
@@ -87,18 +96,10 @@ export function validarPayloadReserva(d = {}) {
   return { ok: true, keysCount: keys.length };
 }
 
-/** Verifica colisión en Firestore hasta 5 intentos; si las reglas cierran get a invitados, usa el primer código y confía en create atómico. */
-async function generarCodigoUnico(db, fsLite) {
-  for (let i = 0; i < 5; i++) {
-    const codigo = generarCodigoReserva();
-    try {
-      const snap = await fsLite.getDoc(fsLite.doc(db, COLECCION_RESERVAS, codigo));
-      if (!snap.exists()) return codigo;
-    } catch {
-      return codigo;
-    }
-  }
-  return generarCodigoReserva();
+/** Prefetch silencioso de Firebase + Firestore Lite + QR mientras el viajero escribe. */
+export function prefetchReservas() {
+  getDb().catch(() => {});
+  import('firebase/firestore/lite').catch(() => {});
 }
 
 export function construirGoogleCalendarUrl({ titulo = '', fecha = '', hora = '', duracion = '', direccion = '', detalle = '' } = {}) {
@@ -171,42 +172,58 @@ export async function crearReservaFirestore(datos = {}) {
 
   await auth?.authStateReady?.().catch(() => {});
   const uid = auth?.currentUser?.uid || null;
-  const codigo = await generarCodigoUnico(db, fsLite);
+  const codigo = generarCodigoReserva();
   const precio = Number(datos.precio || 0);
   const precioTotal = Number((precio * pax).toFixed(2));
+  let docData = null;
 
-  // 22-23 claves camelCase limpias (+ reservaId & clienteId al confirmar CRM = 24-25, margen bajo <= 28)
-  const docData = {
-    codigo,
-    tourId,
-    tourSlug: String(datos.tourSlug).slice(0, 120),
-    tourTitulo: String(datos.tourTitulo).slice(0, 180),
-    fecha,
-    hora: hora.slice(0, 80),
-    pax,
-    moneda: datos.moneda === 'pen' ? 'pen' : 'usd',
-    precio,
-    precioTotal,
-    descuento: Math.max(0, Math.trunc(Number(datos.descuento || 0))),
-    direccion,
-    clienteNombre: nombre,
-    clienteEmail: email,
-    clienteNumero: wa,
-    ...(notas ? { notas } : {}),
-    estado: 'pendiente',
-    activo: true,
-    correoEnviado: false,
-    idioma,
-    origen: uid ? 'portal' : 'web',
-    userId: uid || 'webuser',
-    creado: fsLite.serverTimestamp(),
-    actualizado: fsLite.serverTimestamp()
-  };
+  // 1 sola transacción atómica: lee reservas/ajustes (+1 desde 600001) y crea reservas/{codigo}
+  await fsLite.runTransaction(db, async (txn) => {
+    const ajRef = fsLite.doc(db, COLECCION_RESERVAS, DOC_AJUSTES_RESERVAS);
+    const resRef = fsLite.doc(db, COLECCION_RESERVAS, codigo);
+    const ajSnap = await txn.get(ajRef);
+    const prevId = ajSnap.exists() ? Math.trunc(Number(ajSnap.data()?.ultimoId || BASE_RESERVA_ID - 1)) : BASE_RESERVA_ID - 1;
+    const reservaId = Math.max(BASE_RESERVA_ID - 1, prevId) + 1;
 
-  const check = validarPayloadReserva(docData);
-  if (!check.ok) throw new Error(check.error || 'errSave');
+    // 23-24 claves camelCase limpias (+ clienteId al confirmar CRM = máx 25, bajo <= 28)
+    docData = {
+      codigo,
+      reservaId,
+      tourId,
+      tourSlug: String(datos.tourSlug).slice(0, 120),
+      tourTitulo: String(datos.tourTitulo).slice(0, 180),
+      fecha,
+      hora: hora.slice(0, 80),
+      pax,
+      moneda: datos.moneda === 'pen' ? 'pen' : 'usd',
+      precio,
+      precioTotal,
+      descuento: Math.max(0, Math.trunc(Number(datos.descuento || 0))),
+      direccion,
+      clienteNombre: nombre,
+      clienteEmail: email,
+      clienteNumero: wa,
+      ...(notas ? { notas } : {}),
+      estado: 'pendiente',
+      activo: true,
+      correoEnviado: false,
+      idioma,
+      origen: uid ? 'portal' : 'web',
+      userId: uid || 'webuser',
+      creado: fsLite.serverTimestamp(),
+      actualizado: fsLite.serverTimestamp()
+    };
 
-  await fsLite.setDoc(fsLite.doc(db, COLECCION_RESERVAS, codigo), docData);
+    const check = validarPayloadReserva(docData);
+    if (!check.ok) throw new Error(check.error || 'errSave');
+
+    if (ajSnap.exists()) {
+      txn.update(ajRef, { ultimoId: reservaId, actualizado: fsLite.serverTimestamp() });
+    } else {
+      txn.set(ajRef, { ultimoId: reservaId, actualizado: fsLite.serverTimestamp() });
+    }
+    txn.set(resRef, docData);
+  });
   try { rate.fail(); } catch {}
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';

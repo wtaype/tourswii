@@ -4,7 +4,7 @@ import { configurarCliente, buildWaUrl, formatearTarifa } from '@semillas';
 import { alternarTema, obtenerTema, escucharTemaSistema } from '@widev/tema.js';
 import { getls } from '@widev/storage.js';
 import { leerMetricaLocal, alternarLike } from '@core/servicios/metricas.js';
-import { construirUrlReserva, construirGoogleCalendarUrl } from '@feature/reservar/reservasDb.js';
+import { construirUrlReserva, construirGoogleCalendarUrl, formatReservaId } from '@feature/reservar/reservasDb.js';
 import { salir } from '@feature/auth/sesion.js';
 import { tCli, getCliLang } from './idioma.js';
 import {
@@ -193,7 +193,7 @@ export function initCliente() {
     if ($('clKpiTotal')) $('clKpiTotal').textContent = String(list.length);
     if ($('clKpiDone')) $('clKpiDone').textContent = String(done);
     if ($('clKpiNext')) $('clKpiNext').textContent = prox ? String(prox.fecha || '—') : '—';
-    if ($('clKpiNextSub')) $('clKpiNextSub').textContent = prox ? `${prox.hora || ''} · #${prox.codigo}` : t.kpiNextSub;
+    if ($('clKpiNextSub')) $('clKpiNextSub').textContent = prox ? `${prox.hora || ''} · #${prox.reservaId ? formatReservaId(prox.reservaId) : prox.codigo}` : t.kpiNextSub;
 
     const box = $('clNextBox');
     if (!box) return;
@@ -206,7 +206,7 @@ export function initCliente() {
     box.className = 'cl-next-card';
     box.innerHTML = `
       <div class="cl-res-top">
-        <button type="button" class="cl-code-btn" data-copy-code="${esc(prox.codigo)}"><i class="fa-regular fa-copy" aria-hidden="true"></i> #${esc(prox.codigo)}</button>
+        <button type="button" class="cl-code-btn" data-copy-code="${esc(prox.reservaId || prox.codigo)}"><i class="fa-regular fa-copy" aria-hidden="true"></i> #${esc(prox.reservaId ? formatReservaId(prox.reservaId) : prox.codigo)}</button>
         ${badgeEstado(prox.estado, t)}
       </div>
       ${rem ? `<div class="cl-rem-bar ${prox.estado === 'confirmada' ? 'is-ok' : ''}"><i class="fa-solid fa-bell" aria-hidden="true"></i> <span>${esc(rem)}</span></div>` : ''}
@@ -226,9 +226,13 @@ export function initCliente() {
     const wrap = $('clResList');
     if (!wrap) return;
     const q = queryTxt.trim().toLowerCase();
+    const qSp = q.replace(/\s+/g, '');
     const list = (state.reservas || []).filter((r) => {
       if (filtro !== 'todas' && r.estado !== filtro) return false;
-      if (q && !`${r.codigo} ${r.reservaId || ''} ${r.tourTitulo || ''} ${r.fecha || ''}`.toLowerCase().includes(q)) return false;
+      if (q) {
+        const hay = `${r.codigo} ${r.reservaId || ''} ${r.tourTitulo || ''} ${r.fecha || ''} ${r.clienteNombre || ''}`.toLowerCase();
+        if (!hay.includes(q) && !(qSp.length >= 3 && hay.replace(/\s+/g, '').includes(qSp))) return false;
+      }
       return true;
     });
     if (!list.length) {
@@ -240,8 +244,8 @@ export function initCliente() {
       return `<article class="cl-res-card">
         <div class="cl-res-top">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <button type="button" class="cl-code-btn" data-copy-code="${esc(r.codigo)}"><i class="fa-regular fa-copy" aria-hidden="true"></i> #${esc(r.codigo)}</button>
-            ${r.reservaId ? `<span class="cl-badge">#${esc(r.reservaId)}</span>` : ''}
+            <button type="button" class="cl-code-btn" data-copy-code="${esc(r.reservaId || r.codigo)}"><i class="fa-regular fa-copy" aria-hidden="true"></i> #${esc(r.reservaId ? formatReservaId(r.reservaId) : r.codigo)}</button>
+            ${r.tourId ? `<span class="cl-badge">Tour #${esc(r.tourId)}</span>` : ''}
           </div>
           ${badgeEstado(r.estado, t)}
         </div>

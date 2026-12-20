@@ -105,5 +105,11 @@
   "qrHint": "チェックイン時にQRをご提示ください",
   "qrDownload": "QRを保存",
   "okTicketNum": "チケット",
-  "okTourNum": "ツアー"
+  "okTourNum": "ツアー",
+  "okNombre": "お名前",
+  "okFecha": "日付",
+  "okTurno": "時間",
+  "okEncuentro": "集合場所",
+  "okTotal": "合計",
+  "lastTicketTxt": "前回の予約を見る"
 }

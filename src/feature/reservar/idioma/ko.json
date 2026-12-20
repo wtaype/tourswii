@@ -105,5 +105,11 @@
   "qrHint": "체크인 시 이 QR을 보여주세요",
   "qrDownload": "QR 저장",
   "okTicketNum": "티켓",
-  "okTourNum": "투어"
+  "okTourNum": "투어",
+  "okNombre": "이름",
+  "okFecha": "날짜",
+  "okTurno": "시간",
+  "okEncuentro": "집합 장소",
+  "okTotal": "합계",
+  "lastTicketTxt": "최근 예약 보기"
 }

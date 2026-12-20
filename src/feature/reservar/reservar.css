@@ -1097,15 +1097,32 @@
 
 /* ── ESTADOS DE VISTA (?n= ZERO-FLASH) ── */
 #resSkeleton, #resNotFound, #resSuccessCard { display: none; }
+#twReservarRoot[data-view="loading"] .tw-res-head,
+#twReservarRoot[data-view="loading"] #resLastTicketPill,
 #twReservarRoot[data-view="loading"] #twResForm,
 #twReservarRoot[data-view="loading"] #resMobileBar,
+#twReservarRoot[data-view="ticket"] .tw-res-head,
+#twReservarRoot[data-view="ticket"] #resLastTicketPill,
 #twReservarRoot[data-view="ticket"] #twResForm,
 #twReservarRoot[data-view="ticket"] #resMobileBar,
+#twReservarRoot[data-view="notfound"] .tw-res-head,
+#twReservarRoot[data-view="notfound"] #resLastTicketPill,
 #twReservarRoot[data-view="notfound"] #twResForm,
 #twReservarRoot[data-view="notfound"] #resMobileBar { display: none !important; }
 #twReservarRoot[data-view="loading"] #resSkeleton,
 #twReservarRoot[data-view="ticket"] #resSuccessCard,
 #twReservarRoot[data-view="notfound"] #resNotFound { display: block; }
+
+/* Pill acceso rápido a última reserva en el mismo navegador */
+.tw-res-last-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin-bottom: 14px; padding: 8px 14px;
+  border-radius: var(--r_pill);
+  background: var(--mco-light); border: 1px solid var(--border-accent);
+  color: var(--color-primary); font-size: 12.5px; font-weight: 700;
+  text-decoration: none; transition: transform var(--tr_f), filter var(--tr_f);
+}
+.tw-res-last-pill:hover { transform: translateY(-1px); filter: brightness(1.04); }
 
 /* Skeleton Shimmer */
 .tw-skel-circle, .tw-skel-line, .tw-skel-box {
@@ -1138,11 +1155,9 @@
   display: grid; place-items: center; font-size: 24px;
 }
 
-/* Badges de Ticket (#600001 · Tour #10001 · Idioma) */
+/* Badges de Ticket (Estado · Tour #10001) */
 .tw-res-ok-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.tw-res-pill.is-num { background: var(--mco-light); color: var(--color-primary); border: 1px solid var(--border-accent); }
 .tw-res-pill.is-tour { background: var(--bg3); color: var(--tx1); border: 1px solid var(--border); }
-.tw-res-pill.is-lang { background: rgba(14, 165, 233, 0.14); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.35); }
 
 /* Bloque QR escaneable incluso en modo Noche */
 .tw-res-qr-card {
@@ -1265,10 +1280,10 @@
 }
 
 .tw-res-ok-code strong {
-  font-size: 21px;
+  font-size: 26px;
   font-weight: 900;
   color: var(--color-primary);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
 }
 
