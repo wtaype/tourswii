@@ -16,7 +16,7 @@ export const PLANTILLAS_WA_DEF = {
   recordatorio:
     '¡Hola {nombre}! Te recordamos tu tour "{tour}" el {fecha} a las {hora} ({pax} pax). Punto oficial: {punto}. Revisa tu ticket aquí: {enlace}',
   confirmar:
-    '¡Hola {nombre}! Tu reserva #{reservaId} ({codigo}) para "{tour}" el {fecha} · {hora} ({pax} pax · {total}) está confirmada. Punto oficial: {punto}. Detalles: {enlace}',
+    '¡Hola {nombre}! Tu reserva #{reservaId} para "{tour}" el {fecha} · {hora} ({pax} pax · {total}) está confirmada. Punto oficial: {punto}. Detalles: {enlace}',
   agradecer:
     '¡Gracias por vivir Huacachina con nosotros, {nombre}! Si disfrutaste "{tour}", nos ayudaría mucho tu reseña aquí: {resenaUrl}'
 };

@@ -333,7 +333,7 @@ export function inicializarClientes() {
       const { url: waUrl } = prepararMensajeWa({
         plantilla: r.estado === 'confirmada' ? plantillasWa.confirmar : plantillasWa.recordatorio,
         vars: {
-          nombre: r.clienteNombre, codigo: r.codigo, reservaId: r.reservaId || r.codigo,
+          nombre: r.clienteNombre, codigo: r.codigo, reservaId: r.reservaId ? formatReservaId(r.reservaId) : r.codigo,
           tour: r.tourTitulo, fecha: r.fecha, hora: r.hora, pax: r.pax,
           total: fmtTotal(r), punto: r.direccion || puntoOficial, enlace: urlRes
         },
@@ -594,14 +594,14 @@ export function inicializarClientes() {
         const { texto, url } = prepararMensajeWa({
           plantilla: plantillasWa.confirmar,
           vars: {
-            nombre: res.reserva.clienteNombre, codigo, reservaId: res.reserva.reservaId,
+            nombre: res.reserva.clienteNombre, codigo, reservaId: res.reserva.reservaId ? formatReservaId(res.reserva.reservaId) : codigo,
             tour: res.reserva.tourTitulo, fecha: res.reserva.fecha, hora: res.reserva.hora,
             pax: res.reserva.pax, total: fmtTotal(res.reserva), punto: res.reserva.direccion || puntoOficial, enlace: urlRes
           },
           telefono: res.reserva.clienteNumero
         });
         abrirModalOk({ reserva: res.reserva, cliente: res.cliente, urlReserva: urlRes, waTexto: texto, waUrl: url });
-        Notificacion(`Confirmada #${res.reserva.reservaId} · Cliente #${res.cliente?.clienteId}`, 'success');
+        Notificacion(`Confirmada #${formatReservaId(res.reserva.reservaId)} · Cliente #${res.cliente?.clienteId}`, 'success');
         return;
       }
       if (act === 'completar') {
@@ -707,7 +707,7 @@ export function inicializarClientes() {
       const { texto, url } = prepararMensajeWa({
         plantilla: plantillasWa.confirmar,
         vars: {
-          nombre: res.reserva.clienteNombre, codigo: res.reserva.codigo, reservaId: res.reserva.reservaId,
+          nombre: res.reserva.clienteNombre, codigo: res.reserva.codigo, reservaId: res.reserva.reservaId ? formatReservaId(res.reserva.reservaId) : res.reserva.codigo,
           tour: res.reserva.tourTitulo, fecha: res.reserva.fecha, hora: res.reserva.hora,
           pax: res.reserva.pax, total: fmtTotal(res.reserva), punto: puntoOficial, enlace: urlRes
         },

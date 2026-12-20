@@ -37,6 +37,15 @@ function fmtMoney(r = {}) {
     : `$${Number(r.precioTotal || 0).toFixed(2)} USD`;
 }
 
+const capFirst = (s = '') => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+function fmtFechaCorta(iso = '', lang = 'es', conDia = true) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return String(iso || '—');
+  const [y, m, d] = iso.split('-').map(Number);
+  const opts = conDia ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short' };
+  try { return capFirst(new Intl.DateTimeFormat(lang, opts).format(new Date(y, m - 1, d)).replace(/\./g, '')); }
+  catch { return iso; }
+}
+
 let _langNow = 'es';
 function syncTemaIco() {
   const t = document.documentElement.dataset.theme || obtenerTema('luz');
@@ -161,26 +170,27 @@ export function initCliente() {
 
   const accionesReserva = (r, t) => {
     const ticketUrl = construirUrlReserva(r.codigo, lang, location.origin);
+    const refNum = r.reservaId ? formatReservaId(r.reservaId) : (r.codigo || '');
     const calUrl = construirGoogleCalendarUrl({
       titulo: r.tourTitulo || 'Huacachina Tour',
       fecha: r.fecha,
       hora: r.hora,
       direccion: `${meta.referencia || 'Hospedaje Hawka'} · ${meta.direccion || ''}`,
-      detalle: `Ticket #${r.codigo} · ${ticketUrl}`
+      detalle: `Ticket #${refNum} · ${ticketUrl}`
     });
     const waMsg = t.waBookMsg
-      .replace('{codigo}', r.codigo || '')
+      .replace('{codigo}', refNum)
       .replace('{titulo}', r.tourTitulo || 'Tour')
       .replace('{fecha}', r.fecha || '')
       .replace('{hora}', r.hora || '')
       .replace('{pax}', String(r.pax || 1));
     const reviewHref = `${rutaPref()}/${r.tourSlug || ''}#resenas`;
     return `
-      <a href="${esc(ticketUrl)}" class="cl-btn is-sec is-sm"><i class="fa-solid fa-ticket" aria-hidden="true"></i> ${esc(t.ticket)}</a>
+      <a href="${esc(ticketUrl)}" class="cl-btn is-pri is-sm"><i class="fa-solid fa-ticket" aria-hidden="true"></i> ${esc(t.ticket)}</a>
+      ${r.estado !== 'completada' ? `<a href="${esc(buildWaUrl(waMsg, meta.whatsapp))}" target="_blank" rel="noopener noreferrer" class="cl-btn is-wa is-sm"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> ${esc(t.waConfirm)}</a>` : ''}
       ${r.estado !== 'completada' ? `<a href="${esc(calUrl)}" target="_blank" rel="noopener noreferrer" class="cl-btn is-sec is-sm"><i class="fa-regular fa-calendar-plus" aria-hidden="true"></i> ${esc(t.calendar)}</a>` : ''}
       ${r.estado !== 'completada' ? `<a href="${esc(meta.mapsUrl || '#')}" target="_blank" rel="noopener noreferrer" class="cl-btn is-sec is-sm"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> ${esc(t.mapa)}</a>` : ''}
-      ${r.estado !== 'completada' ? `<a href="${esc(buildWaUrl(waMsg, meta.whatsapp))}" target="_blank" rel="noopener noreferrer" class="cl-btn is-wa is-sm"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> ${esc(t.waConfirm)}</a>` : ''}
-      ${r.estado === 'completada' && r.tourSlug ? `<a href="${esc(reviewHref)}" class="cl-btn is-pri is-sm"><i class="fa-solid fa-star" aria-hidden="true"></i> ${esc(t.resena)}</a>` : ''}
+      ${r.estado === 'completada' && r.tourSlug ? `<a href="${esc(reviewHref)}" class="cl-btn is-sec is-sm"><i class="fa-solid fa-star" aria-hidden="true"></i> ${esc(t.resena)}</a>` : ''}
     `;
   };
 
@@ -192,7 +202,7 @@ export function initCliente() {
 
     if ($('clKpiTotal')) $('clKpiTotal').textContent = String(list.length);
     if ($('clKpiDone')) $('clKpiDone').textContent = String(done);
-    if ($('clKpiNext')) $('clKpiNext').textContent = prox ? String(prox.fecha || '—') : '—';
+    if ($('clKpiNext')) $('clKpiNext').textContent = prox ? fmtFechaCorta(prox.fecha, lang, false) : '—';
     if ($('clKpiNextSub')) $('clKpiNextSub').textContent = prox ? `${prox.hora || ''} · #${prox.reservaId ? formatReservaId(prox.reservaId) : prox.codigo}` : t.kpiNextSub;
 
     const box = $('clNextBox');
@@ -212,9 +222,9 @@ export function initCliente() {
       ${rem ? `<div class="cl-rem-bar ${prox.estado === 'confirmada' ? 'is-ok' : ''}"><i class="fa-solid fa-bell" aria-hidden="true"></i> <span>${esc(rem)}</span></div>` : ''}
       <h3 class="cl-res-tit">${esc(prox.tourTitulo || prox.tourSlug || 'Tour Huacachina')}</h3>
       <div class="cl-res-meta">
-        <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> ${esc(prox.fecha || '—')}</span>
-        <span><i class="fa-regular fa-clock" aria-hidden="true"></i> ${esc(prox.hora || '—')}</span>
+        <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> ${esc(fmtFechaCorta(prox.fecha, lang))}</span>
         <span><i class="fa-solid fa-users" aria-hidden="true"></i> ${esc(prox.pax || 1)} ${esc(t.pax)}</span>
+        <span><i class="fa-regular fa-clock" aria-hidden="true"></i> ${esc(prox.hora || '—')}</span>
         <span><i class="fa-solid fa-tag" aria-hidden="true"></i> ${esc(fmtMoney(prox))}</span>
       </div>
       <div class="cl-res-acts">${accionesReserva(prox, t)}</div>
@@ -252,9 +262,9 @@ export function initCliente() {
         ${rem && r.estado === 'confirmada' && (diasHasta(r.fecha) ?? 99) <= 2 ? `<div class="cl-rem-bar is-ok"><i class="fa-solid fa-bell" aria-hidden="true"></i> <span>${esc(rem)}</span></div>` : ''}
         <h3 class="cl-res-tit">${esc(r.tourTitulo || r.tourSlug || 'Tour Huacachina')}</h3>
         <div class="cl-res-meta">
-          <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> ${esc(r.fecha || '—')}</span>
-          <span><i class="fa-regular fa-clock" aria-hidden="true"></i> ${esc(r.hora || '—')}</span>
+          <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> ${esc(fmtFechaCorta(r.fecha, lang))}</span>
           <span><i class="fa-solid fa-users" aria-hidden="true"></i> ${esc(r.pax || 1)} ${esc(t.pax)}</span>
+          <span><i class="fa-regular fa-clock" aria-hidden="true"></i> ${esc(r.hora || '—')}</span>
           <span><i class="fa-solid fa-tag" aria-hidden="true"></i> ${esc(fmtMoney(r))}</span>
         </div>
         <div class="cl-res-acts">${accionesReserva(r, t)}</div>
