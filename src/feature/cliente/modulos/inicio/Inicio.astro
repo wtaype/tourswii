@@ -43,7 +43,12 @@
     <article class="cl-card">
       <div class="cl-card-head">
         <h2><i class="fa-solid fa-ticket" aria-hidden="true"></i> <span data-cl-t="nextTit">Próxima Aventura</span></h2>
-        <button type="button" class="cl-link-btn" data-cl-nav="reservas" data-cl-t="nav.reservas">Mis Reservas</button>
+        <div class="cl-card-head-acts">
+          <button type="button" class="cl-mini-sync" id="clNextSyncBtn" aria-label="Sincronizar" title="Sincronizar">
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="cl-link-btn" data-cl-nav="reservas" data-cl-t="nav.reservas">Mis Reservas</button>
+        </div>
       </div>
       <div id="clNextBox" class="cl-next-empty">
         <i class="fa-regular fa-calendar" aria-hidden="true"></i>

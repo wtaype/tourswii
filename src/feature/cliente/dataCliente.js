@@ -9,7 +9,7 @@ import { getCliLang } from './idioma.js';
 
 const COLECCION_RESERVAS = 'reservas';
 const COLECCION_CLIENTES = 'clientes';
-const CACHE_TTL_MS = 5 * 60 * 1000;
+const CACHE_TTL_MS = 60 * 1000;
 const cacheKey = (uid) => `tw_cli_portal_${uid}`;
 
 let _fsApi = null;

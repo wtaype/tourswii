@@ -402,13 +402,35 @@ export function initCliente() {
     renderReservas();
   });
 
-  $('clSyncBtn')?.addEventListener('click', async () => {
-    const btn = $('clSyncBtn');
+  let lastSyncTs = Date.now();
+  let syncing = false;
+  const sincronizarPortal = async ({ forzar = true, mostrarToast = true, btn = null } = {}) => {
+    if (syncing) return;
+    syncing = true;
     if (btn) btn.disabled = true;
-    state = await cargarPortalCliente(uid, true);
-    renderTodo();
-    if (btn) btn.disabled = false;
-    toast(tCli(lang).syncOk);
+    const mini = $('clNextSyncBtn');
+    mini?.classList.add('is-spin');
+    try {
+      state = await cargarPortalCliente(uid, forzar);
+      lastSyncTs = Date.now();
+      let savedLang = '';
+      try { savedLang = localStorage.getItem('tw_cli_lang') || ''; } catch {}
+      lang = getCliLang(savedLang || state.perfil?.idioma || lang);
+      aplicarIdioma();
+      if (mostrarToast) toast(tCli(lang).syncOk);
+    } catch {} finally {
+      syncing = false;
+      if (btn) btn.disabled = false;
+      mini?.classList.remove('is-spin');
+    }
+  };
+
+  $('clSyncBtn')?.addEventListener('click', () => sincronizarPortal({ btn: $('clSyncBtn') }));
+  $('clNextSyncBtn')?.addEventListener('click', () => sincronizarPortal({ btn: $('clNextSyncBtn') }));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastSyncTs > 30_000) {
+      sincronizarPortal({ forzar: true, mostrarToast: false });
+    }
   });
 
   $('clVerifyBtn')?.addEventListener('click', async () => {
@@ -470,13 +492,7 @@ export function initCliente() {
   syncTemaIco();
   escucharTemaSistema(syncTemaIco);
   aplicarIdioma();
-  cargarPortalCliente(uid, false).then((d) => {
-    state = d;
-    let savedLang = '';
-    try { savedLang = localStorage.getItem('tw_cli_lang') || ''; } catch {}
-    lang = getCliLang(savedLang || d.perfil?.idioma || lang);
-    aplicarIdioma();
-  }).catch(() => {});
+  sincronizarPortal({ forzar: false, mostrarToast: false });
 }
 
 document.addEventListener('astro:page-load', initCliente);
