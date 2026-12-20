@@ -1,0 +1,76 @@
+---
+// src/feature/cliente/layout/Sonrisas.astro
+// Layout Independiente del Portal del Viajero (/cliente) — 100% privado (noindex), Luz/Noche nativos
+import { ClientRouter } from 'astro:transitions';
+import Header from '../components/Header.astro';
+import Sidebar from '../components/Sidebar.astro';
+import MobileCliente from '../components/MobileCliente.astro';
+import { configurar, configurarCliente } from '@semillas';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+import witemaCss from '@wicss/witema.css?inline';
+import clienteCss from '../cliente.css?inline';
+
+interface Props {
+  titulo?: string;
+  moduloActivo?: string;
+}
+
+const {
+  titulo = `Portal del Viajero · ${datosApp.marca.nombreComercial || 'Sand Board Evolution'}`,
+  moduloActivo = configurarCliente.moduloDefecto
+} = Astro.props;
+
+const { temaDefecto, storageKeys } = configurar;
+const { sidebarKey } = configurarCliente;
+const loginRuta = configurar.rutas.login || '/login';
+
+const bootScript = `(()=>{try{
+  var d=document.documentElement,raw=localStorage.getItem('wismile'),u=null;
+  if(raw){var p=JSON.parse(raw);u=(p&&'value' in p)?p.value:p;if(p&&p.expiry&&Date.now()>p.expiry)u=null;}
+  if(!u||!u.uid){d.style.display='none';location.replace('${loginRuta}');return;}
+  var sys=matchMedia('(prefers-color-scheme:dark)').matches?'noche':'${temaDefecto}';
+  var t=localStorage.getItem('${storageKeys.tema}')||sys;
+  d.setAttribute('data-theme',t);d.dataset.theme=t;
+  d.classList.toggle('noche',t==='noche');
+  d.classList.toggle('cl-collapsed',localStorage.getItem('${sidebarKey}')==='true');
+  var valid=['es','en','pt','fr','de','nl','it','ja','zh','ko'];
+  var rawL=String(localStorage.getItem('tw_cli_lang')||u.idioma||'es').toLowerCase().slice(0,2);
+  var lang=valid.indexOf(rawL)!==-1?rawL:'es';
+  d.dataset.cliLang=lang;d.lang=lang;
+}catch(e){
+  document.documentElement.style.display='none';
+  location.replace('${loginRuta}');
+}})();`;
+---
+
+<!doctype html>
+<html lang="es" data-theme={temaDefecto}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content={temaDefecto === 'noche' ? '#071220' : '#fbf2d5'} />
+    <title>{titulo}</title>
+    <link rel="icon" type="image/x-icon" href={datosApp.marca.favicon || '/favicon.ico'} />
+    <link rel="stylesheet" href={`/google/fonts.css?v=${configurar.version}`} />
+    <link rel="stylesheet" href={`/fontawesome/fa.min.css?v=${configurar.version}`} />
+    <ClientRouter fallback="swap" />
+    <script is:inline set:html={bootScript} />
+    <style is:global set:html={`${witemaCss}\n${clienteCss}`} data-astro-transition-persist="cliente-base-css"></style>
+  </head>
+  <body class="cl-body">
+    <Sidebar moduloActivo={moduloActivo} />
+    <div class="cl-shell-main">
+      <Header />
+      <main class="cl-main" id="clMain" data-modulo={moduloActivo}>
+        <slot />
+      </main>
+    </div>
+    <MobileCliente moduloActivo={moduloActivo} />
+    <div class="tw-toast" id="clToast" role="status" aria-live="polite"></div>
+
+    <script>
+      import '@feature/cliente/cliente.js';
+    </script>
+  </body>
+</html>

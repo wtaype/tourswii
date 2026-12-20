@@ -1,0 +1,19 @@
+---
+// src/feature/cliente/modulos/favoritos/Favoritos.astro
+// Módulo Favoritos (tours con like local desde @core/servicios/metricas.js · 0 lecturas Firestore)
+---
+
+<div class="cl-stack">
+  <header class="cl-mod-head">
+    <div>
+      <h1><i class="fa-solid fa-heart" aria-hidden="true"></i> <span data-cl-t="favTit">Mis Tours Favoritos</span></h1>
+      <p data-cl-t="favSub">Tours que marcaste con corazón en la web (guardados en este navegador).</p>
+    </div>
+    <a href="/tours/" class="cl-btn is-pri" id="clFavBrowseLink">
+      <i class="fa-solid fa-compass" aria-hidden="true"></i>
+      <span data-cl-t="favBtn">Ver Tours</span>
+    </a>
+  </header>
+
+  <div class="cl-fav-grid" id="clFavGrid"></div>
+</div>

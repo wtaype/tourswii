@@ -1,0 +1,71 @@
+---
+// src/feature/cliente/components/Header.astro
+// Topbar compacto estilo /personal/: mini-marca móvil, buscador centrado, dropdown 10 idiomas y pills
+import { IDIOMAS, LISTA_IDIOMAS, langPrincipal } from '@idioma';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+
+const currentLang = IDIOMAS[langPrincipal];
+const { marca } = datosApp;
+---
+
+<header class="cl-head">
+  <div class="cl-head-left">
+    <a href="/" class="cl-head-brand" aria-label={marca.nombreComercial || 'Sand Board Evolution'}>
+      <span class="cl-brand-ico" aria-hidden="true">
+        <i class={marca.icono || 'fa-solid fa-person-snowboarding'}></i>
+      </span>
+      <strong>{marca.nombreHeader || marca.nombreComercial || 'Sand Board'}</strong>
+    </a>
+    <span class="cl-head-greet" data-cl-t="portal">Portal del Viajero</span>
+  </div>
+
+  <div class="cl-search">
+    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" id="clSearchInp" placeholder="Buscar reserva o código..." data-cl-ph="buscarPh" autocomplete="off" />
+  </div>
+
+  <div class="cl-head-right">
+    <div class="cl-lang-drop" id="clLangDrop">
+      <button
+        type="button"
+        class="cl-lang-btn"
+        id="clLangBtn"
+        aria-haspopup="menu"
+        aria-expanded="false"
+        aria-label="Cambiar idioma"
+      >
+        <span class="cl-flag" id="clLangFlag" set:html={currentLang.banderaSvg} />
+        <span id="clLangLbl">{currentLang.label}</span>
+        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+      </button>
+
+      <div class="cl-lang-menu" id="clLangMenu" role="menu">
+        {LISTA_IDIOMAS.map((l) => (
+          <button
+            type="button"
+            class={`cl-lang-opt ${l.code === langPrincipal ? 'is-active' : ''}`}
+            data-cl-lang={l.code}
+            role="menuitem"
+          >
+            <span class="cl-flag-slot" set:html={l.banderaSvg} />
+            <span>{l.nombre}</span>
+            <i class="fa-solid fa-check" aria-hidden="true"></i>
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <button type="button" class="cl-pill-top" id="clThemeBtn" aria-label="Cambiar tema">
+      <i class="fa-solid fa-moon" id="clThemeIco" aria-hidden="true"></i>
+      <span class="cl-hide-sm" id="clThemeLbl">Noche</span>
+    </button>
+    <a href="/" class="cl-pill-top" id="clHomeLink" aria-label="Ir a la web">
+      <i class="fa-solid fa-store" aria-hidden="true"></i>
+      <span class="cl-hide-sm" data-cl-t="tienda">Web</span>
+    </a>
+    <button type="button" class="cl-user-pill" data-cl-nav="perfil" aria-label="Mi Perfil">
+      <span class="cl-user-ava" id="clTopAva">V</span>
+      <span class="cl-user-name" id="clTopName">Viajero</span>
+    </button>
+  </div>
+</header>

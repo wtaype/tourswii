@@ -1,0 +1,64 @@
+---
+// src/feature/cliente/ClientePage.astro
+// Orquestador SPA del Portal del Viajero (4 módulos: Inicio · Mis Reservas · Favoritos · Mi Perfil)
+import Sonrisas from './layout/Sonrisas.astro';
+import Inicio from './modulos/inicio/Inicio.astro';
+import Reservas from './modulos/reservas/Reservas.astro';
+import Favoritos from './modulos/favoritos/Favoritos.astro';
+import Perfil from './modulos/perfil/Perfil.astro';
+import { configurarCliente } from '@semillas';
+import { LISTA_IDIOMAS } from '@idioma';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+import { datosTours, getTourLang, resolverPrecioTour } from '@feature/personal/modulos/productos/dataProductos.js';
+
+interface Props {
+  moduloActivo?: string;
+}
+
+const { moduloActivo = configurarCliente.moduloDefecto } = Astro.props;
+const { contacto } = datosApp;
+const toursMin = (datosTours || [])
+  .filter((t: any) => (import.meta.env.DEV || t?.activo) && t?.slug)
+  .map((t: any) => {
+    const titulos: Record<string, string> = {};
+    for (const l of LISTA_IDIOMAS) {
+      titulos[l.code] = getTourLang(t, l.code, true).titulo || t.slug;
+    }
+    const pr = resolverPrecioTour(t);
+    return {
+      id: Number(t.id),
+      slug: String(t.slug),
+      imagen: t.imagen || '/repowii/01_portada_bodyboarding.webp',
+      titulos,
+      duracion: t.duracion || '',
+      usd: pr.usdFinal,
+      pen: pr.penFinal
+    };
+  });
+
+const appMeta = {
+  whatsapp: String(contacto.whatsapp || '').trim(),
+  referencia: contacto.referencia || 'Hospedaje Hawka',
+  direccion: contacto.direccion || 'Huacachina, Ica, Perú',
+  checkinHorario: contacto.checkinHorario || '2:50 PM – 3:20 PM',
+  mapsUrl: contacto.mapsUrl || 'https://maps.google.com/?q=Hospedaje+Hawka+Huacachina+Ica+Peru'
+};
+---
+
+<Sonrisas moduloActivo={moduloActivo}>
+  <script type="application/json" id="clToursData" set:html={JSON.stringify(toursMin)} />
+  <script type="application/json" id="clAppMeta" set:html={JSON.stringify(appMeta)} />
+
+  <section class={`cl-panel ${moduloActivo === 'inicio' ? 'is-active' : ''}`} data-cl-panel="inicio">
+    <Inicio />
+  </section>
+  <section class={`cl-panel ${moduloActivo === 'reservas' ? 'is-active' : ''}`} data-cl-panel="reservas">
+    <Reservas />
+  </section>
+  <section class={`cl-panel ${moduloActivo === 'favoritos' ? 'is-active' : ''}`} data-cl-panel="favoritos">
+    <Favoritos />
+  </section>
+  <section class={`cl-panel ${moduloActivo === 'perfil' ? 'is-active' : ''}`} data-cl-panel="perfil">
+    <Perfil />
+  </section>
+</Sonrisas>

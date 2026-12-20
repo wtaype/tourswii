@@ -1,0 +1,79 @@
+---
+// src/feature/cliente/modulos/perfil/Perfil.astro
+// Módulo Mi Perfil del Viajero (smiles/{uid} + 10 idiomas + cambio real de contraseña + Cerrar Sesión móvil)
+import { LISTA_IDIOMAS } from '@idioma';
+---
+
+<div class="cl-stack">
+  <header class="cl-mod-head">
+    <div>
+      <h1><i class="fa-solid fa-user-gear" aria-hidden="true"></i> <span data-cl-t="pfTit">Mi Perfil</span></h1>
+      <p data-cl-t="pfSub">Actualiza tus datos de contacto e idioma preferido (smiles).</p>
+    </div>
+  </header>
+
+  <div class="cl-grid-2">
+    <article class="cl-card">
+      <div class="cl-card-head">
+        <h2><i class="fa-solid fa-user-pen" aria-hidden="true"></i> <span data-cl-t="pfDatos">Datos del Viajero</span></h2>
+        <span class="cl-badge" id="clPfVerifyBadge"></span>
+      </div>
+      <form id="clPfForm" class="cl-form">
+        <div class="cl-row-2">
+          <label class="cl-field"><span data-cl-t="pfNom">Nombre</span><input type="text" id="clPfNom" required maxlength="80" /></label>
+          <label class="cl-field"><span data-cl-t="pfApe">Apellidos</span><input type="text" id="clPfApe" maxlength="80" /></label>
+        </div>
+        <div class="cl-row-2">
+          <label class="cl-field"><span data-cl-t="pfUser">Usuario</span><input type="text" id="clPfUser" maxlength="40" /></label>
+          <label class="cl-field"><span data-cl-t="pfEmail">Correo Electrónico</span><input type="email" id="clPfEmail" readonly /></label>
+        </div>
+        <div class="cl-row-2">
+          <label class="cl-field"><span data-cl-t="pfWa">WhatsApp</span><input type="tel" id="clPfWa" placeholder="+51 987 654 321" maxlength="35" /></label>
+          <label class="cl-field">
+            <span data-cl-t="pfLang">Idioma Preferido</span>
+            <select id="clPfLang">
+              {LISTA_IDIOMAS.map((l) => (
+                <option value={l.code}>{l.nombre} ({l.label})</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label class="cl-field"><span data-cl-t="pfAvatar">URL Avatar</span><input type="text" id="clPfAvatar" placeholder="/smile.avif o https://..." maxlength="300" /></label>
+        <div class="cl-form-end">
+          <button type="submit" class="cl-btn is-pri" id="clPfSaveBtn">
+            <i class="fa-solid fa-check" aria-hidden="true"></i>
+            <span data-cl-t="pfSave">Guardar Cambios</span>
+          </button>
+        </div>
+      </form>
+    </article>
+
+    <article class="cl-card">
+      <div class="cl-card-head">
+        <h2><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span data-cl-t="pfSecTit">Seguridad y Contraseña</span></h2>
+      </div>
+      <p class="cl-info-note" id="clGoogleNote" hidden>
+        <i class="fa-brands fa-google" aria-hidden="true"></i>
+        <span data-cl-t="pfGoogleNote">Tu sesión usa Google Sign-In. Si deseas una clave propia, usa "Recuperar contraseña" en Login.</span>
+      </p>
+      <form id="clPassForm" class="cl-form">
+        <label class="cl-field"><span data-cl-t="pfPassAct">Contraseña actual</span><input type="password" id="clPassAct" required autocomplete="current-password" /></label>
+        <label class="cl-field"><span data-cl-t="pfPassNew">Nueva contraseña</span><input type="password" id="clPassNew" required minlength="6" autocomplete="new-password" /></label>
+        <label class="cl-field"><span data-cl-t="pfPassConf">Confirmar contraseña</span><input type="password" id="clPassConf" required minlength="6" autocomplete="new-password" /></label>
+        <div class="cl-form-end">
+          <button type="submit" class="cl-btn is-sec" id="clPassBtn">
+            <i class="fa-solid fa-key" aria-hidden="true"></i>
+            <span data-cl-t="pfPassBtn">Cambiar Contraseña</span>
+          </button>
+        </div>
+      </form>
+    </article>
+  </div>
+
+  <div class="cl-mob-logout-wrap">
+    <button type="button" class="cl-btn is-danger-soft" id="clMobLogoutBtn">
+      <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+      <span data-cl-t="salir">Cerrar Sesión</span>
+    </button>
+  </div>
+</div>

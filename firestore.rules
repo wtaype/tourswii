@@ -30,6 +30,8 @@ service cloud.firestore {
     match /reservas/{id} {
       allow read, update, delete: if esGestor();
       allow get: if resource == null || esDueno(resource.data.userId);
+      allow list: if esDueno(resource.data.userId)
+        || (request.auth != null && request.auth.token.email_verified == true && resource.data.clienteEmail == request.auth.token.email);
       allow create: if (esGestor() && (id == 'ajustes' || id.matches('^[a-z0-9]{5}$'))) || validarReserva(id, request.resource.data);
     }
 

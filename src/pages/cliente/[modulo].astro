@@ -1,0 +1,16 @@
+---
+// src/pages/cliente/[modulo].astro
+// Subrutas del Portal del Viajero (/cliente/reservas, /cliente/favoritos, /cliente/perfil)
+import ClientePage from '@feature/cliente/ClientePage.astro';
+import { configurarCliente, getModulosCliente } from '@semillas';
+
+export function getStaticPaths() {
+  return getModulosCliente()
+    .filter((m) => m.id !== configurarCliente.moduloDefecto)
+    .map((m) => ({ params: { modulo: m.id } }));
+}
+
+const { modulo = configurarCliente.moduloDefecto } = Astro.params;
+---
+
+<ClientePage moduloActivo={modulo} />

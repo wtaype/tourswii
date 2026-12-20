@@ -1,0 +1,8 @@
+---
+// src/pages/cliente/index.astro
+// Portal del Viajero (/cliente) — Módulo por defecto ('inicio')
+import ClientePage from '@feature/cliente/ClientePage.astro';
+import { configurarCliente } from '@semillas';
+---
+
+<ClientePage moduloActivo={configurarCliente.moduloDefecto} />

@@ -1,0 +1,92 @@
+---
+// src/feature/cliente/modulos/inicio/Inicio.astro
+// Vista principal /cliente/: verificación, greeting hero, 3 KPIs, Próxima Aventura & Recordatorio de Salida
+---
+
+<div class="cl-stack">
+  <aside class="cl-verify" id="clVerifyBanner" hidden>
+    <div class="cl-verify-txt">
+      <i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i>
+      <span data-cl-t="verifyMsg">Verifica tu correo electrónico para vincular reservas antiguas hechas como invitado.</span>
+    </div>
+    <button type="button" class="cl-btn is-sec is-sm" id="clVerifyBtn" data-cl-t="verifyBtn">Enviar enlace de verificación</button>
+  </aside>
+
+  <header class="cl-hero">
+    <div class="cl-hero-body">
+      <div class="cl-hero-badges">
+        <span class="cl-badge is-ok"><i class="fa-solid fa-circle" aria-hidden="true"></i> <span data-cl-t="portal">Portal del Viajero</span></span>
+        <span class="cl-badge" id="clClienteIdPill" hidden></span>
+      </div>
+      <h1><span id="clHeroSaludo">¡Hola</span>, <span class="hl" id="clHeroNombre">Viajero</span>!</h1>
+      <p data-cl-t="heroSub">Revisa el estado de tus tickets, recordatorios de check-in y tus tours favoritos en un solo lugar.</p>
+      <div class="cl-hero-acts">
+        <a href="/reservar/" class="cl-btn is-pri" id="clHeroBookLink"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> <span data-cl-t="btnReservar">Reservar Tour</span></a>
+        <a href="#" target="_blank" rel="noopener noreferrer" class="cl-btn is-wa" id="clHeroWaLink"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> <span data-cl-t="btnWa">WhatsApp Oficial</span></a>
+      </div>
+    </div>
+    <div class="cl-hero-orb" aria-hidden="true"><i class="fa-solid fa-person-snowboarding"></i></div>
+  </header>
+
+  <div class="cl-kpis">
+    <button type="button" class="cl-kpi" data-cl-nav="reservas">
+      <span class="cl-kpi-ico is-pri"><i class="fa-solid fa-clock" aria-hidden="true"></i></span>
+      <strong id="clKpiNext">—</strong>
+      <small data-cl-t="kpiNext">Próxima Salida</small>
+      <span class="cl-kpi-sub" id="clKpiNextSub" data-cl-t="kpiNextSub">Sin reservas próximas</span>
+    </button>
+    <button type="button" class="cl-kpi" data-cl-nav="reservas">
+      <span class="cl-kpi-ico is-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
+      <strong id="clKpiDone">0</strong>
+      <small data-cl-t="kpiDone">Tours Realizados</small>
+    </button>
+    <button type="button" class="cl-kpi" data-cl-nav="reservas">
+      <span class="cl-kpi-ico is-sky"><i class="fa-solid fa-ticket" aria-hidden="true"></i></span>
+      <strong id="clKpiTotal">0</strong>
+      <small data-cl-t="kpiTotal">Reservas Totales</small>
+    </button>
+  </div>
+
+  <div class="cl-grid-2">
+    <article class="cl-card">
+      <div class="cl-card-head">
+        <h2><i class="fa-solid fa-ticket" aria-hidden="true"></i> <span data-cl-t="nextTit">Próxima Aventura</span></h2>
+        <button type="button" class="cl-link-btn" data-cl-nav="reservas" data-cl-t="nav.reservas">Mis Reservas</button>
+      </div>
+      <div id="clNextBox" class="cl-next-empty">
+        <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+        <strong data-cl-t="nextEmptyTit">Aún no tienes un tour programado</strong>
+        <p data-cl-t="nextEmptySub">Reserva directo sin comisiones y tu ticket aparecerá aquí al instante.</p>
+        <a href="/tours/" class="cl-btn is-pri" id="clEmptyToursLink"><i class="fa-solid fa-compass" aria-hidden="true"></i> <span data-cl-t="nextEmptyBtn">Explorar Tours</span></a>
+      </div>
+    </article>
+
+    <article class="cl-card">
+      <div class="cl-card-head">
+        <h2><i class="fa-solid fa-bell" aria-hidden="true"></i> <span data-cl-t="guideTit">Recordatorio de Salida</span></h2>
+      </div>
+      <div class="cl-guide-list">
+        <div class="cl-guide-row">
+          <i class="fa-regular fa-clock" aria-hidden="true"></i>
+          <div><strong data-cl-t="guideCheckin">Check-in</strong><span id="clGuideHorario">2:50 PM – 3:20 PM</span></div>
+        </div>
+        <div class="cl-guide-row">
+          <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+          <div><strong data-cl-t="guideBase">Punto oficial</strong><span id="clGuideBase">Hospedaje Hawka</span></div>
+        </div>
+        <div class="cl-guide-row">
+          <i class="fa-solid fa-suitcase-rolling" aria-hidden="true"></i>
+          <div><strong data-cl-t="guidePack">Qué llevar</strong><span data-cl-t="guidePackTxt">Lentes de sol, bloqueador, ropa cómoda y tu código de ticket.</span></div>
+        </div>
+      </div>
+      <button type="button" class="cl-shortcut" data-cl-nav="perfil">
+        <span class="cl-shortcut-ico"><i class="fa-solid fa-user-pen" aria-hidden="true"></i></span>
+        <span>
+          <strong data-cl-t="guideProfile">Completar mi perfil</strong>
+          <small data-cl-t="guideProfileSub">Guarda tu WhatsApp e idioma preferido.</small>
+        </span>
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+      </button>
+    </article>
+  </div>
+</div>

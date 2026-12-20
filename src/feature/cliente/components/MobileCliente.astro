@@ -1,0 +1,43 @@
+---
+// src/feature/cliente/components/MobileCliente.astro
+// Dock móvil fijo inferior (<= 960px, 5 accesos con safe-area) del Portal del Viajero
+import { buildWaUrl, getModulosCliente } from '@semillas';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+
+interface Props {
+  moduloActivo?: string;
+}
+
+const { moduloActivo = 'inicio' } = Astro.props;
+const modulos = getModulosCliente();
+const waUrl = buildWaUrl('Hola, tengo una consulta sobre mi reserva en Huacachina', datosApp.contacto.whatsapp);
+const CORTO: Record<string, string> = {
+  inicio: 'Inicio',
+  reservas: 'Reservas',
+  favoritos: 'Favoritos',
+  perfil: 'Perfil'
+};
+---
+
+<nav class="cl-mob-dock" id="clMobDock" aria-label="Navegación Portal">
+  {modulos.map((m) => (
+    <a
+      href={m.href}
+      class={moduloActivo === m.id ? 'is-active' : undefined}
+      data-cl-nav={m.id}
+    >
+      <i class={m.icono} aria-hidden="true"></i>
+      <span data-cl-t={`navMob.${m.id}`}>{CORTO[m.id] || m.nombre}</span>
+    </a>
+  ))}
+  <a
+    href={waUrl}
+    id="clMobWaLink"
+    class="is-wa"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+    <span>WhatsApp</span>
+  </a>
+</nav>

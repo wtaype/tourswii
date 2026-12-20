@@ -133,5 +133,28 @@ export const getModulosPersonal = (soloActivos = true) =>
         : `${configurarPersonal.rutaBase}/${m.id}`
     }));
 
+export const configurarCliente = {
+  moduloDefecto: 'inicio',
+  rutaBase: '/cliente',
+  sidebarKey: 'wi_cli_sidebar_collapsed',
+  modulos: [
+    { id: 'inicio',    nombre: 'Inicio',       icono: 'house',          mostrar: true },
+    { id: 'reservas',  nombre: 'Mis Reservas', icono: 'ticket',         mostrar: true },
+    { id: 'favoritos', nombre: 'Favoritos',    icono: 'heart',          mostrar: true },
+    { id: 'perfil',    nombre: 'Mi Perfil',    icono: 'user-gear',      mostrar: true }
+  ]
+};
+
+export const getModulosCliente = (soloActivos = true) =>
+  configurarCliente.modulos
+    .filter((m) => (soloActivos ? m.mostrar : true))
+    .map((m) => ({
+      ...m,
+      icono: resolverIcono(m.icono),
+      href: m.id === configurarCliente.moduloDefecto
+        ? configurarCliente.rutaBase
+        : `${configurarCliente.rutaBase}/${m.id}`
+    }));
+
 export { id, app, slogan, by, version, linkweb };
 export default configurar;

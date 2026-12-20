@@ -1,0 +1,51 @@
+---
+// src/feature/cliente/components/Sidebar.astro
+// Sidebar colapsable del Portal del Viajero (estilo seowii img2 + Sand Board Evolution)
+import { getModulosCliente } from '@semillas';
+import { datosApp } from '@feature/personal/modulos/app/dataApp.js';
+
+interface Props {
+  moduloActivo?: string;
+}
+
+const { moduloActivo = 'inicio' } = Astro.props;
+const modulos = getModulosCliente();
+const { marca } = datosApp;
+---
+
+<aside class="cl-side" id="clSide" aria-label="Navegación Portal">
+  <a href="/" class="cl-brand">
+    <span class="cl-brand-ico" aria-hidden="true">
+      <i class={marca.icono || 'fa-solid fa-person-snowboarding'}></i>
+    </span>
+    <span class="cl-brand-txt">
+      <strong>{marca.nombreComercial || 'Sand Board Evolution'}</strong>
+      <small>{marca.sede || 'HUACACHINA · ICA'}</small>
+    </span>
+  </a>
+
+  <nav class="cl-nav">
+    {modulos.map((m) => (
+      <a
+        href={m.href}
+        class={`cl-nav-item ${moduloActivo === m.id ? 'is-active' : ''}`}
+        data-cl-nav={m.id}
+        data-cl-title={m.nombre}
+      >
+        <i class={m.icono} aria-hidden="true"></i>
+        <span data-cl-t={`nav.${m.id}`}>{m.nombre}</span>
+      </a>
+    ))}
+  </nav>
+
+  <div class="cl-side-foot">
+    <button type="button" class="cl-side-btn is-danger" id="clLogoutBtn">
+      <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+      <span data-cl-t="salir">Cerrar Sesión</span>
+    </button>
+    <button type="button" class="cl-side-btn" id="clCollapseBtn" aria-label="Colapsar menú">
+      <i class="fa-solid fa-angles-left" aria-hidden="true"></i>
+      <span data-cl-t="colapsar">Colapsar</span>
+    </button>
+  </div>
+</aside>
