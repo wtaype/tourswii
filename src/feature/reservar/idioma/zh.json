@@ -97,5 +97,13 @@
   "precioRegular": "原价",
   "ampliarFoto": "查看门面",
   "okLink": "复制链接",
-  "okPrivada": "请使用预订邮箱登录查看完整详情，或携带此预订码通过 WhatsApp 联系我们。"
+  "okPrivada": "请使用预订邮箱登录查看完整详情，或携带此预订码通过 WhatsApp 联系我们。",
+  "loadingTicket": "正在加载电子票...",
+  "nfTit": "未找到该预订",
+  "nfDesc": "未找到此代码对应的有效票据，请检查链接或重新预订。",
+  "nfBtn": "重新预订",
+  "qrHint": "集合时出示此二维码",
+  "qrDownload": "下载二维码",
+  "okTicketNum": "票号",
+  "okTourNum": "行程"
 }

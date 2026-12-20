@@ -31,7 +31,7 @@ const rawMonedas = Array.isArray(datosApp.monedas?.lista) && datosApp.monedas.li
   : [{ id: 'usd', label: 'USD' }, { id: 'pen', label: 'S/' }];
 const monedas = rawMonedas.map((m: any) => ({ ...m, label: String(m.label || '').trim().toLowerCase() === 's/' ? 'S/' : String(m.label || m.id).toUpperCase() }));
 const monedaDef = datosApp.tarifas?.monedaPrincipal || datosApp.monedas?.defecto || 'usd';
-const puntoEncuentro = appLang.contacto?.direccion || appContacto.direccion || 'Av. Ángela Perotti s/n, Huacachina';
+const direccionOficial = appLang.contacto?.direccion || appContacto.direccion || 'Av. Ángela Perotti s/n, Huacachina';
 const puntoRef = appContacto.referencia || 'Hospedaje Hawka';
 const puntoImg = appContacto.referenciaImg || '/repowii/Hawka.webp';
 const puntoMaps = appContacto.mapsUrl || 'https://maps.google.com/?q=Huacachina+Oasis+Ica+Peru';
@@ -161,9 +161,10 @@ const notasChips: string[] = Array.isArray(ui.notasChips) ? ui.notasChips : [];
 <section
   class="conwii tw-res-sec"
   id="twReservarRoot"
+  data-view="form"
   data-lang={idioma}
   data-moneda={monedaDef}
-  data-encuentro={puntoEncuentro}
+  data-encuentro={direccionOficial}
   data-referencia={puntoRef}
   data-ref-img={puntoImg}
   data-maps-url={puntoMaps}
@@ -173,6 +174,9 @@ const notasChips: string[] = Array.isArray(ui.notasChips) ? ui.notasChips : [];
   data-manana={mananaIso}
   data-finde={sabIso}
 >
+  <script is:inline>
+    (()=>{try{var r=document.getElementById('twReservarRoot');if(r&&new URLSearchParams(location.search).get('n'))r.setAttribute('data-view','loading');}catch(e){}})();
+  </script>
   <script type="application/json" id="twResCatalogo" set:html={JSON.stringify(toursCatalogo)} />
   <script type="application/json" id="twResUi" set:html={JSON.stringify(ui)} />
 
@@ -313,7 +317,7 @@ const notasChips: string[] = Array.isArray(ui.notasChips) ? ui.notasChips : [];
               <strong><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {ui.encuentroTit}</strong>
               <span class="tw-res-meet-ref">{ui.referenciaLbl}: <b>{puntoRef}</b></span>
             </div>
-            <p>{puntoEncuentro}</p>
+            <p>{direccionOficial}</p>
             <a href={puntoMaps} target="_blank" rel="noopener noreferrer" class="tw-res-tour-link">
               <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
               <span>{ui.verMapa}</span>
@@ -474,11 +478,58 @@ const notasChips: string[] = Array.isArray(ui.notasChips) ? ui.notasChips : [];
     </button>
   </div>
 
+  <!-- ── SKELETON INSTANTÁNEO CUANDO EXISTE ?n= (cero flash del formulario) ── -->
+  <div class="tw-res-ok tw-res-skel" id="resSkeleton" aria-busy="true" aria-live="polite">
+    <div class="tw-res-ok-top">
+      <div class="tw-skel-circle"></div>
+      <div class="tw-skel-line is-pill"></div>
+      <div class="tw-skel-line is-title"></div>
+      <div class="tw-skel-line is-sub"></div>
+      <small class="tw-res-skel-lbl">{ui.loadingTicket || 'Cargando tu ticket...'}</small>
+    </div>
+    <div class="tw-res-ok-perf" aria-hidden="true"><span></span></div>
+    <div class="tw-res-ok-body">
+      <div class="tw-skel-box is-code"></div>
+      <div class="tw-skel-box is-qr"></div>
+      <div class="tw-skel-line is-row"></div>
+      <div class="tw-skel-line is-row"></div>
+      <div class="tw-skel-line is-row"></div>
+      <div class="tw-skel-line is-row short"></div>
+    </div>
+  </div>
+
+  <!-- ── ESTADO: RESERVA NO ENCONTRADA ── -->
+  <div class="tw-res-ok tw-res-notfound" id="resNotFound">
+    <div class="tw-res-ok-top">
+      <div class="tw-res-nf-ico"><i class="fa-solid fa-ticket" aria-hidden="true"></i></div>
+      <span class="tw-res-pill" id="resNfCodeBadge">#-------</span>
+      <h2>{ui.nfTit || 'Reserva no encontrada'}</h2>
+      <p>{ui.nfDesc || 'No encontramos un ticket activo con este código. Verifica el enlace o haz una nueva reserva.'}</p>
+    </div>
+    <div class="tw-res-ok-body">
+      <div class="tw-res-ok-acts">
+        <button type="button" class="tw-res-submit" id="resNfNewBtn">
+          <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
+          <span>{ui.nfBtn || 'Hacer una nueva reserva'}</span>
+        </button>
+        <a href={waAltUrl} target="_blank" rel="noopener noreferrer" class="tw-res-ok-ws" id="resNfWaBtn">
+          <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+          <span>{ui.btnWaAlt || 'WhatsApp'}</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
   <!-- ── BOARDING PASS / VOUCHER DE CONFIRMACIÓN ── -->
-  <div class="tw-res-ok" id="resSuccessCard" hidden>
+  <div class="tw-res-ok" id="resSuccessCard">
     <div class="tw-res-ok-top">
       <div class="tw-res-ok-ico"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></div>
-      <span class="tw-res-pill is-save"><i class="fa-solid fa-bolt" aria-hidden="true"></i> {ui.estadoPendiente}</span>
+      <div class="tw-res-ok-badges">
+        <span class="tw-res-pill is-save" id="resOkEstadoPill"><i class="fa-solid fa-bolt" aria-hidden="true"></i> {ui.estadoPendiente}</span>
+        <span class="tw-res-pill is-num" id="resOkReservaNum" hidden></span>
+        <span class="tw-res-pill is-tour" id="resOkTourBadge" hidden></span>
+        <span class="tw-res-pill is-lang" id="resOkLangBadge" hidden></span>
+      </div>
       <h2>{ui.okTit}</h2>
       <p>{ui.okDesc}</p>
     </div>
@@ -489,17 +540,28 @@ const notasChips: string[] = Array.isArray(ui.notasChips) ? ui.notasChips : [];
       <div class="tw-res-ok-code">
         <div>
           <small>{ui.okCodigo}</small>
-          <strong id="resOkCodigo">-----</strong>
+          <strong id="resOkCodigo">-------</strong>
         </div>
         <button type="button" class="tw-res-copy-btn" id="resOkCopyBtn" data-witip={ui.copiarCodigo}>
           <i class="fa-regular fa-copy" aria-hidden="true"></i> <span>{ui.copiarCodigo}</span>
         </button>
       </div>
 
+      <div class="tw-res-qr-card" id="resOkQrWrap">
+        <div class="tw-res-qr-box" id="resOkQr" aria-label="QR Code"></div>
+        <div class="tw-res-qr-meta">
+          <strong>{ui.qrHint || 'Muestra este QR al check-in'}</strong>
+          <small id="resOkGuestTxt"></small>
+          <button type="button" class="tw-res-copy-btn tw-res-qr-dl" id="resOkQrDlBtn">
+            <i class="fa-solid fa-download" aria-hidden="true"></i> <span>{ui.qrDownload || 'Descargar QR'}</span>
+          </button>
+        </div>
+      </div>
+
       <div class="tw-res-ok-link" id="resOkLinkBox" hidden>
         <a href="#" id="resOkDirectLink" class="tw-res-ok-link-url">
           <i class="fa-solid fa-link" aria-hidden="true"></i>
-          <span id="resOkLinkTxt">/reservar?n=-----</span>
+          <span id="resOkLinkTxt">/reservar?n=-------</span>
         </a>
         <button type="button" class="tw-res-copy-btn" id="resOkCopyLinkBtn" data-witip={ui.okLink}>
           <i class="fa-regular fa-copy" aria-hidden="true"></i> <span>{ui.okLink}</span>
@@ -515,7 +577,7 @@ const notasChips: string[] = Array.isArray(ui.notasChips) ? ui.notasChips : [];
           <div class="tw-res-meet-head">
             <strong><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {puntoRef}</strong>
           </div>
-          <p>{puntoEncuentro}</p>
+          <p id="resOkDirTxt">{direccionOficial}</p>
           <a href={puntoMaps} target="_blank" rel="noopener noreferrer" class="tw-res-tour-link">
             <span>{ui.verMapa}</span> <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
           </a>

@@ -1,19 +1,19 @@
 // src/feature/reservar/reservasDb.js
-// Capa Privada de Reservas (Firestore `reservas` · Doc ID 5 chars [a-z0-9]{5} · App Check · Perú UTC-5 · Google Calendar)
+// Capa Privada de Reservas (Firestore `reservas` · Doc ID 7 chars [a-z0-9]{7} · App Check · Perú UTC-5 · Google Calendar)
 
 import { auth, getDb, agregarAppCheck } from '@servicios/firebase.js';
 import { wiRateLimit } from '@widev/ratelimit.js';
 import { wiCodigo } from '@widev/datauid.js';
 
 export const COLECCION_RESERVAS = 'reservas';
-export const CODIGO_RE = /^[a-z0-9]{5}$/;
+export const CODIGO_RE = /^[a-z0-9]{7}$/;
 export const TOUR_ID_MIN = 10001;
 export const TOUR_ID_MAX = 19999;
 export const PAX_MAX = 40;
-export const MAX_RESERVA_KEYS = 25;
+export const MAX_RESERVA_KEYS = 28;
 export const REQUIRED_RESERVA_KEYS = [
   'codigo', 'tourId', 'fecha', 'hora', 'pax',
-  'clienteNombre', 'clienteEmail', 'clienteWhatsapp', 'estado'
+  'clienteNombre', 'clienteEmail', 'clienteNumero', 'estado', 'activo'
 ];
 
 const CORREO_ENDPOINT = (import.meta.env?.PUBLIC_CORREO_WORKER || '').trim().replace(/\/+$/, '') || '/api/correo';
@@ -54,10 +54,10 @@ export function turnoDisponiblePeru(fechaIso = '', horaTxt = '') {
   return minsTurno === null ? true : minsTurno > pe.mins + 30;
 }
 
-/** Genera un Doc ID corto de 5 caracteres [a-z0-9] (60,466,176 combinaciones uniformes). */
-export const generarCodigoReserva = () => wiCodigo(5);
+/** Genera un Doc ID corto de 7 caracteres [a-z0-9] (78.3 mil millones de combinaciones uniformes). */
+export const generarCodigoReserva = () => wiCodigo(7);
 
-/** Construye enlace directo /reservar?n=xxxxx respetando idioma activo. */
+/** Construye enlace directo /reservar?n=xxxxxxx respetando idioma activo. */
 export function construirUrlReserva(codigo = '', lang = 'es', origin = '') {
   const base = String(origin || '').replace(/\/+$/, '');
   const code = String(codigo || '').trim().toLowerCase();
@@ -70,13 +70,13 @@ export function construirUrlReserva(codigo = '', lang = 'es', origin = '') {
 export function validarPayloadReserva(d = {}) {
   const keys = Object.keys(d || {});
   if (!CODIGO_RE.test(String(d.codigo || ''))) return { ok: false, error: 'errSave' };
-  if (d.estado !== 'pendiente' || d.correoEnviado !== false) return { ok: false, error: 'errSave' };
+  if (d.estado !== 'pendiente' || d.correoEnviado !== false || d.activo !== true) return { ok: false, error: 'errSave' };
   if (!Number.isInteger(d.tourId) || d.tourId < TOUR_ID_MIN || d.tourId > TOUR_ID_MAX) return { ok: false, error: 'errSave' };
   if (!Number.isInteger(d.pax) || d.pax < 1 || d.pax > PAX_MAX) return { ok: false, error: 'errDatos' };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.fecha || '')) || !String(d.hora || '').trim()) return { ok: false, error: 'errFecha' };
   if (String(d.clienteNombre || '').trim().length < 2) return { ok: false, error: 'errDatos' };
   if (!EMAIL_RE.test(String(d.clienteEmail || '').trim())) return { ok: false, error: 'errDatos' };
-  if (String(d.clienteWhatsapp || '').replace(/\D/g, '').length < 6) return { ok: false, error: 'errDatos' };
+  if (String(d.clienteNumero || '').replace(/\D/g, '').length < 6) return { ok: false, error: 'errDatos' };
   if (d.origen !== 'web' && d.origen !== 'portal') return { ok: false, error: 'errSave' };
   if (d.origen === 'web' && d.userId !== 'webuser') return { ok: false, error: 'errSave' };
   if (d.origen === 'portal' && (!d.userId || d.userId === 'webuser')) return { ok: false, error: 'errSave' };
@@ -143,9 +143,10 @@ export async function crearReservaFirestore(datos = {}) {
   const hora = String(datos.hora || '').trim();
   const nombre = String(datos.clienteNombre || '').trim().slice(0, 140);
   const email = String(datos.clienteEmail || '').trim().toLowerCase().slice(0, 200);
-  const wa = String(datos.clienteWhatsapp || '').trim().slice(0, 35);
+  const wa = String(datos.clienteNumero || '').trim().slice(0, 35);
   const idioma = String(datos.idioma || 'es').slice(0, 5);
-  const puntoEncuentro = String(datos.puntoEncuentro || '').trim().slice(0, 220);
+  const direccion = String(datos.direccion || '').trim().slice(0, 220);
+  const notas = String(datos.notas || '').trim().slice(0, 600);
 
   if (!tourId || !datos.tourSlug || !datos.tourTitulo) throw new Error('errSave');
   if (datos.agotado) throw new Error('errAgotado');
@@ -171,10 +172,10 @@ export async function crearReservaFirestore(datos = {}) {
   await auth?.authStateReady?.().catch(() => {});
   const uid = auth?.currentUser?.uid || null;
   const codigo = await generarCodigoUnico(db, fsLite);
-  const precioUnitario = Number(datos.precioUnitario || 0);
-  const totalEstimado = Number((precioUnitario * pax).toFixed(2));
+  const precio = Number(datos.precio || 0);
+  const precioTotal = Number((precio * pax).toFixed(2));
 
-  // 23 claves camelCase (margen bajo keys().size() <= 25 de firestore.rules)
+  // 22-23 claves camelCase limpias (+ reservaId & clienteId al confirmar CRM = 24-25, margen bajo <= 28)
   const docData = {
     codigo,
     tourId,
@@ -184,15 +185,16 @@ export async function crearReservaFirestore(datos = {}) {
     hora: hora.slice(0, 80),
     pax,
     moneda: datos.moneda === 'pen' ? 'pen' : 'usd',
-    precioUnitario,
-    totalEstimado,
-    ahorroOtaPct: Math.max(0, Math.trunc(Number(datos.ahorroOtaPct || 0))),
-    puntoEncuentro,
+    precio,
+    precioTotal,
+    descuento: Math.max(0, Math.trunc(Number(datos.descuento || 0))),
+    direccion,
     clienteNombre: nombre,
     clienteEmail: email,
-    clienteWhatsapp: wa,
-    notas: String(datos.notas || '').trim().slice(0, 600),
+    clienteNumero: wa,
+    ...(notas ? { notas } : {}),
     estado: 'pendiente',
+    activo: true,
     correoEnviado: false,
     idioma,
     origen: uid ? 'portal' : 'web',

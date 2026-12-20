@@ -285,7 +285,7 @@ export function inicializarClientes() {
         const diff = (ms - hoyMs) / 86400000;
         return resDias === 1 ? r.fecha === hoyIso : diff >= -1 && diff <= resDias;
       })
-      .filter((r) => !q || [r.codigo, r.reservaId, r.clienteId, r.clienteNombre, r.clienteEmail, r.clienteWhatsapp, r.tourTitulo, r.tourId].some((v) => String(v || '').toLowerCase().includes(q)));
+      .filter((r) => !q || [r.codigo, r.reservaId, r.clienteId, r.clienteNombre, r.clienteEmail, r.clienteNumero, r.tourTitulo, r.tourId].some((v) => String(v || '').toLowerCase().includes(q)));
   };
 
   const renderReservas = () => {
@@ -327,15 +327,14 @@ export function inicializarClientes() {
         vars: {
           nombre: r.clienteNombre, codigo: r.codigo, reservaId: r.reservaId || r.codigo,
           tour: r.tourTitulo, fecha: r.fecha, hora: r.hora, pax: r.pax,
-          total: fmtTotal(r), punto: r.puntoEncuentro || puntoOficial, enlace: urlRes
+          total: fmtTotal(r), punto: r.direccion || puntoOficial, enlace: urlRes
         },
-        telefono: r.clienteWhatsapp
+        telefono: r.clienteNumero
       });
       return `
       <tr>
         <td>
-          <span class="cl-id-badge is-cod">${esc(r.codigo)}</span>
-          ${r.reservaId ? `<span class="cl-cell-sub">#${esc(r.reservaId)}</span>` : ''}
+          ${r.reservaId ? `<span class="cl-id-badge is-cod">#${esc(r.reservaId)}</span><span class="cl-cell-sub cl-mono">${esc(r.codigo)}</span>` : `<span class="cl-id-badge is-cod">${esc(r.codigo)}</span>`}
         </td>
         <td>
           <span class="cl-cell-main">${esc(r.fecha)}</span>
@@ -343,7 +342,7 @@ export function inicializarClientes() {
         </td>
         <td>
           <span class="cl-cell-main">${esc(r.clienteNombre)} ${r.clienteId ? `<small class="cl-mono">#${esc(r.clienteId)}</small>` : ''}</span>
-          <span class="cl-cell-sub">${esc(r.clienteWhatsapp || '-')} · ${esc(r.clienteEmail)}</span>
+          <span class="cl-cell-sub">${esc(r.clienteNumero || '-')} · ${esc(r.clienteEmail)}</span>
         </td>
         <td>
           <span class="cl-cell-main">#${esc(r.tourId)} · ${esc(r.tourTitulo)}</span>
@@ -589,9 +588,9 @@ export function inicializarClientes() {
           vars: {
             nombre: res.reserva.clienteNombre, codigo, reservaId: res.reserva.reservaId,
             tour: res.reserva.tourTitulo, fecha: res.reserva.fecha, hora: res.reserva.hora,
-            pax: res.reserva.pax, total: fmtTotal(res.reserva), punto: res.reserva.puntoEncuentro || puntoOficial, enlace: urlRes
+            pax: res.reserva.pax, total: fmtTotal(res.reserva), punto: res.reserva.direccion || puntoOficial, enlace: urlRes
           },
-          telefono: res.reserva.clienteWhatsapp
+          telefono: res.reserva.clienteNumero
         });
         abrirModalOk({ reserva: res.reserva, cliente: res.cliente, urlReserva: urlRes, waTexto: texto, waUrl: url });
         Notificacion(`Confirmada #${res.reserva.reservaId} · Cliente #${res.cliente?.clienteId}`, 'success');
@@ -678,13 +677,13 @@ export function inicializarClientes() {
         tourTitulo: opt?.getAttribute('data-titulo') || '',
         clienteNombre: $('clResNombre')?.value,
         clienteEmail: $('clResEmail')?.value,
-        clienteWhatsapp: $('clResWa')?.value,
+        clienteNumero: $('clResWa')?.value,
         pax: Number($('clResPax')?.value || 1),
         fecha: $('clResFecha')?.value,
         hora: $('clResHora')?.value,
         moneda: $('clResMoneda')?.value,
-        precioUnitario: Number($('clResPrecio')?.value || 0),
-        puntoEncuentro: puntoOficial,
+        precio: Number($('clResPrecio')?.value || 0),
+        direccion: puntoOficial,
         notas: $('clResNotas')?.value
       }, clientes);
       reservas = [res.reserva, ...reservas];
@@ -704,7 +703,7 @@ export function inicializarClientes() {
           tour: res.reserva.tourTitulo, fecha: res.reserva.fecha, hora: res.reserva.hora,
           pax: res.reserva.pax, total: fmtTotal(res.reserva), punto: puntoOficial, enlace: urlRes
         },
-        telefono: res.reserva.clienteWhatsapp
+        telefono: res.reserva.clienteNumero
       });
       abrirModalOk({ reserva: res.reserva, cliente: res.cliente, urlReserva: urlRes, waTexto: texto, waUrl: url });
     } catch (err) {

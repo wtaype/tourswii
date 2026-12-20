@@ -97,5 +97,13 @@
   "precioRegular": "Normale prijs",
   "ampliarFoto": "Bekijk ingang",
   "okLink": "Link kopiëren",
-  "okPrivada": "Log in met het e-mailadres van je boeking of stuur ons een WhatsApp met deze code."
+  "okPrivada": "Log in met het e-mailadres van je boeking of stuur ons een WhatsApp met deze code.",
+  "loadingTicket": "Ticket laden...",
+  "nfTit": "Boeking niet gevonden",
+  "nfDesc": "Geen actief ticket gevonden voor deze code. Controleer de link of boek opnieuw.",
+  "nfBtn": "Nieuwe boeking",
+  "qrHint": "Toon deze QR bij check-in",
+  "qrDownload": "Download QR",
+  "okTicketNum": "Ticket",
+  "okTourNum": "Tour"
 }

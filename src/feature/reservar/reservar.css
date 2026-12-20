@@ -1095,6 +1095,73 @@
   font-size: 17px;
 }
 
+/* ── ESTADOS DE VISTA (?n= ZERO-FLASH) ── */
+#resSkeleton, #resNotFound, #resSuccessCard { display: none; }
+#twReservarRoot[data-view="loading"] #twResForm,
+#twReservarRoot[data-view="loading"] #resMobileBar,
+#twReservarRoot[data-view="ticket"] #twResForm,
+#twReservarRoot[data-view="ticket"] #resMobileBar,
+#twReservarRoot[data-view="notfound"] #twResForm,
+#twReservarRoot[data-view="notfound"] #resMobileBar { display: none !important; }
+#twReservarRoot[data-view="loading"] #resSkeleton,
+#twReservarRoot[data-view="ticket"] #resSuccessCard,
+#twReservarRoot[data-view="notfound"] #resNotFound { display: block; }
+
+/* Skeleton Shimmer */
+.tw-skel-circle, .tw-skel-line, .tw-skel-box {
+  background: linear-gradient(90deg, var(--bg3, #f3ebcf) 25%, var(--bg1, #fbf2d5) 50%, var(--bg3, #f3ebcf) 75%);
+  background-size: 200% 100%;
+  animation: twResSkel 1.25s infinite ease-in-out;
+  border-radius: 10px;
+}
+:root[data-theme="noche"] .tw-skel-circle,
+:root[data-theme="noche"] .tw-skel-line,
+:root[data-theme="noche"] .tw-skel-box {
+  background: linear-gradient(90deg, #13253e 25%, #1b3150 50%, #13253e 75%);
+  background-size: 200% 100%;
+}
+.tw-skel-circle { width: 60px; height: 60px; border-radius: 50%; }
+.tw-skel-line.is-pill { width: 150px; height: 22px; border-radius: 999px; }
+.tw-skel-line.is-title { width: 64%; height: 26px; }
+.tw-skel-line.is-sub { width: 82%; height: 14px; }
+.tw-skel-line.is-row { width: 100%; height: 18px; }
+.tw-skel-line.is-row.short { width: 65%; align-self: flex-start; }
+.tw-skel-box.is-code { width: 100%; height: 68px; border-radius: var(--r_m); }
+.tw-skel-box.is-qr { width: 100%; height: 140px; border-radius: var(--r_m); }
+.tw-res-skel-lbl { font-size: 12px; font-weight: 700; color: var(--tx3); margin-top: 2px; }
+@keyframes twResSkel { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* No encontrada */
+.tw-res-nf-ico {
+  width: 60px; height: 60px; border-radius: 50%;
+  background: rgba(239, 68, 68, 0.12); color: #ef4444;
+  display: grid; place-items: center; font-size: 24px;
+}
+
+/* Badges de Ticket (#600001 · Tour #10001 · Idioma) */
+.tw-res-ok-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.tw-res-pill.is-num { background: var(--mco-light); color: var(--color-primary); border: 1px solid var(--border-accent); }
+.tw-res-pill.is-tour { background: var(--bg3); color: var(--tx1); border: 1px solid var(--border); }
+.tw-res-pill.is-lang { background: rgba(14, 165, 233, 0.14); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.35); }
+
+/* Bloque QR escaneable incluso en modo Noche */
+.tw-res-qr-card {
+  width: 100%; box-sizing: border-box;
+  display: flex; align-items: center; gap: 16px;
+  padding: 12px 14px; border-radius: var(--r_m);
+  background: var(--bg3); border: 1px solid var(--border);
+}
+.tw-res-qr-box {
+  width: 132px; height: 132px; flex-shrink: 0;
+  padding: 6px; border-radius: 10px;
+  background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.08);
+  display: grid; place-items: center;
+}
+.tw-res-qr-box svg { width: 100%; height: 100%; display: block; }
+.tw-res-qr-meta { display: grid; gap: 6px; min-width: 0; justify-items: start; }
+.tw-res-qr-meta strong { font-size: 13.5px; color: var(--tx1); line-height: 1.3; }
+.tw-res-qr-meta small { font-size: 12.5px; font-weight: 700; color: var(--color-primary); }
+
 /* ── BOARDING PASS / VOUCHER PERFORADO ── */
 .tw-res-ok {
   max-width: 620px;
@@ -1456,6 +1523,12 @@
     flex-wrap: wrap;
   }
 
+  .tw-res-qr-card {
+    flex-direction: column;
+    text-align: center;
+  }
+  .tw-res-qr-meta { justify-items: center; }
+
   .tw-res-meet {
     flex-direction: column;
     align-items: flex-start;
@@ -1468,7 +1541,7 @@
 }
 
 @media print {
-  header, footer, nav, .tw-res-mbar, .tw-res-ok-acts, .tw-res-new-btn, .tw-res-copy-btn, .tw-res-ok-link {
+  header, footer, nav, .tw-res-mbar, .tw-res-ok-acts, .tw-res-new-btn, .tw-res-copy-btn, .tw-res-ok-link, .tw-res-qr-dl, #resSkeleton, #resNotFound {
     display: none !important;
   }
   .tw-res-sec { padding: 0 !important; }

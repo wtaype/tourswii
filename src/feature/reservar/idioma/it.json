@@ -97,5 +97,13 @@
   "precioRegular": "Prezzo normale",
   "ampliarFoto": "Vedi ingresso",
   "okLink": "Copia link",
-  "okPrivada": "Accedi con l’e-mail della prenotazione per vedere i dettagli o scrivici su WhatsApp con questo codice."
+  "okPrivada": "Accedi con l’e-mail della prenotazione per vedere i dettagli o scrivici su WhatsApp con questo codice.",
+  "loadingTicket": "Caricamento biglietto...",
+  "nfTit": "Prenotazione non trovata",
+  "nfDesc": "Nessun biglietto attivo trovato con questo codice. Controlla il link o prenota ora.",
+  "nfBtn": "Nuova prenotazione",
+  "qrHint": "Mostra questo QR al check-in",
+  "qrDownload": "Scarica QR",
+  "okTicketNum": "Ticket",
+  "okTourNum": "Tour"
 }

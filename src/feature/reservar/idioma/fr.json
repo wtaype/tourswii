@@ -97,5 +97,13 @@
   "precioRegular": "Tarif normal",
   "ampliarFoto": "Voir la façade",
   "okLink": "Copier le lien",
-  "okPrivada": "Connectez-vous avec votre e-mail de réservation pour voir les détails ou contactez-nous sur WhatsApp avec ce code."
+  "okPrivada": "Connectez-vous avec votre e-mail de réservation pour voir les détails ou contactez-nous sur WhatsApp avec ce code.",
+  "loadingTicket": "Chargement du billet...",
+  "nfTit": "Réservation introuvable",
+  "nfDesc": "Aucun billet actif trouvé pour ce code. Vérifiez le lien ou réservez à nouveau.",
+  "nfBtn": "Nouvelle réservation",
+  "qrHint": "Présentez ce QR au check-in",
+  "qrDownload": "Télécharger QR",
+  "okTicketNum": "Billet",
+  "okTourNum": "Tour"
 }

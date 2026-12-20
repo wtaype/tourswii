@@ -43,8 +43,8 @@ export function renderPlantilla(tpl = '', vars = {}) {
 
 export function fmtTotal(r = {}) {
   return r.moneda === 'pen'
-    ? `S/ ${Number(r.totalEstimado || 0).toFixed(2)}`
-    : `$ ${Number(r.totalEstimado || 0).toFixed(2)} USD`;
+    ? `S/ ${Number(r.precioTotal || 0).toFixed(2)}`
+    : `$ ${Number(r.precioTotal || 0).toFixed(2)} USD`;
 }
 
 export function normalizarAjustesCrm(raw = {}) {
@@ -197,7 +197,7 @@ export async function confirmarReservaConCrm(reserva = {}, clientesCache = []) {
       const patchCli = {
         reservasCount: count,
         ultimaReserva: resData.fecha || prev.ultimaReserva || '',
-        whatsapp: prev.whatsapp || resData.clienteWhatsapp || '',
+        whatsapp: prev.whatsapp || resData.clienteNumero || '',
         userId: prev.userId || uidPortal || null,
         actualizado: fs.serverTimestamp()
       };
@@ -214,7 +214,7 @@ export async function confirmarReservaConCrm(reserva = {}, clientesCache = []) {
         nombre: partes[0] || String(resData.clienteNombre || 'Viajero'),
         apellidos: partes.slice(1).join(' '),
         email,
-        whatsapp: String(resData.clienteWhatsapp || ''),
+        whatsapp: String(resData.clienteNumero || ''),
         idioma: String(resData.idioma || 'es').slice(0, 5),
         notas: '',
         reservasCount: 1,
@@ -253,13 +253,13 @@ export async function confirmarReservaConCrm(reserva = {}, clientesCache = []) {
   return resultado;
 }
 
-/** Crea una reserva confirmada manualmente desde el panel (Doc ID 5 chars + #600001+ + cliente 70000001+). */
+/** Crea una reserva confirmada manualmente desde el panel (Doc ID 7 chars + #600001+ + cliente 70000001+). */
 export async function crearReservaManualCrm(datos = {}, clientesCache = []) {
   const tourId = Math.trunc(Number(datos.tourId || 0));
   const pax = Math.max(1, Math.min(40, Math.trunc(Number(datos.pax || 1))));
   const nombre = String(datos.clienteNombre || '').trim().slice(0, 140);
   const email = cleanEmail(datos.clienteEmail);
-  const whatsapp = String(datos.clienteWhatsapp || '').trim().slice(0, 35);
+  const whatsapp = String(datos.clienteNumero || '').trim().slice(0, 35);
   const fecha = String(datos.fecha || '').trim();
   const hora = String(datos.hora || '').trim();
 
@@ -271,8 +271,9 @@ export async function crearReservaManualCrm(datos = {}, clientesCache = []) {
   const [db, fs] = await Promise.all([getDb(), getFsApi()]);
   const codigo = generarCodigoReserva();
   const existente = clientesCache.find((c) => cleanEmail(c.email) === email);
-  const precioUnitario = Number(datos.precioUnitario || 0);
-  const totalEstimado = Number((precioUnitario * pax).toFixed(2));
+  const precio = Number(datos.precio || 0);
+  const precioTotal = Number((precio * pax).toFixed(2));
+  const notas = String(datos.notas || '').trim().slice(0, 600);
   let resultado = null;
 
   await fs.runTransaction(db, async (txn) => {
@@ -339,15 +340,16 @@ export async function crearReservaManualCrm(datos = {}, clientesCache = []) {
       hora: hora.slice(0, 80),
       pax,
       moneda: datos.moneda === 'pen' ? 'pen' : 'usd',
-      precioUnitario,
-      totalEstimado,
-      ahorroOtaPct: 0,
-      puntoEncuentro: String(datos.puntoEncuentro || '').slice(0, 220),
+      precio,
+      precioTotal,
+      descuento: 0,
+      direccion: String(datos.direccion || '').slice(0, 220),
       clienteNombre: nombre,
       clienteEmail: email,
-      clienteWhatsapp: whatsapp,
-      notas: String(datos.notas || '').trim().slice(0, 600),
+      clienteNumero: whatsapp,
+      ...(notas ? { notas } : {}),
       estado: 'confirmada',
+      activo: true,
       correoEnviado: false,
       idioma: String(datos.idioma || 'es').slice(0, 5),
       origen: 'panel',
@@ -402,7 +404,7 @@ export function prepararMensajeWa({ plantilla = '', vars = null, telefono = '' }
 
 /** Exporta reservas visibles a CSV compatible con Excel (UTF-8 con BOM). */
 export function exportarReservasCsv(lista = []) {
-  const cols = ['codigo', 'reservaId', 'clienteId', 'estado', 'fecha', 'hora', 'tourId', 'tourTitulo', 'pax', 'moneda', 'totalEstimado', 'clienteNombre', 'clienteEmail', 'clienteWhatsapp', 'notas'];
+  const cols = ['codigo', 'reservaId', 'clienteId', 'estado', 'activo', 'fecha', 'hora', 'tourId', 'tourTitulo', 'pax', 'moneda', 'precio', 'precioTotal', 'descuento', 'direccion', 'clienteNombre', 'clienteEmail', 'clienteNumero', 'notas'];
   const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lines = [cols.join(','), ...lista.map((r) => cols.map((c) => q(r[c])).join(','))];
   const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });

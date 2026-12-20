@@ -7,14 +7,14 @@ service cloud.firestore {
     }
     function esDueno(uid) { return request.auth != null && request.auth.uid == uid; }
     function validarReserva(id, d) {
-      return id.matches('^[a-z0-9]{5}$')
-        && d.codigo == id && d.estado == 'pendiente' && d.correoEnviado == false
+      return id.matches('^[a-z0-9]{7}$')
+        && d.codigo == id && d.estado == 'pendiente' && d.correoEnviado == false && d.activo == true
         && d.creado == request.time && d.actualizado == request.time
         && (d.userId == 'webuser' ? d.origen == 'web' : d.origen == 'portal' && esDueno(d.userId))
         && d.tourId is int && d.tourId >= 10001 && d.tourId <= 19999
         && d.pax is int && d.pax >= 1 && d.pax <= 40
-        && d.keys().size() <= 25
-        && d.keys().hasAll(['codigo', 'tourId', 'fecha', 'hora', 'pax', 'clienteNombre', 'clienteEmail', 'clienteWhatsapp', 'estado']);
+        && d.keys().size() <= 28
+        && d.keys().hasAll(['codigo', 'tourId', 'fecha', 'hora', 'pax', 'clienteNombre', 'clienteEmail', 'clienteNumero', 'estado', 'activo']);
     }
 
     // 1. Auth & RBAC (sin smileId · solo usuario + clienteId)
@@ -26,13 +26,13 @@ service cloud.firestore {
       allow update: if esDueno(uid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rol', 'uid', 'clienteId']);
     }
 
-    // 2. Reservas (?n=n5n1m + reservas/ajustes ultimoId: 600000)
+    // 2. Reservas (?n=k7m4p9x · 7 chars [a-z0-9] · reservas/ajustes ultimoId: 600000)
     match /reservas/{id} {
       allow read, update, delete: if esGestor();
-      allow get: if resource == null || esDueno(resource.data.userId);
+      allow get: if true;
       allow list: if esDueno(resource.data.userId)
         || (request.auth != null && request.auth.token.email_verified == true && resource.data.clienteEmail == request.auth.token.email);
-      allow create: if (esGestor() && (id == 'ajustes' || id.matches('^[a-z0-9]{5}$'))) || validarReserva(id, request.resource.data);
+      allow create: if (esGestor() && (id == 'ajustes' || id.matches('^[a-z0-9]{7}$'))) || validarReserva(id, request.resource.data);
     }
 
     // 3. Clientes CRM (70000001+ + clientes/ajustes ultimoId: 70000000)

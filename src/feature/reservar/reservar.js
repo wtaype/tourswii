@@ -17,6 +17,13 @@ const $ = (id) => document.getElementById(id);
 const esc = (s = '') => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const DRAFT_KEY = 'tw_res_draft';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const soloNombre = (full = '') => String(full || '').trim().split(/\s+/)[0] || '';
+const enmascararCorreo = (email = '') => {
+  const [local = '', dom = ''] = String(email || '').trim().split('@');
+  if (!dom) return '';
+  const tail = local.length > 4 ? local.slice(-4) : local.slice(-2);
+  return `******${tail}@${dom}`;
+};
 
 const capFirst = (s = '') => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 const fmtFechaHumana = (iso, lang) => {
@@ -110,6 +117,28 @@ export function initReservar() {
 
   let ultimaReserva = null;
   let enviado = false;
+  let _qrUrl = '';
+  const setView = (v = 'form') => {
+    root.dataset.view = v;
+    form.hidden = v !== 'form';
+    if (mobBar) mobBar.hidden = v !== 'form';
+  };
+  async function renderQrTicket(url = '') {
+    const box = $('resOkQr');
+    const wrap = $('resOkQrWrap');
+    if (!box || !wrap || !url) return;
+    _qrUrl = url;
+    try {
+      const { default: QRCode } = await import('qrcode');
+      box.innerHTML = await QRCode.toString(url, {
+        type: 'svg', margin: 1, width: 132, errorCorrectionLevel: 'M',
+        color: { dark: '#0f172a', light: '#ffffff' }
+      });
+      wrap.hidden = false;
+    } catch {
+      wrap.hidden = true;
+    }
+  }
 
   const estado = {
     tour: catalogo.find((t) => t.id === Number(tourSel?.value)) || catalogo[0],
@@ -507,7 +536,7 @@ export function initReservar() {
 
     const moneda = getMonedaActual();
     const pr = resolverPrecioTour({ precios: { usd: estado.tour.usd, pen: estado.tour.pen }, promo: estado.tour.promo }, estado.fecha);
-    const precioUnitario = moneda === 'pen' ? pr.penFinal : pr.usdFinal;
+    const precio = moneda === 'pen' ? pr.penFinal : pr.usdFinal;
     const sp = wiSpin(btnSub, true, ui.btnSending || 'Registrando...');
     const spMob = mobBtn ? wiSpin(mobBtn, true, '...') : null;
 
@@ -515,10 +544,10 @@ export function initReservar() {
       const res = await crearReservaFirestore({
         tourId: estado.tour.id, tourSlug: estado.tour.slug, tourTitulo: estado.tour.titulo,
         agotado: estado.tour.agotado, fecha: estado.fecha, hora: estado.hora, pax: estado.pax,
-        moneda, precioUnitario, ahorroOtaPct: pr.enPromo ? pr.pct : estado.tour.ahorroPct,
-        puntoEncuentro: encuentroFull,
+        moneda, precio, descuento: pr.enPromo ? pr.pct : estado.tour.ahorroPct,
+        direccion: encuentroFull,
         clienteNombre: nomInp?.value.trim() || '', clienteEmail: mailInp?.value.trim() || '',
-        clienteWhatsapp: armarTelefono(), notas: notasInp?.value.trim() || '', idioma: lang
+        clienteNumero: armarTelefono(), notas: notasInp?.value.trim() || '', idioma: lang
       });
 
       removels(DRAFT_KEY);
@@ -549,7 +578,31 @@ export function initReservar() {
     const urlRes = res.urlReserva || construirUrlReserva(res.codigo, lang, window.location.origin);
     const linkBox = $('resOkLinkBox');
     const linkA = $('resOkDirectLink');
+    const numPill = $('resOkReservaNum');
+    const tourPill = $('resOkTourBadge');
+    const langPill = $('resOkLangBadge');
+    const dirTxt = $('resOkDirTxt');
+    const guestTxt = $('resOkGuestTxt');
+
     if ($('resOkCodigo')) $('resOkCodigo').textContent = res.codigo;
+    if (numPill) {
+      numPill.hidden = !res.reservaId;
+      if (res.reservaId) numPill.textContent = `${ui.okTicketNum || 'Ticket'} #${res.reservaId}`;
+    }
+    if (tourPill) {
+      tourPill.hidden = !res.tourId;
+      if (res.tourId) tourPill.textContent = `${ui.okTourNum || 'Tour'} #${res.tourId}`;
+    }
+    if (langPill) {
+      const lCode = String(res.idioma || lang).toUpperCase();
+      langPill.hidden = privada;
+      langPill.textContent = lCode;
+    }
+    if ($('resOkEstadoPill')) {
+      const st = String(res.estado || 'pendiente').toLowerCase();
+      $('resOkEstadoPill').textContent = st === 'confirmada' ? '✓ Confirmada' : st === 'completada' ? '✓ Completada' : (ui.estadoPendiente || 'Pendiente');
+    }
+    if (dirTxt && res.direccion) dirTxt.textContent = res.direccion;
     if (linkBox) linkBox.hidden = false;
     if (linkA instanceof HTMLAnchorElement) linkA.href = urlRes;
     if ($('resOkLinkTxt')) $('resOkLinkTxt').textContent = urlRes.replace(/^https?:\/\//, '');
@@ -559,19 +612,27 @@ export function initReservar() {
     const calBtn = $('resOkCalBtn');
     const icsBtn = $('resOkIcsBtn');
     if (privada) {
+      if ($('resOkQrWrap')) $('resOkQrWrap').hidden = true;
       if ($('resOkEmailTxt')) $('resOkEmailTxt').textContent = ui.okPrivada || 'Inicia sesión con tu correo para ver todos los detalles o escríbenos por WhatsApp.';
+      if (guestTxt) guestTxt.textContent = '';
       if (resumenEl) { resumenEl.hidden = true; resumenEl.innerHTML = ''; }
       if (calBtn) calBtn.hidden = true;
       if (icsBtn) icsBtn.hidden = true;
       $('resOkWsBtn')?.setAttribute('href', buildWaUrl(`[${res.codigo}] Hola, consulto el estado de mi reserva ${res.codigo}.`, wsTel));
     } else {
       const fechaHum = `${fmtFechaHumana(res.fecha, lang)} · ${res.hora}`;
-      const total = totTxt || (res.moneda === 'pen' ? `S/ ${Number(res.totalEstimado || 0).toFixed(2)}` : `$ ${Number(res.totalEstimado || 0).toFixed(2)} USD`);
-      if ($('resOkEmailTxt')) $('resOkEmailTxt').textContent = `${ui.okEmail || ''} ${res.clienteEmail}`;
+      const total = totTxt || (res.moneda === 'pen' ? `S/ ${Number(res.precioTotal || 0).toFixed(2)}` : `$ ${Number(res.precioTotal || 0).toFixed(2)} USD`);
+      const nomCorto = soloNombre(res.clienteNombre);
+      const emailMask = enmascararCorreo(res.clienteEmail);
+      const refNum = res.reservaId ? `#${res.reservaId}` : res.codigo;
+      if (guestTxt) guestTxt.textContent = nomCorto || '';
+      if ($('resOkEmailTxt')) $('resOkEmailTxt').textContent = emailMask ? `${ui.okEmail || ''} ${emailMask}` : '';
       if (resumenEl) {
         resumenEl.hidden = false;
         resumenEl.innerHTML = `
-          <div class="tw-res-trow"><span>${esc(ui.lblTour)}</span><strong>#${res.tourId} · ${esc(res.tourTitulo)}</strong></div>
+          ${res.reservaId ? `<div class="tw-res-trow"><span>${esc(ui.okTicketNum || 'Ticket')}</span><strong>#${esc(res.reservaId)}</strong></div>` : ''}
+          ${nomCorto ? `<div class="tw-res-trow"><span>${esc(ui.lblNombre)}</span><strong>${esc(nomCorto)}</strong></div>` : ''}
+          <div class="tw-res-trow"><span>${esc(ui.lblTour)}</span><strong>#${esc(res.tourId)} · ${esc(res.tourTitulo)}</strong></div>
           <div class="tw-res-trow"><span>${esc(ui.fechaLbl)}</span><strong>${esc(fechaHum)}</strong></div>
           <div class="tw-res-trow"><span>${esc(ui.viajerosLbl)}</span><strong>${res.pax}</strong></div>
           <div class="tw-res-trow"><span>${esc(ui.entregaLbl)}</span><strong>${esc(encuentroRef)}</strong></div>
@@ -581,19 +642,32 @@ export function initReservar() {
       if (calBtn) {
         calBtn.hidden = false;
         calBtn.setAttribute('href', construirGoogleCalendarUrl({
-          titulo: `${res.tourTitulo} (${res.codigo})`, fecha: res.fecha, hora: res.hora,
-          duracion: duracion || '6h', direccion: encuentroFull,
-          detalle: `Código: ${res.codigo} · Viajeros: ${res.pax} · Total: ${total} · ${urlRes}`
+          titulo: `${res.tourTitulo} (${refNum})`, fecha: res.fecha, hora: res.hora,
+          duracion: duracion || '6h', direccion: res.direccion || encuentroFull,
+          detalle: `Ticket: ${refNum} · Código: ${res.codigo} · Viajeros: ${res.pax} · Total: ${total} · ${urlRes}`
         }));
       }
       if (icsBtn) icsBtn.hidden = false;
-      $('resOkWsBtn')?.setAttribute('href', buildWaUrl(`[${res.codigo}] ${res.tourTitulo} | ${fechaHum} | ${res.pax} pax | ${total} | ${res.clienteNombre} | ${urlRes}`, wsTel));
+      $('resOkWsBtn')?.setAttribute('href', buildWaUrl(`[${refNum}] ${res.tourTitulo} | ${fechaHum} | ${res.pax} pax | ${total} | ${nomCorto} | ${urlRes}`, wsTel));
+      renderQrTicket(urlRes);
     }
 
-    form.hidden = true;
-    if (mobBar) mobBar.hidden = true;
-    okCard.hidden = false;
+    setView('ticket');
   }
+
+  $('resOkQrDlBtn')?.addEventListener('click', async () => {
+    if (!_qrUrl || !ultimaReserva?.codigo) return;
+    try {
+      const { default: QRCode } = await import('qrcode');
+      const dataUrl = await QRCode.toDataURL(_qrUrl, { width: 480, margin: 2, color: { dark: '#0f172a', light: '#ffffff' } });
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `ticket-${ultimaReserva.reservaId || ultimaReserva.codigo}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch {}
+  });
 
   $('resOkCopyBtn')?.addEventListener('click', (e) => {
     const cod = $('resOkCodigo')?.textContent || '';
@@ -612,42 +686,55 @@ export function initReservar() {
     });
   });
   $('resOkPrintBtn')?.addEventListener('click', () => window.print());
-  $('resOkNewBtn')?.addEventListener('click', () => {
+  const volverAForm = () => {
     enviado = false;
     ultimaReserva = null;
     try {
       const u = new URL(window.location.href);
       if (u.searchParams.has('n')) { u.searchParams.delete('n'); window.history.replaceState(null, '', u.pathname + u.search); }
     } catch {}
-    okCard.hidden = true;
-    form.hidden = false;
-    if (mobBar) mobBar.hidden = false;
     if (notasInp) notasInp.value = '';
     document.querySelectorAll('#resNotaChips .tw-res-chip').forEach((b) => b.classList.remove('is-active'));
+    setView('form');
     renderCalendario(); renderHorarios(); syncResumen();
-  });
+  };
+  $('resOkNewBtn')?.addEventListener('click', volverAForm);
+  $('resNfNewBtn')?.addEventListener('click', volverAForm);
 
-  renderCalendario();
-  renderHorarios();
-  syncResumen();
-  if (borradorCargado && ui.draftRestored) Notificacion(ui.draftRestored, 'info', 2500);
-
-  // Vista directa de Boarding Pass por enlace corto (?n=n5n1m)
-  try {
-    const qCod = (new URLSearchParams(window.location.search).get('n') || '').trim().toLowerCase();
-    if (CODIGO_RE.test(qCod)) {
+  // Vista directa de Boarding Pass por enlace corto (?n=k7m4p9x) con skeleton pre-paint
+  const qRaw = (new URLSearchParams(window.location.search).get('n') || '').trim();
+  const qCod = qRaw.toLowerCase();
+  if (qRaw) {
+    setView('loading');
+    const mostrarNoEncontrada = () => {
+      if ($('resNfCodeBadge')) $('resNfCodeBadge').textContent = `#${qRaw.slice(0, 14)}`;
+      $('resNfWaBtn')?.setAttribute('href', buildWaUrl(`Hola, busqué el código #${qRaw} y no aparece mi reserva.`, wsTel));
+      setView('notfound');
+    };
+    if (!CODIGO_RE.test(qCod)) {
+      mostrarNoEncontrada();
+    } else {
       leerReservaPorCodigo(qCod).then((resp) => {
         if (resp.ok && resp.reserva) {
+          if (resp.reserva.activo === false) { mostrarNoEncontrada(); return; }
           const hit = catalogo.find((t) => t.id === Number(resp.reserva.tourId));
           ultimaReserva = { ...resp.reserva, duracion: hit?.duracion || '6h' };
           enviado = true;
           pintarBoardingPass(resp.reserva, { duracion: ultimaReserva.duracion });
         } else if (resp.motivo === 'privada') {
           pintarBoardingPass({ codigo: qCod }, { privada: true });
+        } else {
+          mostrarNoEncontrada();
         }
-      }).catch(() => {});
+      }).catch(mostrarNoEncontrada);
     }
-  } catch {}
+  } else {
+    setView('form');
+    renderCalendario();
+    renderHorarios();
+    syncResumen();
+    if (borradorCargado && ui.draftRestored) Notificacion(ui.draftRestored, 'info', 2500);
+  }
 }
 
 export const init = initReservar;

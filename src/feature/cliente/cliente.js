@@ -33,8 +33,8 @@ function toast(msg) {
 
 function fmtMoney(r = {}) {
   return r.moneda === 'pen'
-    ? `S/ ${Number(r.totalEstimado || 0).toFixed(2)}`
-    : `$${Number(r.totalEstimado || 0).toFixed(2)} USD`;
+    ? `S/ ${Number(r.precioTotal || 0).toFixed(2)}`
+    : `$${Number(r.precioTotal || 0).toFixed(2)} USD`;
 }
 
 let _langNow = 'es';

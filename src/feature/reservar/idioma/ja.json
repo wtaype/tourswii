@@ -97,5 +97,13 @@
   "precioRegular": "通常料金",
   "ampliarFoto": "外観を見る",
   "okLink": "リンクをコピー",
-  "okPrivada": "予約時のメールでログインして詳細を確認するか、このコードを添えてWhatsAppでご連絡ください。"
+  "okPrivada": "予約時のメールでログインして詳細を確認するか、このコードを添えてWhatsAppでご連絡ください。",
+  "loadingTicket": "チケットを読み込み中...",
+  "nfTit": "予約が見つかりません",
+  "nfDesc": "このコードの有効なチケットは見つかりませんでした。リンクをご確認いただくか、新規予約してください。",
+  "nfBtn": "新しく予約する",
+  "qrHint": "チェックイン時にQRをご提示ください",
+  "qrDownload": "QRを保存",
+  "okTicketNum": "チケット",
+  "okTourNum": "ツアー"
 }

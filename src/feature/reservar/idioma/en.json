@@ -97,5 +97,13 @@
   "precioRegular": "Regular rate",
   "ampliarFoto": "View storefront",
   "okLink": "Copy link",
-  "okPrivada": "Sign in with your booking email to view full details, or message us on WhatsApp with this code."
+  "okPrivada": "Sign in with your booking email to view full details, or message us on WhatsApp with this code.",
+  "loadingTicket": "Loading your ticket...",
+  "nfTit": "Booking not found",
+  "nfDesc": "We could not find an active ticket for this code. Check your link or make a new booking.",
+  "nfBtn": "Make a new booking",
+  "qrHint": "Show this QR at check-in",
+  "qrDownload": "Download QR",
+  "okTicketNum": "Ticket",
+  "okTourNum": "Tour"
 }

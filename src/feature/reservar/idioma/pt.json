@@ -97,5 +97,13 @@
   "precioRegular": "Preço regular",
   "ampliarFoto": "Ver fachada",
   "okLink": "Copiar link",
-  "okPrivada": "Entre com o e-mail da reserva para ver os detalhes completos ou fale conosco no WhatsApp com este código."
+  "okPrivada": "Entre com o e-mail da reserva para ver os detalhes completos ou fale conosco no WhatsApp com este código.",
+  "loadingTicket": "Carregando seu ingresso...",
+  "nfTit": "Reserva não encontrada",
+  "nfDesc": "Não encontramos um ingresso ativo com este código. Confira o link ou faça uma nova reserva.",
+  "nfBtn": "Fazer nova reserva",
+  "qrHint": "Mostre este QR no check-in",
+  "qrDownload": "Baixar QR",
+  "okTicketNum": "Ingresso",
+  "okTourNum": "Tour"
 }
