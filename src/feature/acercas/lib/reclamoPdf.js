@@ -92,8 +92,8 @@ const kvTable = (pairs) => ({
     body: pairs
       .filter(Boolean)
       .map(([k, v], i) => [
-        { text: k, bold: true, fontSize: 8.5, color: '#64748b', fillColor: i % 2 ? '#fafbfc' : '#ffffff', margin: [8, 5, 6, 5] },
-        { text: v, fontSize: 9, color: '#0f2537', fillColor: i % 2 ? '#fafbfc' : '#ffffff', margin: [6, 5, 8, 5] }
+        { text: k, bold: true, fontSize: 8.5, color: '#64748b', fillColor: i % 2 ? '#fafbfc' : '#ffffff', margin: [8, 3.5, 6, 3.5] },
+        { text: v, fontSize: 8.8, color: '#0f2537', fillColor: i % 2 ? '#fafbfc' : '#ffffff', margin: [6, 3.5, 8, 3.5] }
       ])
   },
   layout: {
@@ -110,7 +110,7 @@ const sectionTitle = (txt) => ({
   bold: true,
   color: '#0f2537',
   characterSpacing: 0.7,
-  margin: [0, 12, 0, 4]
+  margin: [0, 9, 0, 3]
 });
 
 export async function descargarReclamoPdf(entry = {}, prov = {}) {
@@ -168,7 +168,7 @@ export async function descargarReclamoPdf(entry = {}, prov = {}) {
       table: {
         widths: ['*', 190],
         body: [[
-          { stack: [headerLeft], fillColor: '#fdf5e7', margin: [14, 12, 10, 12] },
+          { stack: [headerLeft], fillColor: '#fdf5e7', margin: [14, 9, 10, 9] },
           {
             stack: [
               { text: L.sheet, fontSize: 7.5, bold: true, color: '#9a3412', characterSpacing: 0.9, alignment: 'right' },
@@ -176,7 +176,7 @@ export async function descargarReclamoPdf(entry = {}, prov = {}) {
               { text: fechaTxt, fontSize: 7.5, color: '#64748b', alignment: 'right' }
             ],
             fillColor: '#fdf5e7',
-            margin: [8, 12, 14, 12]
+            margin: [8, 9, 14, 9]
           }
         ]]
       },
@@ -247,12 +247,12 @@ export async function descargarReclamoPdf(entry = {}, prov = {}) {
               { text: clean(entry.detalle), fontSize: 9, color: '#0f172a', lineHeight: 1.35 }
             ],
             fillColor: '#f8fafc',
-            margin: [10, 8, 10, 8]
+            margin: [10, 6, 10, 6]
           }
         ]]
       },
       layout: { hLineWidth: () => 0.6, vLineWidth: () => 0.6, hLineColor: () => '#e2e8f0', vLineColor: () => '#e2e8f0' },
-      margin: [0, 0, 0, 6]
+      margin: [0, 0, 0, 5]
     },
     {
       table: {
@@ -264,12 +264,12 @@ export async function descargarReclamoPdf(entry = {}, prov = {}) {
               { text: clean(entry.pedido), fontSize: 9, color: '#0f172a', lineHeight: 1.35 }
             ],
             fillColor: '#f8fafc',
-            margin: [10, 8, 10, 8]
+            margin: [10, 6, 10, 6]
           }
         ]]
       },
       layout: { hLineWidth: () => 0.6, vLineWidth: () => 0.6, hLineColor: () => '#e2e8f0', vLineColor: () => '#e2e8f0' },
-      margin: [0, 0, 0, 10]
+      margin: [0, 0, 0, 8]
     },
     // Plazo legal 15 días hábiles
     {
@@ -283,7 +283,7 @@ export async function descargarReclamoPdf(entry = {}, prov = {}) {
               { text: L.deadlineB, fontSize: 8.5, color: '#064e3b', lineHeight: 1.3 }
             ],
             fillColor: '#ecfdf5',
-            margin: [10, 8, 10, 8]
+            margin: [10, 6, 10, 6]
           }
         ]]
       },
@@ -293,14 +293,14 @@ export async function descargarReclamoPdf(entry = {}, prov = {}) {
         hLineColor: () => '#86efac',
         vLineColor: () => '#86efac'
       },
-      margin: [0, 0, 0, 10]
+      margin: [0, 0, 0, 8]
     },
-    { text: L.decl, fontSize: 7.5, color: '#64748b', italics: true, lineHeight: 1.35 }
+    { text: L.decl, fontSize: 7.3, color: '#64748b', italics: true, lineHeight: 1.3 }
   ];
 
   const docDefinition = {
     pageSize: 'A4',
-    pageMargins: [40, 32, 40, 42],
+    pageMargins: [40, 26, 40, 34],
     info: {
       title: `${L.sheet} ${codigo}`,
       author: clean(prov.nombre, 'Sand Board Evolution'),

@@ -16,14 +16,23 @@ const guardarLs = (key, entry) => {
   savels(key, [entry, ...(Array.isArray(prev) ? prev : [])].slice(0, 20));
 };
 
-async function enviarCorreoSiExiste(tipo, entry) {
+async function enviarCorreoSiExiste(tipo, entry, intentos = 2) {
   const hdrs = await agregarAppCheck({ 'Content-Type': 'application/json' }).catch(() => ({ 'Content-Type': 'application/json' }));
-  await fetch(CORREO_API, {
-    method: 'POST',
-    headers: hdrs,
-    keepalive: true,
-    body: JSON.stringify({ tipo, app, ...entry, origen: location.host })
-  }).catch(() => {});
+  const body = JSON.stringify({ tipo, app, ...entry, origen: location.host });
+  let lastErr = 'Error de conexión';
+  for (let i = 0; i < intentos; i++) {
+    try {
+      const res = await fetch(CORREO_API, { method: 'POST', headers: hdrs, body });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok !== false) return { ok: true, skipped: Boolean(data?.skipped) };
+      lastErr = data?.error || `HTTP ${res.status}`;
+      if (res.status < 500 && res.status !== 429) return { ok: false, error: lastErr };
+    } catch (err) {
+      lastErr = err?.message || 'Conexión interrumpida';
+    }
+    if (i < intentos - 1) await new Promise((r) => setTimeout(r, 600));
+  }
+  return { ok: false, error: lastErr };
 }
 
 function initLibroReclamaciones() {
@@ -143,7 +152,27 @@ function initLibroReclamaciones() {
     ultimoReclamo = entry;
     poblarHojaPrint(entry, getProvInfo());
     guardarLs('tw_reclamos_msgs', entry);
-    await enviarCorreoSiExiste('reclamo', entry);
+    const mailStatusEl = document.getElementById('recMailStatus');
+    const isEn = (form.dataset.idioma || 'es') === 'en';
+    const pintarEstadoMail = (out) => {
+      if (!mailStatusEl) return;
+      mailStatusEl.hidden = false;
+      if (out?.ok && !out?.skipped) {
+        mailStatusEl.className = 'rec-mail-status is-ok';
+        mailStatusEl.innerHTML = `<i class="fa-solid fa-circle-check" aria-hidden="true"></i> <span>${isEn ? 'Official copy sent to your email.' : 'Constancia enviada a tu correo.'}</span>`;
+      } else {
+        mailStatusEl.className = 'rec-mail-status is-warn';
+        mailStatusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> <span>${isEn ? 'Could not email the copy right now.' : 'No se pudo enviar la copia al correo.'}</span> <button type="button" id="recMailRetry" class="rec-mail-retry">${isEn ? 'Retry' : 'Reintentar'}</button>`;
+        document.getElementById('recMailRetry')?.addEventListener('click', async (ev) => {
+          const b = ev.currentTarget;
+          if (b instanceof HTMLButtonElement) b.disabled = true;
+          const again = await enviarCorreoSiExiste('reclamo', entry, 2);
+          pintarEstadoMail(again);
+        });
+      }
+    };
+    const mailRes = await enviarCorreoSiExiste('reclamo', entry, 2);
+    pintarEstadoMail(mailRes);
 
     const codEl = document.getElementById('recCodigo');
     if (codEl) codEl.textContent = codigo;
@@ -187,6 +216,8 @@ function initLibroReclamaciones() {
     form.reset();
     ultimoReclamo = null;
     if (printSheet) { printSheet.innerHTML = ''; printSheet.classList.remove('is-ready'); }
+    const msEl = document.getElementById('recMailStatus');
+    if (msEl) { msEl.hidden = true; msEl.innerHTML = ''; }
     tutorWrap?.classList.add('reclamos-hidden');
     if (tutorInp) tutorInp.required = false;
     irPaso(1);

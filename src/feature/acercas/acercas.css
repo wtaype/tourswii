@@ -1032,6 +1032,32 @@
   display: none;
 }
 
+.rec-mail-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 4px auto 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.rec-mail-status[hidden] { display: none !important; }
+.rec-mail-status.is-ok { background: rgba(22, 163, 74, 0.14); color: #16a34a; border: 1px solid rgba(22, 163, 74, 0.32); }
+.rec-mail-status.is-warn { background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.38); }
+.rec-mail-retry {
+  border: 0;
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: #e07b00;
+  color: #ffffff;
+  font: 700 11.5px/1.2 inherit;
+  cursor: pointer;
+}
+.rec-mail-retry:disabled { opacity: 0.6; cursor: wait; }
+
 .acercas-print-btn,
 .acercas-reset-btn {
   display: inline-flex;
