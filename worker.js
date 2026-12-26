@@ -829,7 +829,6 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
-      if (url.pathname === '/sitemap.xml') return Response.redirect(`${url.origin}/sitemap-index.xml`, 301);
       if (url.pathname.startsWith('/media/')) return await handlePublicMedia(request, env, url, ctx);
       if (url.pathname === '/api/public/tourswii') return await handlePublicTourswii(request, env, url, ctx);
       if (url.pathname === '/api/public/blog') return await handlePublicBlog(request, env, url, ctx);

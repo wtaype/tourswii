@@ -6,7 +6,8 @@ import { linkweb } from './src/wii.js';
 
 const LOCALES = ['es', 'en', 'pt', 'fr', 'de', 'nl', 'it', 'ja', 'zh', 'ko'];
 const BASE_URL = linkweb.replace(/\/+$/, '');
-const BUILD_ISO = new Date().toISOString();
+const BUILD_DATE = new Date().toISOString().split('T')[0];
+const TOUR_SLUGS = ['bodyboard-buggy-tour-huacachina-fogata-cocteles', 'sandboarding-tour-huacachina-fogata-cocteles', 'picnic-buggy-bodyboard-fogata-vino-huacachina'];
 /** @type {Map<string, { lastmod: string; links: { lang: string; url: string }[] }>} */
 const blogSitemapMap = new Map();
 
@@ -44,7 +45,7 @@ function wiBlogSitemapLoader() {
               const u = `${BASE_URL}${b.lang && b.lang !== 'es' ? `/${b.lang}` : ''}/${b.slug}/`;
               const rawDate = b.actualizado || (b.fecha ? `${String(b.fecha).slice(0, 10)}T00:00:00Z` : '');
               const parsed = rawDate ? new Date(rawDate) : null;
-              const lastmod = parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : BUILD_ISO;
+              const lastmod = parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : BUILD_DATE;
               blogSitemapMap.set(u, { lastmod, links });
             }
           }
@@ -145,16 +146,42 @@ export default defineConfig({
       },
       filter: (page) => !['/personal', '/cliente', '/login', '/404'].some((x) => page.includes(x)),
       serialize: (item) => {
+        const p = new URL(item.url).pathname.replace(/^\/(en|pt|fr|de|nl|it|ja|zh|ko)(?=\/|$)/, '').replace(/\/$/, '') || '/';
         const hit = blogSitemapMap.get(item.url);
         if (hit) {
           item.lastmod = hit.lastmod;
           item.links = hit.links;
+          item.priority = 0.7;
+          item.changefreq = 'monthly';
+          return item;
+        }
+        item.lastmod = BUILD_DATE;
+        if (p === '/') {
+          item.priority = 1.0;
+          item.changefreq = 'daily';
+        } else if (p === '/tours' || p === '/reservar' || TOUR_SLUGS.some((s) => p.includes(s))) {
+          item.priority = 0.9;
+          item.changefreq = 'weekly';
+        } else if (['/blogs', '/noticias', '/nosotros', '/contacto', '/redes', '/libro-de-reclamaciones', '/feedback', '/terminos', '/privacidad', '/cookies'].some((x) => p.includes(x))) {
+          item.priority = 0.8;
+          item.changefreq = 'weekly';
         } else {
-          item.lastmod = BUILD_ISO;
+          item.priority = 0.7;
+          item.changefreq = 'monthly';
         }
         return item;
       }
-    })
+    }),
+    {
+      name: 'copy-sitemap',
+      hooks: {
+        'astro:build:done': ({ dir }) => {
+          const src = new URL('sitemap-0.xml', dir);
+          const dst = new URL('sitemap.xml', dir);
+          if (fs.existsSync(src)) fs.copyFileSync(src, dst);
+        }
+      }
+    }
   ],
 
   vite: {

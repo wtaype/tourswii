@@ -8,4 +8,4 @@ Disallow: /*/cliente
 Disallow: /login
 Disallow: /*/login
 
-Sitemap: https://sandboardhuacachinaevolution.com/sitemap-index.xml
+Sitemap: https://sandboardhuacachinaevolution.com/sitemap.xml
