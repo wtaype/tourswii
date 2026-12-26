@@ -166,22 +166,32 @@ const fechaDef = ahoraPeru().iso;
   <!-- 4. AJUSTES & PLANTILLAS -->
   <Ajustes />
 
-  <!-- MODAL ÉXITO: Reserva #600001 guardada -->
+  <!-- MODAL ÉXITO: Reserva #600 001 guardada (2 columnas amplio) -->
   <div class="cl-modal-bg" id="clOkModal" hidden role="dialog" aria-modal="true" aria-labelledby="clOkTit">
-    <div class="cl-modal">
+    <div class="cl-modal cl-modal-wide">
       <button type="button" class="cl-modal-x" id="clOkClose" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-      <div class="cl-ok-ico"><i class="fa-solid fa-check" aria-hidden="true"></i></div>
-      <h3 id="clOkTit">Reserva #600001 guardada</h3>
-      <div class="cl-ok-summary" id="clOkSummary"></div>
-      <p class="cl-ok-mail"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Envía los detalles al viajero por WhatsApp:</p>
-      <div class="cl-ok-wa-box">
-        <small><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Mensaje de WhatsApp</small>
-        <textarea id="clOkWaTxt" class="cl-inp is-full is-area" rows="3" readonly></textarea>
+      <div class="cl-ok-head">
+        <div class="cl-ok-ico"><i class="fa-solid fa-check" aria-hidden="true"></i></div>
+        <div class="cl-ok-head-txt">
+          <h3 id="clOkTit">Reserva #600 001 guardada</h3>
+          <span class="cl-ok-mail-badge is-sending" id="clOkMailBadge"><i class="fa-regular fa-envelope" aria-hidden="true"></i> <span>Enviando confirmación por correo...</span></span>
+        </div>
       </div>
-      <div class="cl-ok-btns">
-        <button type="button" class="cl-btn-sec" id="clOkCopyLink"><i class="fa-solid fa-link" aria-hidden="true"></i> Copiar enlace</button>
-        <button type="button" class="cl-btn-sec" id="clOkCopyMsg"><i class="fa-regular fa-copy" aria-hidden="true"></i> Copiar mensaje</button>
-        <a href="#" target="_blank" rel="noopener" class="cl-btn-wa" id="clOkWaOpen"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp</a>
+      <div class="cl-ok-grid">
+        <div class="cl-ok-col">
+          <div class="cl-ok-summary" id="clOkSummary"></div>
+          <button type="button" class="cl-btn-sec" id="clOkCopyLink"><i class="fa-solid fa-link" aria-hidden="true"></i> Copiar enlace ?n=</button>
+        </div>
+        <div class="cl-ok-col cl-ok-wa-box">
+          <small><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Mensaje listo para WhatsApp</small>
+          <textarea id="clOkWaTxt" class="cl-inp is-full is-area cl-ok-area" rows="7" readonly></textarea>
+          <div class="cl-ok-btns">
+            <button type="button" class="cl-btn-sec" id="clOkCopyMsg"><i class="fa-regular fa-copy" aria-hidden="true"></i> Copiar mensaje</button>
+            <a href="#" target="_blank" rel="noopener" class="cl-btn-wa" id="clOkWaOpen"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Abrir WhatsApp</a>
+          </div>
+        </div>
+      </div>
+      <div class="cl-ok-foot">
         <button type="button" class="cl-btn-ok" id="clOkDone"><i class="fa-solid fa-check" aria-hidden="true"></i> Listo</button>
       </div>
     </div>

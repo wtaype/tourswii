@@ -53,7 +53,7 @@ async function enviarEstadoReserva(codigo, estado) {
 }
 
 const ESTADOS_RES = [['pendiente', 'Pendientes'], ['hoy', 'Hoy'], ['confirmada', 'Confirmadas'], ['completada', 'Completadas'], ['cancelada', 'Canceladas'], ['todas', 'Todas']];
-const ESTADOS_REV = [['pendiente', 'Pendientes'], ['aprobada', 'Aprobadas'], ['rechazada', 'Declinadas'], ['todas', 'Todas']];
+const ESTADOS_REV = [['todas', 'Todas'], ['aprobada', 'Aprobadas'], ['pendiente', 'Pendientes'], ['rechazada', 'Declinadas']];
 
 async function apiGestor(path, opts = {}) {
   const hdrs = await obtenerHeadersGestor(true);
@@ -81,7 +81,7 @@ export function inicializarClientes() {
   let resDias = 0;
   let resTourSlug = '';
   let resTourId = '';
-  let estadoRev = 'pendiente';
+  let estadoRev = 'todas';
   let revQuery = '';
   let revOrden = 'recientes';
   let revTour = '';
@@ -103,7 +103,10 @@ export function inicializarClientes() {
   const syncContadores = () => {
     if ($('clTabCliCnt')) $('clTabCliCnt').textContent = `(${clientes.length})`;
     if ($('clTabResCnt')) $('clTabResCnt').textContent = `(${reservas.length})`;
-    if ($('clTabRevCnt') && revLoaded) $('clTabRevCnt').textContent = `(${revConteo.pendiente ?? reviews.length})`;
+    if ($('clTabRevCnt') && revLoaded) {
+      const pend = Number(revConteo.pendiente || 0);
+      $('clTabRevCnt').textContent = pend > 0 ? `(${pend} pend.)` : `(${revConteo.todas ?? reviews.length})`;
+    }
     const editId = Number($('clCliEditId')?.value || 0);
     if ($('clNextCliLabel')) $('clNextCliLabel').textContent = editId >= BASE_CLIENTE_ID ? `Editando #${editId}` : `Cliente #${ultCli + 1}`;
     if ($('clNextResLabel')) $('clNextResLabel').textContent = `Reserva #${ultRes + 1}`;
@@ -223,15 +226,26 @@ export function inicializarClientes() {
     renderDirectorio();
   };
 
+  const setOkMailBadge = (tone = 'sending', txt = 'Enviando confirmación por correo...') => {
+    const badge = $('clOkMailBadge');
+    if (!badge) return;
+    badge.className = `cl-ok-mail-badge is-${tone}`;
+    const ico = tone === 'ok' ? 'fa-solid fa-circle-check' : tone === 'warn' ? 'fa-solid fa-triangle-exclamation' : 'fa-regular fa-envelope';
+    badge.innerHTML = `<i class="${ico}" aria-hidden="true"></i> <span>${esc(txt)}</span>`;
+  };
+
   const abrirModalOk = ({ reserva, cliente, urlReserva, waTexto, waUrl }) => {
     modalCtx = { url: urlReserva, texto: waTexto };
-    if ($('clOkTit')) $('clOkTit').textContent = `Reserva #${reserva.reservaId || reserva.codigo} guardada`;
+    const idFmt = reserva.reservaId ? formatReservaId(reserva.reservaId) : reserva.codigo;
+    if ($('clOkTit')) $('clOkTit').textContent = `Reserva #${idFmt} guardada`;
+    setOkMailBadge('sending', 'Enviando confirmación por correo...');
     if ($('clOkSummary')) {
       $('clOkSummary').innerHTML = `
         <strong>${esc(reserva.clienteNombre)} ${cliente?.clienteId ? `· Cliente #${cliente.clienteId}` : ''}</strong>
-        <span>${esc(reserva.fecha)} · ${esc(reserva.hora)} · ${Number(reserva.pax || 1)} pax</span>
+        <span>${esc(reserva.fecha)} · ${esc(reserva.hora)} · ${Number(reserva.pax || 1)} ${Number(reserva.pax || 1) === 1 ? 'viajero' : 'viajeros'}</span>
         <span class="is-hi">${esc(reserva.tourTitulo)} · ${esc(fmtTotal(reserva))}</span>
-        <span>Código: <b>${esc(reserva.codigo)}</b> · ${esc(urlReserva.replace(/^https?:\/\//, ''))}</span>
+        <span>Código web: <b>${esc(reserva.codigo)}</b></span>
+        <span class="cl-mono is-url" style="max-width:100%;">${esc(urlReserva.replace(/^https?:\/\//, ''))}</span>
       `;
     }
     if ($('clOkWaTxt')) $('clOkWaTxt').value = waTexto;
@@ -413,14 +427,17 @@ export function inicializarClientes() {
       const ms = parseFechaD1(r.creado);
       const fechaTxt = ms ? `${wiTiempo(ms, 'es')} · ${formatearFechaHora(ms, 'es')}` : '';
       return `
-      <article class="cl-card" data-rev-id="${Number(r.id)}">
+      <article class="cl-card is-${esc(r.estado)}" data-rev-id="${Number(r.id)}">
         <div class="cl-card-top">
-          <div class="cl-meta">
-            <strong>${esc(r.autorNombre)}</strong>
-            ${r.autorPais ? `<span class="cl-chip">${flag.html || ''}${esc(r.autorPais)}</span>` : ''}
-            <span class="cl-chip is-${esc(r.estado)}">${esc(r.estado.toUpperCase())}</span>
-            <span class="cl-chip">${esc(r.tourSlug)}</span>
-            ${fechaTxt ? `<span class="cl-chip"><i class="fa-regular fa-clock"></i> ${esc(fechaTxt)}</span>` : ''}
+          <div class="cl-rev-author">
+            <span class="cl-rev-ava" aria-hidden="true">${esc(calcIniciales(r.autorNombre || 'V'))}</span>
+            <div class="cl-meta">
+              <strong>${esc(r.autorNombre)}</strong>
+              ${r.autorPais ? `<span class="cl-chip">${flag.html || ''}${esc(r.autorPais)}</span>` : ''}
+              <span class="cl-chip is-${esc(r.estado)}">${esc(r.estado.toUpperCase())}</span>
+              <a href="/${esc(r.tourSlug)}/" target="_blank" rel="noopener" class="cl-chip cl-tour-link"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> ${esc(r.tourSlug)}</a>
+              ${fechaTxt ? `<span class="cl-chip"><i class="fa-regular fa-clock"></i> ${esc(fechaTxt)}</span>` : ''}
+            </div>
           </div>
           <span class="cl-stars">${stars}</span>
         </div>
@@ -526,7 +543,7 @@ export function inicializarClientes() {
   });
   $('clFiltrosRev')?.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('[data-rev-estado]') : null;
-    if (b) { estadoRev = b.getAttribute('data-rev-estado') || 'pendiente'; cargarReviews(); }
+    if (b) { estadoRev = b.getAttribute('data-rev-estado') || 'todas'; cargarReviews(); }
   });
   $('clSearchRev')?.addEventListener('input', (e) => { revQuery = e.target?.value?.trim() || ''; renderReviews(); });
   $('clOrdenRev')?.addEventListener('change', (e) => { revOrden = e.target?.value || 'recientes'; renderReviews(); });
@@ -626,6 +643,8 @@ export function inicializarClientes() {
         });
         abrirModalOk({ reserva: res.reserva, cliente: res.cliente, urlReserva: urlRes, waTexto: texto, waUrl: url });
         const mail = await enviarEstadoReserva(codigo, 'confirmada');
+        if (mail?.ok) setOkMailBadge('ok', mail.recordatorioEmailId ? 'Correo enviado + recordatorio 24h' : 'Correo enviado');
+        else setOkMailBadge('warn', `Correo pendiente (${mail?.error || 'revisa Resend'})`);
         Notificacion(
           mail?.ok ? `Confirmada #${formatReservaId(res.reserva.reservaId)} · ${mail.recordatorioEmailId ? 'Correo + recordatorio 24h' : 'Correo enviado'}` : `Confirmada #${formatReservaId(res.reserva.reservaId)} · Correo pendiente (${mail?.error || 'revisa Resend'})`,
           mail?.ok ? 'success' : 'warning'
@@ -676,9 +695,29 @@ export function inicializarClientes() {
     const verificada = btn.getAttribute('data-val') === '1';
     wiSpin(btn, true);
     try {
-      await apiGestor('/api/gestor/reviews', { method: 'POST', body: JSON.stringify({ id, accion, respuesta, verificada }) });
+      const out = await apiGestor('/api/gestor/reviews', { method: 'POST', body: JSON.stringify({ id, accion, respuesta, verificada }) });
+      const idx = reviews.findIndex((x) => Number(x.id) === id);
+      if (idx >= 0) {
+        const prevEst = reviews[idx].estado;
+        if (accion === 'eliminar') {
+          reviews.splice(idx, 1);
+          if (prevEst in revConteo) revConteo[prevEst] = Math.max(0, Number(revConteo[prevEst] || 0) - 1);
+          revConteo.todas = Math.max(0, Number(revConteo.todas || 0) - 1);
+        } else if (accion === 'aprobar' || accion === 'declinar') {
+          const nextEst = out.estado || (accion === 'aprobar' ? 'aprobada' : 'rechazada');
+          if (prevEst in revConteo && prevEst !== nextEst) revConteo[prevEst] = Math.max(0, Number(revConteo[prevEst] || 0) - 1);
+          if (prevEst !== nextEst) revConteo[nextEst] = Number(revConteo[nextEst] || 0) + 1;
+          if (estadoRev !== 'todas' && estadoRev !== nextEst) reviews.splice(idx, 1);
+          else reviews[idx].estado = nextEst;
+        } else if (accion === 'verificar') {
+          reviews[idx].verificada = out.verificada ?? (verificada ? 1 : 0);
+        } else if (accion === 'responder') {
+          reviews[idx].respuestaGestor = out.respuestaGestor ?? respuesta;
+          reviews[idx].respondido = out.respondido || new Date().toISOString();
+        }
+      }
       Notificacion('Reseña actualizada en D1.', 'success');
-      await cargarReviews();
+      renderTodo();
     } catch (err) {
       Notificacion(err?.message || 'Error moderando reseña.', 'error');
     } finally {
@@ -758,8 +797,13 @@ export function inicializarClientes() {
       });
       abrirModalOk({ reserva: res.reserva, cliente: res.cliente, urlReserva: urlRes, waTexto: texto, waUrl: url });
       enviarEstadoReserva(res.reserva.codigo, 'confirmada').then((m) => {
-        if (m?.ok) Notificacion(`Correo de confirmación enviado a ${m.enviadoA || res.reserva.clienteEmail}`, 'success');
-      }).catch(() => {});
+        if (m?.ok) {
+          setOkMailBadge('ok', m.recordatorioEmailId ? 'Correo enviado + recordatorio 24h' : 'Correo enviado');
+          Notificacion(`Correo de confirmación enviado a ${m.enviadoA || res.reserva.clienteEmail}`, 'success');
+        } else {
+          setOkMailBadge('warn', `Correo pendiente (${m?.error || 'revisa Resend'})`);
+        }
+      }).catch(() => setOkMailBadge('warn', 'No se pudo enviar correo'));
     } catch (err) {
       Notificacion(err?.message || 'Error creando reserva.', 'error');
     } finally {

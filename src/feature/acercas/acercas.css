@@ -539,7 +539,8 @@
   gap: 14px;
 }
 
-.reclamos-prov-grid.is-cols-3 {
+.reclamos-prov-grid.is-cols-3,
+.reclamos-prov-grid:has([data-wi-show="contacto.correo"][hidden]) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
@@ -1000,6 +1001,37 @@
   margin-top: 8px;
 }
 
+.acercas-pdf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 6px;
+  border: none;
+  background: #e07b00;
+  color: #ffffff;
+  font-family: var(--ff_P, 'Poppins', sans-serif);
+  font-size: var(--fz_s3, 14px);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--tr_f), filter var(--tr_f);
+}
+
+.acercas-pdf-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+}
+
+.acercas-pdf-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+  transform: none;
+}
+
+.reclamos-print-sheet {
+  display: none;
+}
+
 .acercas-print-btn,
 .acercas-reset-btn {
   display: inline-flex;
@@ -1308,22 +1340,119 @@
   }
 }
 
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  html, body {
+    background: #ffffff !important;
+    color: #0f2537 !important;
+  }
+  .sb-topbar,
   .sb-header,
   .sb-footer,
   .sb-wa-float,
-  .sb-mobile-nav,
+  .sb-mobile-dock,
+  .glass-ambient-orbs,
+  .tw-toast,
+  #twTopFloat,
   .ac-side,
+  .acercas-hero-header,
+  .reclamos-proveedor-card,
+  .reclamos-stepper,
+  .reclamos-faq-wrap,
   .reclamos-success-actions {
     display: none !important;
+  }
+  .ac-shell {
+    padding: 0 !important;
   }
   .ac-layout {
     display: block !important;
   }
-  .ac-main .acercas-page-wrap {
+  .ac-main .acercas-page-wrap,
+  .conwii {
+    max-width: 100% !important;
+    width: 100% !important;
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+  .acercas-page-wrap:has(.reclamos-print-sheet.is-ready) > .conwii > :not(.reclamos-print-sheet) {
+    display: none !important;
+  }
+  .reclamos-print-sheet.is-ready {
+    display: block !important;
+    font-family: 'Roboto', 'Segoe UI', Arial, sans-serif;
+    color: #0f2537;
+    background: #ffffff;
+  }
+  .rps-bar { height: 4px; background: #e07b00; }
+  .rps-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    background: #fdf5e7;
+    border-bottom: 1px solid #efe2cb;
+  }
+  .rps-head img { height: 44px; width: auto; display: block; }
+  .rps-head div { text-align: right; display: flex; flex-direction: column; gap: 2px; }
+  .rps-head small { font-size: 9px; font-weight: 700; letter-spacing: 0.08em; color: #9a3412; }
+  .rps-head strong { font-size: 18px; color: #0f2537; }
+  .rps-head span { font-size: 10px; color: #64748b; }
+  .rps-legal {
+    background: #0f2537;
+    color: #ffffff;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: center;
+    padding: 6px 10px;
+    margin-bottom: 12px;
+  }
+  .rps-h {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #0f2537;
+    margin: 12px 0 4px;
+  }
+  .rps-tbl { width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; }
+  .rps-tbl th, .rps-tbl td {
+    padding: 6px 9px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 11px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .rps-tbl th { width: 32%; color: #64748b; font-weight: 600; background: #fafbfc; }
+  .rps-tbl td { color: #0f2537; }
+  .rps-box {
+    margin-top: 8px;
+    padding: 9px 11px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 4px;
+  }
+  .rps-box strong { display: block; font-size: 9px; text-transform: uppercase; color: #64748b; margin-bottom: 3px; }
+  .rps-box p { margin: 0; font-size: 11px; line-height: 1.45; color: #0f172a; }
+  .rps-ok {
+    margin-top: 12px;
+    padding: 9px 12px;
+    background: #ecfdf5;
+    border: 1px solid #86efac;
+    border-left: 4px solid #16a34a;
+    font-size: 11px;
+    color: #064e3b;
   }
 }
 

@@ -18,6 +18,7 @@ import {
   agruparReviewsPublicas,
   leerReviewsTourD1,
   validarLimiteReviewD1,
+  clasificarReviewSmart,
   crearReviewD1,
   listarReviewsGestorD1,
   gestionarReviewD1,
@@ -311,6 +312,8 @@ async function leerJsonReq(request, unwrap = true) {
   return unwrap && body.datos && typeof body.datos === 'object' ? body.datos : body;
 }
 
+let _ultimoRedeployTs = 0;
+
 const GESTOR_RUTAS = {
   app: {
     reqDb: true,
@@ -436,6 +439,11 @@ const GESTOR_RUTAS = {
     POST: async ({ env }) => {
       const hook = String(env.DEPLOY_HOOK_URL || '').trim();
       if (!hook) return json({ ok: false, error: 'Secret DEPLOY_HOOK_URL no configurado en Cloudflare Worker.' }, 503);
+      const now = Date.now();
+      if (now - _ultimoRedeployTs < 60_000) {
+        return json({ ok: true, throttled: true, retryAfter: Math.ceil((60_000 - (now - _ultimoRedeployTs)) / 1000) });
+      }
+      _ultimoRedeployTs = now;
       const res = await fetch(hook, { method: 'POST' });
       return res.ok ? json({ ok: true }) : json({ ok: false, error: `Cloudflare Build Hook respondió HTTP ${res.status}` }, 502);
     }
@@ -647,20 +655,47 @@ async function handlePublicReviews(request, env, url, ctx) {
         if (up.error) throw new Error(up.error);
         fotos.push(up.url);
       }
-      const res = await crearReviewD1(db, { tourSlug, autorNombre, autorPais, autorEmail, rating, comentario, fotos, ipHash });
+      const estado = clasificarReviewSmart(comentario);
+      const res = await crearReviewD1(db, { tourSlug, autorNombre, autorPais, autorEmail, rating, comentario, fotos, ipHash, estado });
       if (!res.ok) {
         await borrarMediaR2(env, url.origin, fotos);
         return json({ ok: false, error: 'Ya enviaste una reseña reciente. Espera unos minutos antes de enviar otra.' }, 429);
+      }
+      let stats = null;
+      if (estado === 'aprobada') {
+        await purgeRevCache(url.origin, tourSlug);
+        await purgeTourswiiCache(url.origin);
+        stats = await leerReviewsTourD1(db, tourSlug).catch(() => null);
       }
       if (env.CORREO?.fetch) {
         const hdrs = { 'Content-Type': 'application/json', ...(env.INTERNAL_KEY ? { 'X-Internal-Key': env.INTERNAL_KEY } : {}) };
         const t = env.CORREO.fetch(new Request('https://correo-tourswii/', {
           method: 'POST', headers: hdrs,
-          body: JSON.stringify({ tipo: 'resena', tourSlug, autorNombre, autorPais, autorEmail, rating, comentario, fotosCount: fotos.length })
+          body: JSON.stringify({ tipo: 'resena', tourSlug, autorNombre, autorPais, autorEmail, rating, comentario, fotosCount: fotos.length, estado })
         })).catch(() => {});
         if (ctx?.waitUntil) ctx.waitUntil(t);
       }
-      return json({ ok: true, id: res.id, fotos }, 201, {}, db);
+      return json({
+        ok: true,
+        id: res.id,
+        estado,
+        fotos,
+        review: {
+          id: res.id,
+          tourSlug,
+          autorNombre,
+          autorPais,
+          rating,
+          comentario,
+          fotos,
+          respuestaGestor: '',
+          respondido: '',
+          verificada: 0,
+          estado,
+          creado: new Date().toISOString()
+        },
+        ...(stats ? { total: stats.total, promedio: stats.promedio, desglose: stats.desglose } : {})
+      }, 201, {}, db);
     } catch (err) {
       await borrarMediaR2(env, url.origin, fotos);
       throw err;

@@ -426,7 +426,14 @@ function initReviewsD1(slug) {
     sumEl.hidden = total <= 0;
     if (total <= 0) return;
     if (bigScoreEl) bigScoreEl.textContent = prom;
-    if (bigCntEl) bigCntEl.textContent = `${total} ${bigCntEl.dataset.lbl || ''}`.trim();
+    if (bigCntEl) {
+      const lbl = lang === 'es'
+        ? (total === 1 ? 'opinión real' : 'opiniones reales')
+        : lang === 'en'
+          ? (total === 1 ? 'verified opinion' : 'verified opinions')
+          : (bigCntEl.dataset.lbl || '');
+      bigCntEl.textContent = `${total} ${lbl}`.trim();
+    }
     const d = desglose || rawReviews.reduce((acc, r) => {
       const k = Math.max(1, Math.min(5, Math.round(Number(r.rating || 5))));
       acc[k] = (acc[k] || 0) + 1;
@@ -615,7 +622,19 @@ function initReviewsD1(slug) {
       syncFotosUI();
       form.reset();
       syncStars(5);
-      setMsg(list.dataset.sent || 'Enviado', 'ok');
+      if (json.estado === 'aprobada' && json.review) {
+        const nextList = [json.review, ...rawReviews.filter((r) => Number(r.id) !== Number(json.review.id))];
+        const nextTotal = Number(json.total || nextList.length);
+        const nextProm = Number(json.promedio || (nextList.reduce((s, r) => s + Number(r.rating || 5), 0) / nextList.length));
+        const nextData = { ok: true, total: nextTotal, promedio: nextProm, desglose: json.desglose, reviews: nextList };
+        lastSnap = JSON.stringify(nextData);
+        savels(revCacheKey, nextData, 1 / 6);
+        visibleEnViewport = true;
+        pintar(nextData);
+        setMsg(list.dataset.sent || 'Publicada abajo al instante.', 'ok');
+      } else {
+        setMsg(lang === 'en' ? 'Received! Our team will review it shortly.' : 'Recibida. Nuestro equipo la revisará en breve.', 'ok');
+      }
     } catch (err) {
       guardarBorrador();
       setMsg(err?.message || 'Error', 'err');

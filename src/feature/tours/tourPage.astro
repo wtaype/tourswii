@@ -507,7 +507,7 @@ const chipEntries = [
               <div class="tw-tp-rev-bigstars" aria-hidden="true">
                 {[1, 2, 3, 4, 5].map(() => <i class="fa-solid fa-star"></i>)}
               </div>
-              <span class="tw-tp-rev-bigcnt" id="tpRevBigCount" data-lbl={ui.opinionsCount}>{ssrTotal} {ui.opinionsCount}</span>
+              <span class="tw-tp-rev-bigcnt" id="tpRevBigCount" data-lbl={ui.opinionsCount}>{ssrTotal} {idioma === 'es' ? (ssrTotal === 1 ? 'opinión real' : 'opiniones reales') : idioma === 'en' ? (ssrTotal === 1 ? 'verified opinion' : 'verified opinions') : ui.opinionsCount}</span>
             </div>
             <div class="tw-tp-rev-bars" id="tpRevBars">
               {[5, 4, 3, 2, 1].map((n) => {

@@ -94,11 +94,11 @@ const paginasOficiales = [
       <div class="sb-ft-col">
         <a href={homeHref} class="sb-ft-brand">
           <span class="sb-ft-ico" aria-hidden="true">
-            <i class={marca.icono || 'fa-solid fa-person-snowboarding'}></i>
+            <i class={marca.icono || 'fa-solid fa-person-snowboarding'} data-wi-cls="marca.icono"></i>
           </span>
           <div>
-            <strong>{marca.nombreComercial || 'Sand Board Evolution'}</strong>
-            <small>{marca.sede || 'HUACACHINA · ICA'}</small>
+            <strong data-wi="marca.nombreComercial">{marca.nombreComercial || 'Sand Board Evolution'}</strong>
+            <small data-wi="marca.sede">{marca.sede || 'HUACACHINA · ICA'}</small>
           </div>
         </a>
         <p class="sb-ft-desc">{ui.desc}</p>
@@ -139,7 +139,7 @@ const paginasOficiales = [
         </div>
         <div class="sb-ft-hour">
           <i class="fa-regular fa-clock" aria-hidden="true"></i>
-          <span><b>{ui.daily}:</b> {appLang.horario || 'Lun a Dom · 3:00 PM (Sunset)'}</span>
+          <span><b>{ui.daily}:</b> <span data-wi="lang.horario">{appLang.horario || 'Lun a Dom · 3:00 PM (Sunset)'}</span></span>
         </div>
       </div>
 
@@ -158,16 +158,14 @@ const paginasOficiales = [
           />
           <small>{ui.recOk}</small>
         </a>
-        {contacto.whatsapp && (
-          <a href={buildWaUrl('Hola, necesito soporte con mi reserva', contacto.whatsapp)} target="_blank" rel="noopener noreferrer" class="sb-ft-wa">
-            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i> +{contacto.whatsapp}
-          </a>
-        )}
+        <a href={buildWaUrl('Hola, necesito soporte con mi reserva', contacto.whatsapp)} target="_blank" rel="noopener noreferrer" class="sb-ft-wa" data-wi-show="contacto.whatsapp" data-wi-attr="href:lang.contacto.waMsg|wa" hidden={!contacto.whatsapp}>
+          <i class="fa-brands fa-whatsapp" aria-hidden="true"></i> <span data-wi-tpl="+{contacto.whatsapp}">+{contacto.whatsapp}</span>
+        </a>
       </div>
     </div>
 
     <div class="sb-ft-bottom">
-      <p>© {year} {marca.nombreComercial || 'Sand Board Evolution'} · {marca.sede || 'Huacachina, Ica, Perú'}. {ui.rights}</p>
+      <p>© {year} <span data-wi="marca.nombreComercial">{marca.nombreComercial || 'Sand Board Evolution'}</span> · <span data-wi="marca.sede">{marca.sede || 'Huacachina, Ica, Perú'}</span>. {ui.rights}</p>
       <a href="#wimain" class="sb-ft-top"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i> {ui.top}</a>
     </div>
   </div>

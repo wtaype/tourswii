@@ -22,7 +22,7 @@ export const DEF_REVIEWS = {
     respuestaGestor: "TEXT NOT NULL DEFAULT ''",
     respondido: "TEXT NOT NULL DEFAULT ''",
     verificada: 'INTEGER NOT NULL DEFAULT 0',
-    estado: "TEXT NOT NULL DEFAULT 'pendiente'",
+    estado: "TEXT NOT NULL DEFAULT 'aprobada'",
     ipHash: "TEXT NOT NULL DEFAULT ''",
     creado: 'TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP',
     actualizado: 'TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP'
@@ -115,16 +115,26 @@ export async function validarLimiteReviewD1(db, tourSlug, ipHash) {
   return !hit;
 }
 
-export async function crearReviewD1(db, { tourSlug, autorNombre, autorPais, autorEmail, rating, comentario, fotos = [], ipHash }) {
+export function clasificarReviewSmart(texto = '') {
+  const s = String(texto || '');
+  const urls = (s.match(/(?:https?:\/\/|www\.)\S+/gi) || []).length;
+  if (urls >= 2) return 'pendiente';
+  if (/(.)\1{7,}/.test(s)) return 'pendiente';
+  if (/\b(viagra|casino|crypto|forex|telegram|t\.me\/)\b/i.test(s)) return 'pendiente';
+  return 'aprobada';
+}
+
+export async function crearReviewD1(db, { tourSlug, autorNombre, autorPais, autorEmail, rating, comentario, fotos = [], ipHash, estado = 'aprobada' }) {
   const fotosJson = JSON.stringify(fotos.slice(0, MAX_FOTOS_REVIEW));
+  const est = ESTADOS_REV.has(estado) ? estado : 'aprobada';
   const res = await db.prepare(
     `INSERT INTO ${TABLA_REVIEWS} (id, tourSlug, autorNombre, autorPais, autorEmail, rating, comentario, fotos, estado, ipHash)
-     SELECT (SELECT COALESCE(MAX(id), ${BASE_REVIEW_ID - 1}) + 1 FROM ${TABLA_REVIEWS}), ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?
+     SELECT (SELECT COALESCE(MAX(id), ${BASE_REVIEW_ID - 1}) + 1 FROM ${TABLA_REVIEWS}), ?, ?, ?, ?, ?, ?, ?, ?, ?
      WHERE NOT EXISTS (
        SELECT 1 FROM ${TABLA_REVIEWS} WHERE tourSlug = ? AND ipHash = ? AND creado >= datetime('now', '-10 minutes')
      )`
-  ).bind(tourSlug, autorNombre, autorPais, autorEmail, rating, comentario, fotosJson, ipHash, tourSlug, ipHash).run();
-  return res?.meta?.changes ? { ok: true, id: res.meta.last_row_id || 0 } : { ok: false, repetida: true };
+  ).bind(tourSlug, autorNombre, autorPais, autorEmail, rating, comentario, fotosJson, est, ipHash, tourSlug, ipHash).run();
+  return res?.meta?.changes ? { ok: true, id: res.meta.last_row_id || 0, estado: est } : { ok: false, repetida: true };
 }
 
 export async function listarReviewsGestorD1(db, estado = 'todas') {

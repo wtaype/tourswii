@@ -36,7 +36,48 @@ function initLibroReclamaciones() {
   const menorChk = document.getElementById('recMenor');
   const tutorWrap = document.getElementById('recTutorWrap');
   const tutorInp = document.getElementById('recTutor');
+  const printSheet = document.getElementById('recPrintSheet');
   let actual = 1;
+  let ultimoReclamo = null;
+
+  const getProvInfo = () => ({
+    nombre: form.dataset.marca || 'Sand Board Evolution',
+    dir: form.dataset.dir || 'Hospedaje Hawka · Huacachina, Ica, Perú',
+    correo: form.dataset.correo || '',
+    wa: form.dataset.waNum || '',
+    idioma: form.dataset.idioma || 'es'
+  });
+
+  const poblarHojaPrint = (entry, prov) => {
+    if (!printSheet || !entry) return;
+    const isEn = prov.idioma === 'en';
+    const montoTxt = entry.monto ? `${entry.moneda || 'USD'} ${Number(entry.monto).toFixed(2)}` : (isEn ? 'Not specified' : 'No especificado');
+    const fechaTxt = String(entry.fecha || '').slice(0, 10);
+    const kv = (k, v) => `<tr><th>${esc(k)}</th><td>${esc(v || '—')}</td></tr>`;
+    printSheet.innerHTML = `
+      <div class="rps-bar"></div>
+      <header class="rps-head">
+        <img src="/repowii/logo_full.webp" alt="${esc(prov.nombre)}" />
+        <div>
+          <small>${isEn ? 'COMPLAINT SHEET' : 'HOJA DE RECLAMACIÓN'}</small>
+          <strong>${esc(entry.codigo)}</strong>
+          <span>${esc(fechaTxt)}</span>
+        </div>
+      </header>
+      <div class="rps-legal">${isEn ? 'VIRTUAL COMPLAINTS BOOK · LEY N.° 29571 · D.S. N.° 011-2011-PCM · LEY N.° 31435' : 'LIBRO DE RECLAMACIONES VIRTUAL · LEY N.° 29571 · D.S. N.° 011-2011-PCM · LEY N.° 31435'}</div>
+      <h3 class="rps-h">${isEn ? '1. Provider Identification' : '1. Identificación del Proveedor'}</h3>
+      <table class="rps-tbl">${kv(isEn ? 'Brand' : 'Razón / Marca', prov.nombre)}${kv(isEn ? 'Address' : 'Domicilio', prov.dir)}${prov.correo ? kv(isEn ? 'Email' : 'Correo', prov.correo) : ''}${kv(isEn ? 'Support' : 'Atención', prov.wa ? `+${prov.wa}` : 'WhatsApp')}</table>
+      <h3 class="rps-h">${isEn ? '2. Consumer Identification' : '2. Identificación del Consumidor'}</h3>
+      <table class="rps-tbl">${kv(isEn ? 'Name' : 'Nombre', entry.nombre)}${kv(isEn ? 'Document' : 'Documento', `${entry.tipoDoc || 'DNI'} ${entry.documento || ''}`)}${kv(isEn ? 'Contact' : 'Contacto', `${entry.telefono || ''} · ${entry.correo || ''}`)}${kv(isEn ? 'Address' : 'Domicilio', entry.direccion)}${entry.esMenor && entry.tutor ? kv(isEn ? 'Guardian' : 'Padre / Tutor', entry.tutor) : ''}</table>
+      <h3 class="rps-h">${isEn ? '3. Service Contracted' : '3. Bien o Servicio Contratado'}</h3>
+      <table class="rps-tbl">${kv(isEn ? 'Type' : 'Tipo', entry.bienTipo)}${kv(isEn ? 'Service' : 'Tour / Servicio', entry.servicio)}${kv(isEn ? 'Amount' : 'Monto', montoTxt)}</table>
+      <h3 class="rps-h">${isEn ? '4. Details' : '4. Detalle'} — ${esc(String(entry.tipoReclamo || 'Reclamo').toUpperCase())}</h3>
+      <div class="rps-box"><strong>${isEn ? 'Events' : 'Detalle de los hechos'}</strong><p>${esc(entry.detalle).replace(/\n/g, '<br>')}</p></div>
+      <div class="rps-box"><strong>${isEn ? 'Requested resolution' : 'Pedido concreto'}</strong><p>${esc(entry.pedido).replace(/\n/g, '<br>')}</p></div>
+      <div class="rps-ok"><strong>${isEn ? 'Maximum response period: 15 business days' : 'Plazo máximo de respuesta motivada: 15 días hábiles improrrogables'}</strong></div>
+    `;
+    printSheet.classList.add('is-ready');
+  };
 
   const irPaso = (n) => {
     actual = Math.max(1, Math.min(5, Number(n) || 1));
@@ -99,6 +140,8 @@ function initLibroReclamaciones() {
     const d = Object.fromEntries(new FormData(form).entries());
     const codigo = `REC-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
     const entry = { codigo, ...d, fecha: new Date().toISOString() };
+    ultimoReclamo = entry;
+    poblarHojaPrint(entry, getProvInfo());
     guardarLs('tw_reclamos_msgs', entry);
     await enviarCorreoSiExiste('reclamo', entry);
 
@@ -120,9 +163,30 @@ function initLibroReclamaciones() {
     irPaso(5);
   });
 
+  const pdfBtn = document.getElementById('recPdfBtn');
+  pdfBtn?.addEventListener('click', async () => {
+    if (!ultimoReclamo) return;
+    const span = pdfBtn.querySelector('span');
+    const prevTxt = span?.textContent || '';
+    const prov = getProvInfo();
+    pdfBtn.disabled = true;
+    if (span) span.textContent = prov.idioma === 'en' ? 'Generating PDF...' : 'Generando PDF...';
+    try {
+      const { descargarReclamoPdf } = await import('./lib/reclamoPdf.js');
+      await descargarReclamoPdf(ultimoReclamo, prov);
+    } catch (err) {
+      console.warn('[reclamoPdf fallback print]', err?.message || err);
+      window.print();
+    } finally {
+      pdfBtn.disabled = false;
+      if (span) span.textContent = prevTxt;
+    }
+  });
   document.getElementById('recPrint')?.addEventListener('click', () => window.print());
   document.getElementById('recReset')?.addEventListener('click', () => {
     form.reset();
+    ultimoReclamo = null;
+    if (printSheet) { printSheet.innerHTML = ''; printSheet.classList.remove('is-ready'); }
     tutorWrap?.classList.add('reclamos-hidden');
     if (tutorInp) tutorInp.required = false;
     irPaso(1);

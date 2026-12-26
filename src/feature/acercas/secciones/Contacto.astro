@@ -36,8 +36,8 @@ const ig = (redes || []).find((r: any) => r?.id === 'instagram' && r?.url);
       <article class="contacto-channel-card">
         <span class="legal-clause-icon" aria-hidden="true"><i class="fa-brands fa-whatsapp"></i></span>
         <h2>{t.card_wa_tit}</h2>
-        <p>{wa ? `+${wa}` : nombre}</p>
-        <a href={buildWaUrl(appLang.contacto?.waMsg || 'Hola, quiero información sobre los tours en Huacachina', wa)} target="_blank" rel="noopener noreferrer" class="contacto-channel-link">
+        <p data-wi-tpl="+{contacto.whatsapp}">{wa ? `+${wa}` : nombre}</p>
+        <a href={buildWaUrl(appLang.contacto?.waMsg || 'Hola, quiero información sobre los tours en Huacachina', wa)} target="_blank" rel="noopener noreferrer" class="contacto-channel-link" data-wi-attr="href:lang.contacto.waMsg|wa">
           <span>{t.card_wa_btn}</span>
           <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
         </a>
@@ -46,8 +46,8 @@ const ig = (redes || []).find((r: any) => r?.id === 'instagram' && r?.url);
       <article class="contacto-channel-card">
         <span class="legal-clause-icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span>
         <h2>{t.card_sede_tit}</h2>
-        <p>{ref} · {dir}</p>
-        <a href={mapsUrl} target="_blank" rel="noopener noreferrer" class="contacto-channel-link">
+        <p data-wi-tpl="{contacto.referencia} · {contacto.direccion}">{ref} · {dir}</p>
+        <a href={mapsUrl} target="_blank" rel="noopener noreferrer" class="contacto-channel-link" data-wi-attr="href:contacto.mapsUrl">
           <span>{t.card_sede_btn}</span>
           <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
         </a>
@@ -56,30 +56,28 @@ const ig = (redes || []).find((r: any) => r?.id === 'instagram' && r?.url);
       <article class="contacto-channel-card">
         <span class="legal-clause-icon" aria-hidden="true"><i class="fa-regular fa-clock"></i></span>
         <h2>{t.card_hor_tit}</h2>
-        <p>{horario}{appLang.direccionNota ? ` · ${appLang.direccionNota.slice(0, 72)}` : ''}</p>
+        <p><span data-wi="contacto.checkinHorario">{horario}</span>{appLang.direccionNota ? ` · ${appLang.direccionNota.slice(0, 72)}` : ''}</p>
       </article>
 
-      {correo ? (
-        <article class="contacto-channel-card">
-          <span class="legal-clause-icon" aria-hidden="true"><i class="fa-solid fa-envelope"></i></span>
-          <h2>{t.card_mail_tit}</h2>
-          <p>{correo}</p>
-          <a href={`mailto:${correo}`} class="contacto-channel-link">
-            <span>{t.card_mail_btn}</span>
-            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-          </a>
-        </article>
-      ) : (
-        <article class="contacto-channel-card">
-          <span class="legal-clause-icon" aria-hidden="true"><i class="fa-brands fa-instagram"></i></span>
-          <h2>{t.card_ig_tit || 'Instagram'}</h2>
-          <p>{datosApp.redesBio?.usuario || '@sandboardevolution'}</p>
-          <a href={ig?.url || '/redes/'} target={ig?.url ? '_blank' : undefined} rel={ig?.url ? 'noopener noreferrer' : undefined} class="contacto-channel-link">
-            <span>{t.card_ig_btn || 'Ver canales'}</span>
-            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-          </a>
-        </article>
-      )}
+      <article class="contacto-channel-card" data-wi-show="contacto.correo" hidden={!correo}>
+        <span class="legal-clause-icon" aria-hidden="true"><i class="fa-solid fa-envelope"></i></span>
+        <h2>{t.card_mail_tit}</h2>
+        <p data-wi="contacto.correo">{correo}</p>
+        <a href={correo ? `mailto:${correo}` : '#'} class="contacto-channel-link" data-wi-attr="href:contacto.correo|mailto">
+          <span>{t.card_mail_btn}</span>
+          <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+        </a>
+      </article>
+
+      <article class="contacto-channel-card" data-wi-show="!contacto.correo" hidden={Boolean(correo)}>
+        <span class="legal-clause-icon" aria-hidden="true"><i class="fa-brands fa-instagram"></i></span>
+        <h2>{t.card_ig_tit || 'Instagram'}</h2>
+        <p data-wi="redesBio.usuario">{datosApp.redesBio?.usuario || '@sandboardevolution'}</p>
+        <a href={ig?.url || '/redes/'} target={ig?.url ? '_blank' : undefined} rel={ig?.url ? 'noopener noreferrer' : undefined} class="contacto-channel-link">
+          <span>{t.card_ig_btn || 'Ver canales'}</span>
+          <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+        </a>
+      </article>
     </div>
 
     <div class="acercas-form-card">

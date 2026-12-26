@@ -4,7 +4,7 @@
 
 import { configurar, formatearTarifa, buildWaUrl, STORAGE_KEY, EVENTO_APP_ACTUALIZADO } from '@semillas';
 import { obtenerTema, aplicarTema, alternarTema, escucharTemaSistema } from '@widev/tema.js';
-import { getls } from '@widev/storage.js';
+import { getls, savels } from '@widev/storage.js';
 import { wiSmart } from '@widev/wismart.js';
 import '@widev/imgwii.js';
 import { getIdioma } from '@idioma';
@@ -25,6 +25,10 @@ const MODULOS_PUBLICOS = {
   acercas: () => import('../../feature/acercas/acercas.js')
 };
 
+const VIVO_SYNC_KEY = 'tw_vivo_sync';
+const VIVO_ETAG_KEY = 'tw_vivo_etag';
+const VIVO_TTL_MS = 60_000;
+
 let toastTimer = null;
 let _pintarAppVivo = null;
 
@@ -42,7 +46,10 @@ function activarVivoSiAplica(datosDirectos = null) {
         const lang = document.documentElement?.lang || 'es';
         pintarVivo(doc, {
           alias: { lang: doc.idiomas?.[lang] || doc.idiomas?.es || {} },
-          filtros: { wa: (msg, d) => buildWaUrl(msg || '', d?.contacto?.whatsapp) },
+          filtros: {
+            wa: (msg, d) => buildWaUrl(msg || '', d?.contacto?.whatsapp),
+            mailto: (v) => (v ? `mailto:${String(v).trim()}` : '#')
+          },
           onDespues: (d) => syncMonedaUI(localStorage.getItem(MONEDA_KEY) ? getMoneda() : (d.tarifas?.monedaPrincipal || MONEDA_DEFECTO))
         });
       };
@@ -50,6 +57,34 @@ function activarVivoSiAplica(datosDirectos = null) {
       if (!window.__twVivoBc) window.__twVivoBc = escucharVivo('tw_vivo', { [STORAGE_KEY]: _pintarAppVivo });
     })
     .catch(() => {});
+}
+
+// 1 sola petición silenciosa con ETag/304 (TTL 60 s en sessionStorage, cero setInterval)
+function syncVivoEdge() {
+  try {
+    if (import.meta.env.DEV) return;
+    const last = Number(sessionStorage.getItem(VIVO_SYNC_KEY) || 0);
+    if (last && Date.now() - last < VIVO_TTL_MS) return;
+    const prevEtag = sessionStorage.getItem(VIVO_ETAG_KEY) || '';
+    const run = () => {
+      sessionStorage.setItem(VIVO_SYNC_KEY, String(Date.now()));
+      const headers = { Accept: 'application/json', ...(prevEtag ? { 'If-None-Match': prevEtag } : {}) };
+      fetch('/api/public/tourswii', { headers })
+        .then(async (res) => {
+          if (res.status === 304 || !res.ok) return;
+          const etag = res.headers.get('ETag') || '';
+          if (etag) sessionStorage.setItem(VIVO_ETAG_KEY, etag);
+          const data = await res.json().catch(() => null);
+          if (data?.ok && data.tourswii) {
+            savels(STORAGE_KEY, data.tourswii, null);
+            activarVivoSiAplica(data.tourswii);
+          }
+        })
+        .catch(() => {});
+    };
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 2500 });
+    else setTimeout(run, 1200);
+  } catch {}
 }
 
 function getMoneda() {
@@ -197,6 +232,7 @@ function initPrincipal() {
   syncSesionUI();
   syncScrollUI();
   activarVivoSiAplica();
+  syncVivoEdge();
   despacharModulo();
 }
 
