@@ -1683,5 +1683,1092 @@ export const TOURS_SEMILLA = [
         }
       }
     }
+  },
+  {
+    "docId": 10004,
+    "id": 10004,
+    "slug": "picnic-buggy-bodyboard-fogata-vino-huacachina",
+    "categoria": "grupal",
+    "activo": false,
+    "agotado": false,
+    "pin": false,
+    "orden": 4,
+    "imagen": "/repowii/01_portada_picnic.webp",
+    "galeria": [
+      {
+        "src": "/repowii/01_portada_picnic.webp",
+        "alt": "Botella y copas de vino con marshmallows en pícnic al atardecer en Huacachina"
+      },
+      {
+        "src": "/repowii/07_picnic_panoramica_sunset.webp",
+        "alt": "Viajeros disfrutando la vista panorámica del atardecer desde la mesa de pícnic en Huacachina"
+      },
+      {
+        "src": "/repowii/08_picnic_servicio_vino.webp",
+        "alt": "Servicio de vino durante el pícnic al atardecer en las dunas de Ica"
+      },
+      {
+        "src": "/repowii/03_picnic_buggy_sunset.webp",
+        "alt": "Viajeros sobre buggy 4x4 con tablas al atardecer en las dunas de Huacachina"
+      },
+      {
+        "src": "/repowii/02_picnic_fogata_marshmallows.webp",
+        "alt": "Grupo tostando marshmallows en fogata bajo las estrellas en Huacachina"
+      },
+      {
+        "src": "/repowii/09_picnic_viajeros_mesa.webp",
+        "alt": "Grupo de viajeros compartiendo vino y snacks en la mesa de pícnic al atardecer"
+      },
+      {
+        "src": "/repowii/05_picnic_bodyboard_dunas.webp",
+        "alt": "Descenso guiado en bodyboard artesanal en las dunas gigantes de Huacachina"
+      },
+      {
+        "src": "/repowii/06_picnic_copa_atardecer.webp",
+        "alt": "Copa de vino a contraluz del atardecer dorado en el desierto de Ica"
+      },
+      {
+        "src": "/repowii/10_picnic_detalles_mesa.webp",
+        "alt": "Detalles de la mesa de pícnic con frascos de chifles y camote, vino y marshmallows"
+      },
+      {
+        "src": "/repowii/11_picnic_buggy_vertical.webp",
+        "alt": "Viajeros sobre buggy 4x4 al atardecer en formato vertical en Huacachina"
+      },
+      {
+        "src": "/repowii/04_picnic_snacks_vino.webp",
+        "alt": "Frascos de chifles y camote, vino y marshmallows sobre la arena en Huacachina"
+      }
+    ],
+    "precios": {
+      "usd": 80,
+      "pen": 280
+    },
+    "promo": {
+      "activa": true,
+      "pct": 13,
+      "inicio": "",
+      "fin": ""
+    },
+    "plataformas": [],
+    "cupoDia": 12,
+    "cancelHoras": 24,
+    "duracion": "3h 20min",
+    "horaSalida": "3:20 PM",
+    "fecha": "2026/12/25",
+    "horarios": [
+      "3:20 PM (Pícnic Sunset & Fogata)"
+    ],
+    "idiomas": {
+      "es": {
+        "tag": "Sunset Pícnic · Fogata & Vino",
+        "badgeIzq": "3:20 PM – 6:40 PM",
+        "badgeDer": "Pícnic + Vino + Fogata",
+        "titulo": "Huacachina: pícnic, buggy, bodyboard, vino, fogata y fotos HD",
+        "resumen": "Explora el oasis y el desierto de Ica en Huacachina: paseo en buggy 4x4 por dunas y bodyboard. Vive un pícnic al atardecer con vino, frutos secos, snacks, fogata con marshmallows y fotos HD.",
+        "incluye": [
+          "Paseo en buggy 4x4 por el oasis de Huacachina y las dunas de Ica.",
+          "Guía local acompañante durante toda la experiencia.",
+          "Tabla artesanal de bodyboard (sandboarding acostado).",
+          "Casco de seguridad.",
+          "Gafas protectoras (antiparras) contra la arena.",
+          "Instrucciones y orientación para principiantes en cada descenso.",
+          "Parada panorámica para ver el atardecer en las dunas.",
+          "Pícnic al atardecer montado sobre la arena.",
+          "1 botella de vino compartida por grupo/mesa.",
+          "Opción sin alcohol: gaseosa, agua mineral o Sporade.",
+          "Frutos secos y frascos de chifles y camote para compartir.",
+          "Fogata bajo las estrellas con marshmallows y bebida o cóctel.",
+          "Fotos y videos HD entregados gratis el mismo día."
+        ],
+        "detalle": {
+          "tituloLargo": "Huacachina: pícnic al atardecer, buggy 4x4, bodyboard, vino, fogata y fotos HD",
+          "sobreExperiencia": [
+            "Deja atrás el ruido del oasis de Huacachina y adéntrate en el inmenso desierto de Ica para vivir una tarde distinta sobre la arena dorada. Esta experiencia combina adrenalina en las dunas, un pícnic al atardecer y una acogedora fogata bajo las estrellas en un solo recorrido.",
+            "La aventura arranca a bordo de un potente buggy 4x4 que cruza crestas gigantes y pendientes pronunciadas lejos de los circuitos masivos. En cada subida y bajada sentirás la emoción del desierto antes de detenernos en zonas altas con vistas abiertas al horizonte.",
+            "Luego llega el turno de deslizarte en bodyboard (sandboarding acostado) con tu tabla artesanal, casco y antiparras. No necesitas experiencia previa: nuestro guía local te acompaña en cada bajada para ayudarte con la postura, darte confianza y ubicarte en pendientes ideales para tu nivel.",
+            "Cuando el sol comienza a caer y el cielo se tiñe de tonos naranjas, dorados y rojizos, nos detenemos en una duna panorámica para el momento más esperado: un pícnic montado directamente sobre la arena. Podrás brindar con vino (1 botella compartida por grupo/mesa) —o elegir gaseosa, agua mineral o Sporade sin alcohol— mientras compartes frutos secos y frascos de chifles y camote.",
+            "Al anochecer encendemos la fogata en medio de la calma del desierto. Es el momento perfecto para tostar marshmallows, disfrutar una bebida o cóctel, conversar con otros viajeros y contemplar cómo el cielo de Huacachina se llena de estrellas.",
+            "Durante toda la ruta capturamos tus descensos, el brindis al atardecer y la fogata en fotografías y videos HD que recibes gratis el mismo día, sin preocuparte por sacar tu celular ni perderte el momento.",
+            "Salimos desde Hospedaje Hawka (al costado de Jaku Coffee, Av. Ángela Perotti, Huacachina 11000, Peru) en formato grupal, con una duración aproximada de 3h 20min (3:20 PM a 6:40 PM). La tasa turística ACR (S/ 8.00 por persona) se paga directamente al ingresar. Ven en pareja, con amigos o por tu cuenta: nosotros preparamos las dunas, el pícnic y el fuego para que te lleves uno de los mejores recuerdos de tu viaje por Perú."
+          ],
+          "chips": {
+            "duracion": "3h 20min",
+            "modalidad": "Grupal · Pícnic",
+            "transporte": "Buggy 4x4",
+            "edad": "Desde 15 años"
+          },
+          "itinerario": [
+            {
+              "hora": "3:20 PM - 3:45 PM",
+              "fase": "Paso 01",
+              "titulo": "Salida en Buggy 4x4 (25 min)",
+              "desc": "Check-in a las 3:10 PM en Hospedaje Hawka (al costado de Jaku Coffee). Abono directo de la tasa ACR (S/ 8.00) y recorrido en buggy rumbo a las dunas altas."
+            },
+            {
+              "hora": "3:45 PM - 4:40 PM",
+              "fase": "Paso 02",
+              "titulo": "Dunas de Huacachina · Bodyboard (55 min)",
+              "desc": "Descensos guiados en bodyboard artesanal (sandboarding acostado) con casco, antiparras, orientación paso a paso y fotos HD."
+            },
+            {
+              "hora": "4:40 PM - 5:30 PM",
+              "fase": "Paso 03",
+              "titulo": "Mirador · Pícnic al Atardecer (50 min)",
+              "desc": "Mesa sobre la arena al sunset: 1 botella de vino compartida (o sin alcohol), frutos secos, frascos de chifles y camote, y fotos HD."
+            },
+            {
+              "hora": "5:30 PM - 6:20 PM",
+              "fase": "Paso 04",
+              "titulo": "Fogata bajo las Estrellas (50 min)",
+              "desc": "Cierre junto al fuego tostando marshmallows con bebida o cóctel bajo el cielo de Huacachina y registro en fotos y videos HD."
+            },
+            {
+              "hora": "6:20 PM - 6:40 PM",
+              "fase": "Paso 05",
+              "titulo": "Retorno al Oasis (20 min)",
+              "desc": "Regreso en buggy 4x4 a Hospedaje Hawka (Av. Ángela Perotti, Huacachina 11000, Peru)."
+            }
+          ],
+          "noIncluye": [
+            "Tasa del Área de Conservación Regional de Huacachina (ACR): S/ 8.00 por persona (pago directo en efectivo al ingresar).",
+            "Propinas para guía y conductor (opcionales).",
+            "Recogida en hoteles fuera de Huacachina."
+          ],
+          "faqs": [
+            {
+              "q": "¿Dónde es el punto de encuentro y a qué hora llego?",
+              "a": "En la recepción de Hospedaje Hawka, justo al costado de Jaku Coffee (Av. Ángela Perotti, Huacachina 11000, Peru). Llega 10 minutos antes (3:10 PM) y pregunta por Sand Board Evolution."
+            },
+            {
+              "q": "¿Es un tour grupal?",
+              "a": "Sí, es un tour grupal con horario fijo de 3:20 PM a 6:40 PM (duración aprox. 3h 20min, máx. 12 viajeros)."
+            },
+            {
+              "q": "¿La botella de vino es compartida y hay opción sin alcohol?",
+              "a": "Incluye 1 botella de vino compartida por grupo/mesa. Si no tomas alcohol, ofrecemos gaseosa, agua mineral o Sporade."
+            },
+            {
+              "q": "¿Debo avisar si tengo alergia a los frutos secos?",
+              "a": "Sí, el pícnic incluye frutos secos; avísanos por WhatsApp al reservar si tienes alguna alergia alimentaria."
+            },
+            {
+              "q": "¿El deslizamiento es de pie o acostado?",
+              "a": "Es en bodyboard artesanal (sandboarding acostado), ideal y seguro para principiantes, con casco, antiparras y guía local."
+            },
+            {
+              "q": "¿Qué debo llevar y la tasa ACR está incluida?",
+              "a": "Lleva ropa cómoda, abrigo ligero, gafas de sol, protector solar, agua y S/ 8.00 en efectivo por persona para la tasa turística ACR (no incluida)."
+            },
+            {
+              "q": "¿Puedo cancelar o reprogramar gratis?",
+              "a": "Sí, hasta 24 horas antes del inicio avisando por WhatsApp con tu número de reserva."
+            }
+          ],
+          "seo": {
+            "titulo": "Huacachina: pícnic, buggy, bodyboard, vino, fogata y fotos HD",
+            "descripcion": "Explora el oasis y el desierto de Ica en Huacachina: paseo en buggy 4x4 por dunas y bodyboard. Vive un pícnic al atardecer con vino, frutos secos, snacks, fogata con marshmallows y fotos HD.",
+            "keywords": "huacachina pícnic, oasis huacachina, desierto de ica, buggy 4x4 huacachina, bodyboard, sandboarding acostado, fogata marshmallows, vino atardecer, fotos hd"
+          }
+        }
+      },
+      "en": {
+        "tag": "Sunset Picnic · Bonfire & Wine",
+        "badgeIzq": "3:20 PM – 6:40 PM",
+        "badgeDer": "Picnic + Wine + Bonfire",
+        "titulo": "Huacachina: Picnic, Buggy, Bodyboard, Wine, Bonfire & HD Photos",
+        "resumen": "Explore the Huacachina oasis and Ica desert: 4x4 dune buggy ride and bodyboarding. Enjoy a sunset picnic with wine, nuts, snacks, a marshmallow bonfire, and HD photos.",
+        "incluye": [
+          "4x4 dune buggy ride across the Huacachina oasis and Ica dunes.",
+          "Local guide accompanying you throughout the experience.",
+          "Handcrafted bodyboard (lying-down sandboarding).",
+          "Safety helmet.",
+          "Protective goggles against the sand.",
+          "Instructions and coaching for beginners on every descent.",
+          "Scenic stop to watch sunset over the dunes.",
+          "Sunset picnic table set directly on the sand.",
+          "1 shared bottle of wine per group/table.",
+          "Non-alcoholic option: soda, mineral water, or Sporade.",
+          "Mixed nuts plus plantain and sweet-potato chips in jars.",
+          "Bonfire under the stars with marshmallows and a drink or cocktail.",
+          "Free HD photos and videos delivered the same day."
+        ],
+        "detalle": {
+          "tituloLargo": "Huacachina: Sunset Picnic, 4x4 Buggy, Bodyboard, Wine, Bonfire & HD Photos",
+          "sobreExperiencia": [
+            "Leave behind the noise of the Huacachina oasis and head deep into the vast Ica desert for a golden afternoon on the dunes. This experience brings together dune-buggy adrenaline, a sunset picnic on the sand, and a cozy bonfire under the stars in one seamless journey.",
+            "The adventure begins aboard a powerful 4x4 dune buggy climbing towering crests and sweeping slopes far from the crowded routes. Every rise and drop delivers pure desert energy before we pause along high ridges with open views to the horizon.",
+            "Next, it is time to ride down the dunes on a handcrafted bodyboard (lying-down sandboarding) with your helmet and goggles included. No prior experience is needed: our local guide stays with you on every run to coach your stance, build confidence, and pick slopes suited to your level.",
+            "As the sun drops and the sky turns orange, gold, and deep red, we stop on a panoramic dune for the highlight of the evening: a picnic table set right on the sand. Raise a glass of wine (1 shared bottle per group/table)—or choose non-alcoholic soda, mineral water, or Sporade—alongside mixed nuts and jarred plantain and sweet-potato chips.",
+            "After dusk we light a warm bonfire in the quiet of the desert. Roast marshmallows, enjoy a drink or cocktail, trade stories with fellow travelers, and watch the sky above Huacachina fill with stars.",
+            "Throughout the route we capture your runs, the sunset toast, and the bonfire in free HD photos and videos delivered the same day, so you can stay present without worrying about your phone.",
+            "We depart from Hospedaje Hawka (right next to Jaku Coffee, Av. Ángela Perotti, Huacachina 11000, Peru) as a shared group tour lasting approximately 3h 20min (3:20 PM – 6:40 PM). The ACR conservation tax (S/ 8.00 per person) is paid directly at entry. Come as a couple, with friends, or solo—we handle the dunes, the picnic, and the fire so you leave with one of the best memories of your trip to Peru."
+          ],
+          "chips": {
+            "duracion": "3h 20min",
+            "modalidad": "Group · Picnic",
+            "transporte": "4x4 Buggy",
+            "edad": "Ages 15+"
+          },
+          "itinerario": [
+            {
+              "hora": "3:20 PM - 3:45 PM",
+              "fase": "Step 01",
+              "titulo": "4x4 Buggy Departure (25 min)",
+              "desc": "Check in at 3:10 PM at Hospedaje Hawka (next to Jaku Coffee). Direct ACR fee (S/ 8.00) and buggy ride toward high dunes."
+            },
+            {
+              "hora": "3:45 PM - 4:40 PM",
+              "fase": "Step 02",
+              "titulo": "Huacachina Dunes · Bodyboard (55 min)",
+              "desc": "Guided handcrafted bodyboard (lying-down sandboarding) runs with helmet, goggles, coaching, and HD photos."
+            },
+            {
+              "hora": "4:40 PM - 5:30 PM",
+              "fase": "Step 03",
+              "titulo": "Lookout · Sunset Picnic (50 min)",
+              "desc": "Sand picnic table at golden hour: 1 shared wine bottle (or soft drinks), nuts, jarred chips, and HD photos."
+            },
+            {
+              "hora": "5:30 PM - 6:20 PM",
+              "fase": "Step 04",
+              "titulo": "Bonfire under the Stars (50 min)",
+              "desc": "Cozy bonfire roasting marshmallows with a drink or cocktail plus free HD photos and videos."
+            },
+            {
+              "hora": "6:20 PM - 6:40 PM",
+              "fase": "Step 05",
+              "titulo": "Return to the Oasis (20 min)",
+              "desc": "4x4 buggy ride back to Hospedaje Hawka (Av. Ángela Perotti, Huacachina 11000, Peru)."
+            }
+          ],
+          "noIncluye": [
+            "Huacachina Regional Conservation fee (ACR): S/ 8.00 per person (paid directly in cash at entry).",
+            "Tips for guide and driver (optional).",
+            "Hotel pickup outside Huacachina."
+          ],
+          "faqs": [
+            {
+              "q": "Where do we meet and what time should I arrive?",
+              "a": "At Hospedaje Hawka reception, right next to Jaku Coffee (Av. Ángela Perotti, Huacachina 11000, Peru). Arrive 10 minutes early (3:10 PM) and ask for Sand Board Evolution."
+            },
+            {
+              "q": "Is this a shared group tour?",
+              "a": "Yes, it runs daily from 3:20 PM to 6:40 PM (approx. 3h 20min, max 12 travelers)."
+            },
+            {
+              "q": "Is the wine shared and are non-alcoholic options included?",
+              "a": "Includes 1 shared bottle of wine per group/table, plus non-alcoholic soda, mineral water, or Sporade."
+            },
+            {
+              "q": "Should I mention a nut allergy?",
+              "a": "Yes, the picnic includes mixed nuts; message us on WhatsApp after booking if you have any food allergies."
+            },
+            {
+              "q": "Do we ride standing or lying down?",
+              "a": "Lying-down sandboarding (handcrafted bodyboard), ideal and safe for beginners with helmet, goggles, and local guide."
+            },
+            {
+              "q": "What should I bring and is the ACR tax included?",
+              "a": "Bring comfortable clothes, a light jacket, sunglasses, sunscreen, water, and S/ 8.00 in cash per person for the ACR tax (not included)."
+            },
+            {
+              "q": "Can I cancel or reschedule for free?",
+              "a": "Yes, free cancellation up to 24 hours in advance via WhatsApp with your booking number."
+            }
+          ],
+          "seo": {
+            "titulo": "Huacachina: Picnic, Buggy, Bodyboard, Wine, Bonfire & HD Photos",
+            "descripcion": "Explore the Huacachina oasis and Ica desert: 4x4 dune buggy ride and bodyboarding. Enjoy a sunset picnic with wine, nuts, snacks, a marshmallow bonfire, and HD photos.",
+            "keywords": "huacachina picnic, huacachina oasis, ica desert, 4x4 dune buggy, bodyboard, lying down sandboarding, bonfire marshmallows, sunset wine, hd photos"
+          }
+        }
+      },
+      "pt": {
+        "tag": "Sunset Picnic · Fogueira & Vinho",
+        "badgeIzq": "15h20 – 18h40",
+        "badgeDer": "Picnic + Vinho + Fogueira",
+        "titulo": "Huacachina: piquenique, buggy, bodyboard, vinho, fogueira e fotos HD",
+        "resumen": "Explore o oásis e o deserto de Ica em Huacachina: buggy 4x4 e bodyboard. Viva um piquenique ao pôr do sol com vinho, castanhas, snacks, fogueira com marshmallows e fotos HD.",
+        "incluye": [
+          "Passeio de buggy 4x4 pelo oásis de Huacachina e dunas de Ica.",
+          "Guia local acompanhante durante toda a experiência.",
+          "Prancha artesanal de bodyboard (sandboarding deitado).",
+          "Capacete de segurança.",
+          "Óculos de proteção contra a areia.",
+          "Instruções e orientação para iniciantes em cada descida.",
+          "Parada panorâmica para ver o pôr do sol nas dunas.",
+          "Piquenique ao pôr do sol montado sobre a areia.",
+          "1 garrafa de vinho compartilhada por grupo/mesa.",
+          "Opção sem álcool: refrigerante, água mineral ou Sporade.",
+          "Frutas secas e chips de banana e batata-doce em potes.",
+          "Fogueira sob as estrelas com marshmallows e bebida ou coquetel.",
+          "Fotos e vídeos HD entregues grátis no mesmo dia."
+        ],
+        "detalle": {
+          "tituloLargo": "Huacachina: piquenique ao pôr do sol, buggy 4x4, bodyboard, vinho, fogueira e fotos HD",
+          "sobreExperiencia": [
+            "Deixe o movimento do oásis de Huacachina para trás e entre no imenso deserto de Ica para uma tarde inesquecível sobre as dunas douradas. A experiência une adrenalina de buggy, piquenique ao pôr do sol e fogueira sob as estrelas.",
+            "A aventura começa em um potente buggy 4x4 cruzando cristas altas e descidas empolgantes longe das rotas lotadas.",
+            "Depois, deslize em bodyboard artesanal (sandboarding deitado) com capacete, óculos e orientação do guia local em cada descida.",
+            "Na hora dourada, paramos em um mirante panorâmico para o piquenique sobre a areia: 1 garrafa de vinho compartilhada por grupo/mesa (ou refrigerante, água mineral e Sporade), frutas secas e chips em potes.",
+            "Ao anoitecer acendemos a fogueira para tostar marshmallows com bebida ou coquetel sob o céu estrelado, enquanto capturamos fotos e vídeos HD grátis no mesmo dia.",
+            "Saída do Hospedaje Hawka (ao lado do Jaku Coffee, Av. Ángela Perotti, Huacachina 11000, Peru) em tour em grupo de aprox. 3h 20min (15h20–18h40). Taxa ACR (S/ 8,00 por pessoa) paga diretamente na entrada."
+          ],
+          "chips": {
+            "duracion": "3h 20min",
+            "modalidad": "Grupo · Piquenique",
+            "transporte": "Buggy 4x4",
+            "edad": "15+ anos"
+          },
+          "itinerario": [
+            {
+              "hora": "15:20 - 15:45",
+              "fase": "Passo 01",
+              "titulo": "Saída de Buggy 4x4 (25 min)",
+              "desc": "Check-in às 15h10 no Hospedaje Hawka (ao lado do Jaku Coffee), taxa ACR (S/ 8,00) e subida às dunas."
+            },
+            {
+              "hora": "15:45 - 16:40",
+              "fase": "Passo 02",
+              "titulo": "Dunas de Huacachina · Bodyboard (55 min)",
+              "desc": "Descidas guiadas em bodyboard artesanal com capacete, óculos e fotos HD."
+            },
+            {
+              "hora": "16:40 - 17:30",
+              "fase": "Passo 03",
+              "titulo": "Mirante · Piquenique ao Pôr do Sol (50 min)",
+              "desc": "Vinho compartilhado (ou sem álcool), frutas secas, chips em potes e fotos HD."
+            },
+            {
+              "hora": "17:30 - 18:20",
+              "fase": "Passo 04",
+              "titulo": "Fogueira sob as Estrelas (50 min)",
+              "desc": "Marshmallows, bebida ou coquetel e registro completo em fotos e vídeos HD."
+            },
+            {
+              "hora": "18:20 - 18:40",
+              "fase": "Passo 05",
+              "titulo": "Retorno ao Oásis (20 min)",
+              "desc": "Volta de buggy 4x4 ao Hospedaje Hawka."
+            }
+          ],
+          "noIncluye": [
+            "Taxa turística da Área de Conservação Regional (ACR Huacachina): S/ 8,00 por pessoa (pago em dinheiro na entrada).",
+            "Gorjetas opcionais para guia e motorista.",
+            "Busca em hotéis fora de Huacachina."
+          ],
+          "faqs": [
+            {
+              "q": "Onde é o ponto de encontro?",
+              "a": "Na recepção do Hospedaje Hawka, ao lado do Jaku Coffee (Av. Ángela Perotti, Huacachina 11000, Peru), às 15h10."
+            },
+            {
+              "q": "É um tour em grupo?",
+              "a": "Sim, tour em grupo das 15h20 às 18h40 (máx. 12 pessoas)."
+            },
+            {
+              "q": "Há opção sem álcool e aviso de alergia?",
+              "a": "Sim: refrigerante, água ou Sporade. O piquenique inclui frutas secas — avise pelo WhatsApp se tiver alergia."
+            },
+            {
+              "q": "A taxa ACR está incluída?",
+              "a": "Não, S/ 8,00 por pessoa pagos diretamente na entrada das dunas."
+            }
+          ],
+          "seo": {
+            "titulo": "Huacachina: piquenique, buggy, bodyboard, vinho, fogueira e fotos HD",
+            "descripcion": "Explore o oásis e o deserto de Ica em Huacachina: buggy 4x4 e bodyboard. Piquenique ao pôr do sol com vinho, castanhas, fogueira com marshmallows e fotos HD.",
+            "keywords": "piquenique huacachina, buggy por do sol ica, fogueira vinho huacachina, fotos hd"
+          }
+        }
+      },
+      "fr": {
+        "tag": "Sunset Picnic · Feu & Vin",
+        "badgeIzq": "15h20 – 18h40",
+        "badgeDer": "Picnic + Vin + Feu",
+        "titulo": "Huacachina : pique-nique, buggy, bodyboard, vin, feu et photos HD",
+        "resumen": "Explorez l’oasis et le désert d’Ica à Huacachina : buggy 4x4 et bodyboard. Vivez un pique-nique au coucher du soleil avec vin, noix, snacks, feu de camp, chamallows et photos HD.",
+        "incluye": [
+          "Excursion en buggy 4x4 dans l’oasis de Huacachina et les dunes d’Ica.",
+          "Guide local présent pendant toute l’expérience.",
+          "Planche artisanale de bodyboard (sandboarding allongé).",
+          "Casque de sécurité.",
+          "Masque de protection contre le sable.",
+          "Instructions et accompagnement débutants à chaque descente.",
+          "Arrêt panoramique pour admirer le coucher du soleil.",
+          "Pique-nique au coucher du soleil installé sur le sable.",
+          "1 bouteille de vin partagée par groupe/table.",
+          "Option sans alcool : soda, eau minérale ou Sporade.",
+          "Fruits secs et chips de banane plantain/patate douce en bocaux.",
+          "Feu de camp sous les étoiles avec chamallows et boisson/cocktail.",
+          "Photos et vidéos HD gratuites livrées le jour même."
+        ],
+        "detalle": {
+          "tituloLargo": "Huacachina : pique-nique sunset, buggy 4x4, bodyboard, vin, feu et photos HD",
+          "sobreExperiencia": [
+            "Quittez l’agitation de l’oasis de Huacachina pour le vaste désert d’Ica le temps d’un après-midi inoubliable mêlant buggy 4x4, pique-nique au coucher du soleil et feu de camp étoilé.",
+            "Parcourez les grandes dunes loin des circuits bondés à bord d’un puissant buggy 4x4 avant les descentes guidées en bodyboard artisanal (sandboarding allongé) avec casque et masque.",
+            "À l’heure dorée, savourez un pique-nique panoramique sur le sable : 1 bouteille de vin partagée par table (ou options sans alcool), fruits secs et chips en bocaux.",
+            "À la tombée de la nuit, partagez un feu de camp avec chamallows et boisson/cocktail pendant que nous capturons vos photos et vidéos HD gratuites.",
+            "Départ de l’Hospedaje Hawka (à côté du Jaku Coffee, Av. Ángela Perotti, Huacachina 11000, Peru), en groupe, env. 3h 20min (15h20–18h40). Taxe ACR (S/ 8.00/pers.) à régler sur place."
+          ],
+          "chips": {
+            "duracion": "3h 20min",
+            "modalidad": "Groupe · Picnic",
+            "transporte": "Buggy 4x4",
+            "edad": "Dès 15 ans"
+          },
+          "itinerario": [
+            {
+              "hora": "15:20 - 15:45",
+              "fase": "Étape 01",
+              "titulo": "Départ en Buggy 4x4 (25 min)",
+              "desc": "Check-in à 15h10 à l’Hospedaje Hawka (près de Jaku Coffee), taxe ACR (S/ 8.00) et montée dans les dunes."
+            },
+            {
+              "hora": "15:45 - 16:40",
+              "fase": "Étape 02",
+              "titulo": "Dunes · Bodyboard (55 min)",
+              "desc": "Descentes guidées en bodyboard artisanal avec casque, masque et photos HD."
+            },
+            {
+              "hora": "16:40 - 17:30",
+              "fase": "Étape 03",
+              "titulo": "Belvédère · Pique-nique Sunset (50 min)",
+              "desc": "Vin partagé (ou sans alcool), fruits secs, chips en bocaux et photos HD."
+            },
+            {
+              "hora": "17:30 - 18:20",
+              "fase": "Étape 04",
+              "titulo": "Feu de camp sous les étoiles (50 min)",
+              "desc": "Chamallows grillés, boisson ou cocktail et souvenirs photo/vidéo HD."
+            },
+            {
+              "hora": "18:20 - 18:40",
+              "fase": "Étape 05",
+              "titulo": "Retour à l’oasis (20 min)",
+              "desc": "Retour en buggy 4x4 à l’Hospedaje Hawka."
+            }
+          ],
+          "noIncluye": [
+            "Taxe municipale de conservation ACR Huacachina : S/ 8.00 par personne (en espèces à l’entrée).",
+            "Pourboires optionnels pour le guide et le chauffeur.",
+            "Prise en charge en dehors de Huacachina."
+          ],
+          "faqs": [
+            {
+              "q": "Où se situe le point de rendez-vous ?",
+              "a": "À la réception de l’Hospedaje Hawka, à côté de Jaku Coffee (Av. Ángela Perotti, Huacachina 11000, Peru), à 15h10."
+            },
+            {
+              "q": "Est-ce une sortie en groupe ?",
+              "a": "Oui, sortie en groupe de 15h20 à 18h40 (max. 12 personnes)."
+            },
+            {
+              "q": "Boissons sans alcool et allergies ?",
+              "a": "Soda, eau minérale et Sporade disponibles. Le pique-nique contient des fruits secs : prévenez-nous en cas d’allergie."
+            },
+            {
+              "q": "La taxe ACR est-elle incluse ?",
+              "a": "Non, S/ 8.00 par personne à régler directement sur place."
+            }
+          ],
+          "seo": {
+            "titulo": "Huacachina : pique-nique, buggy, bodyboard, vin, feu et photos HD",
+            "descripcion": "Explorez l’oasis et le désert d’Ica : buggy 4x4, bodyboard, pique-nique au coucher du soleil avec vin, noix, feu de camp, chamallows et photos HD.",
+            "keywords": "pique-nique huacachina, buggy coucher de soleil ica, feu de camp, photos hd"
+          }
+        }
+      },
+      "de": {
+        "tag": "Sunset Picnic · Feuer & Wein",
+        "badgeIzq": "15:20 – 18:40 Uhr",
+        "badgeDer": "Picknick + Wein + Feuer",
+        "titulo": "Huacachina: Picknick, Buggy, Bodyboard, Wein, Lagerfeuer & HD-Fotos",
+        "resumen": "Entdecke die Oase Huacachina und die Wüste von Ica: 4x4-Buggyfahrt und Bodyboarding. Genieße ein Sunset-Picknick mit Wein, Nüssen, Snacks, Lagerfeuer, Marshmallows und HD-Fotos.",
+        "incluye": [
+          "4x4-Buggyfahrt durch die Oase Huacachina und die Dünen von Ica.",
+          "Lokaler Guide während der gesamten Tour.",
+          "Handgefertigtes Bodyboard (Sandboarding im Liegen).",
+          "Schutzhelm.",
+          "Schutzbrille gegen den Sand.",
+          "Einweisung und Coaching für Anfänger bei jeder Abfahrt.",
+          "Panoramastopp zum Sonnenuntergang in den Dünen.",
+          "Sunset-Picknick direkt auf dem Sand.",
+          "1 geteilte Flasche Wein pro Gruppe/Tisch.",
+          "Alkoholfreie Alternative: Limonade, Mineralwasser oder Sporade.",
+          "Nüsse sowie Kochbananen- und Süßkartoffelchips im Glas.",
+          "Lagerfeuer unter Sternen mit Marshmallows und Getränk/Cocktail.",
+          "Kostenlose HD-Fotos und Videos noch am selben Tag."
+        ],
+        "detalle": {
+          "tituloLargo": "Huacachina: Sunset-Picknick, 4x4-Buggy, Bodyboard, Wein, Lagerfeuer & HD-Fotos",
+          "sobreExperiencia": [
+            "Lass den Trubel der Oase Huacachina hinter dir und fahre tief in die Wüste von Ica – ein Nachmittag voller Dünen-Action, Sunset-Picknick und Lagerfeuer unter Sternen.",
+            "Zuerst geht es im 4x4-Buggy über hohe Dünenkämme abseits der Massenrouten, gefolgt von begleiteten Abfahrten auf dem handgefertigten Bodyboard (Sandboarding im Liegen) mit Helm und Brille.",
+            "Bei Sonnenuntergang wartet ein Picknick auf dem Sand: 1 geteilte Flasche Wein pro Tisch (oder alkoholfreie Getränke), Nüsse und Chips im Glas.",
+            "In der Dämmerung entzünden wir das Lagerfeuer mit Marshmallows und Cocktail; kostenlose HD-Fotos und Videos erhältst du noch am selben Tag.",
+            "Start am Hospedaje Hawka (neben Jaku Coffee, Av. Ángela Perotti, Huacachina 11000, Peru), Gruppentour ca. 3h 20min (15:20–18:40 Uhr). ACR-Gebühr (S/ 8,00/Person) direkt vor Ort."
+          ],
+          "chips": {
+            "duracion": "3h 20min",
+            "modalidad": "Gruppe · Picknick",
+            "transporte": "4x4-Buggy",
+            "edad": "Ab 15 Jahren"
+          },
+          "itinerario": [
+            {
+              "hora": "15:20 - 15:45",
+              "fase": "Schritt 01",
+              "titulo": "Abfahrt im 4x4-Buggy (25 min)",
+              "desc": "Check-in um 15:10 Uhr am Hospedaje Hawka (neben Jaku Coffee), ACR-Gebühr (S/ 8,00) und Dünenfahrt."
+            },
+            {
+              "hora": "15:45 - 16:40",
+              "fase": "Schritt 02",
+              "titulo": "Dünen · Bodyboard (55 min)",
+              "desc": "Geführte Bodyboard-Abfahrten mit Helm, Brille und HD-Fotos."
+            },
+            {
+              "hora": "16:40 - 17:30",
+              "fase": "Schritt 03",
+              "titulo": "Aussichtspunkt · Sunset-Picknick (50 min)",
+              "desc": "Geteilter Wein (oder alkoholfrei), Nüsse, Chips im Glas und HD-Fotos."
+            },
+            {
+              "hora": "17:30 - 18:20",
+              "fase": "Schritt 04",
+              "titulo": "Lagerfeuer unter Sternen (50 min)",
+              "desc": "Marshmallows, Getränk oder Cocktail sowie HD-Fotos und Videos."
+            },
+            {
+              "hora": "18:20 - 18:40",
+              "fase": "Schritt 05",
+              "titulo": "Rückkehr zur Oase (20 min)",
+              "desc": "Rückfahrt im 4x4-Buggy zum Hospedaje Hawka."
+            }
+          ],
+          "noIncluye": [
+            "Kommunale Eintrittsgebühr (ACR Huacachina): S/ 8,00 pro Person (bar vor Ort).",
+            "Optionale Trinkgelder für Guide und Fahrer.",
+            "Abholung von Hotels außerhalb von Huacachina."
+          ],
+          "faqs": [
+            {
+              "q": "Wo ist der Treffpunkt?",
+              "a": "An der Rezeption des Hospedaje Hawka, direkt neben Jaku Coffee (Av. Ángela Perotti, Huacachina 11000, Peru), um 15:10 Uhr."
+            },
+            {
+              "q": "Ist es eine Gruppentour?",
+              "a": "Ja, tägliche Gruppentour von 15:20 bis 18:40 Uhr (max. 12 Personen)."
+            },
+            {
+              "q": "Alkoholfrei & Allergien?",
+              "a": "Limonade, Mineralwasser und Sporade vorhanden. Das Picknick enthält Nüsse – bitte Allergien vorab per WhatsApp melden."
+            },
+            {
+              "q": "Ist die ACR-Gebühr inklusive?",
+              "a": "Nein, S/ 8,00 pro Person bar beim Eintritt."
+            }
+          ],
+          "seo": {
+            "titulo": "Huacachina: Picknick, Buggy, Bodyboard, Wein, Lagerfeuer & HD-Fotos",
+            "descripcion": "Oase Huacachina & Wüste von Ica: 4x4-Buggy, Bodyboard, Sunset-Picknick mit Wein, Nüssen, Lagerfeuer mit Marshmallows und kostenlosen HD-Fotos.",
+            "keywords": "huacachina picknick, buggy sunset ica, lagerfeuer wein huacachina, hd fotos"
+          }
+        }
+      },
+      "nl": {
+        "tag": "Sunset Picnic · Vuur & Wijn",
+        "badgeIzq": "15:20 – 18:40",
+        "badgeDer": "Picknick + Wijn + Vuur",
+        "titulo": "Huacachina: picknick, buggy, bodyboard, wijn, kampvuur & HD-foto’s",
+        "resumen": "Ontdek de oase Huacachina en de woestijn van Ica: 4x4-buggyrit en bodyboarden. Geniet van een sunset picknick met wijn, noten, snacks, kampvuur met marshmallows en HD-foto’s.",
+        "incluye": [
+          "4x4-buggyrit door de oase Huacachina en de duinen van Ica.",
+          "Lokale gids tijdens de hele ervaring.",
+          "Ambachtelijk bodyboard (liggend sandboarden).",
+          "Veiligheidshelm.",
+          "Beschermbril tegen het zand.",
+          "Instructies en begeleiding voor beginners bij elke afdaling.",
+          "Panoramische stop voor de zonsondergang.",
+          "Sunset picknick direct op het zand.",
+          "1 gedeelde fles wijn per groep/tafel.",
+          "Alcoholvrije optie: frisdrank, mineraalwater of Sporade.",
+          "Noten en bakbanaan-/zoete-aardappelchips in potten.",
+          "Kampvuur onder de sterren met marshmallows en drankje/cocktail.",
+          "Gratis HD-foto’s en video’s op dezelfde dag."
+        ],
+        "detalle": {
+          "tituloLargo": "Huacachina: sunset picknick, 4x4-buggy, bodyboard, wijn, kampvuur & HD-foto’s",
+          "sobreExperiencia": [
+            "Laat de drukte van Huacachina achter je en trek de woestijn van Ica in voor een middag vol duinen, sunset picknick en kampvuur onder de sterren.",
+            "We starten in een 4x4-buggy ver van de drukke routes, gevolgd door begeleide afdalingen op een ambachtelijk bodyboard (liggend sandboarden) met helm en bril.",
+            "Bij zonsondergang wacht een picknicktafel op het zand: 1 gedeelde fles wijn per groep (of alcoholvrij), noten en chips in glazen potten.",
+            "In de schemering steken we het kampvuur aan met marshmallows en een drankje/cocktail, inclusief gratis HD-foto’s en video’s.",
+            "Vertrek bij Hospedaje Hawka (naast Jaku Coffee, Av. Ángela Perotti, Huacachina 11000, Peru), groepstour ca. 3u 20min (15:20–18:40). ACR-taks (S/ 8,00/pers.) ter plaatse."
+          ],
+          "chips": {
+            "duracion": "3u 20min",
+            "modalidad": "Groep · Picknick",
+            "transporte": "4x4-Buggy",
+            "edad": "Vanaf 15 jaar"
+          },
+          "itinerario": [
+            {
+              "hora": "15:20 - 15:45",
+              "fase": "Stap 01",
+              "titulo": "Vertrek 4x4-Buggy (25 min)",
+              "desc": "Check-in om 15:10 bij Hospedaje Hawka (naast Jaku Coffee), ACR-taks (S/ 8,00) en duinrit."
+            },
+            {
+              "hora": "15:45 - 16:40",
+              "fase": "Stap 02",
+              "titulo": "Duinen · Bodyboard (55 min)",
+              "desc": "Begeleide afdalingen met helm, bril en HD-foto’s."
+            },
+            {
+              "hora": "16:40 - 17:30",
+              "fase": "Stap 03",
+              "titulo": "Uitzichtpunt · Sunset Picknick (50 min)",
+              "desc": "Gedeelde wijn (of alcoholvrij), noten, chips en HD-foto’s."
+            },
+            {
+              "hora": "17:30 - 18:20",
+              "fase": "Stap 04",
+              "titulo": "Kampvuur onder Sterren (50 min)",
+              "desc": "Marshmallows, drankje of cocktail en HD-foto’s/video’s."
+            },
+            {
+              "hora": "18:20 - 18:40",
+              "fase": "Stap 05",
+              "titulo": "Terugkeer naar Oase (20 min)",
+              "desc": "Terug per 4x4-buggy naar Hospedaje Hawka."
+            }
+          ],
+          "noIncluye": [
+            "Gemeentelijke toegangstaks ACR Huacachina: S/ 8,00 per persoon (contant bij ingang).",
+            "Optionele fooien voor gids en chauffeur.",
+            "Ophaalservice buiten Huacachina."
+          ],
+          "faqs": [
+            {
+              "q": "Waar is het ontmoetingspunt?",
+              "a": "Bij de receptie van Hospedaje Hawka, naast Jaku Coffee (Av. Ángela Perotti, Huacachina 11000, Peru), om 15:10."
+            },
+            {
+              "q": "Is dit een groepstour?",
+              "a": "Ja, dagelijks van 15:20 tot 18:40 (max. 12 reizigers)."
+            },
+            {
+              "q": "Alcoholvrij en allergieën?",
+              "a": "Frisdrank, water en Sporade beschikbaar. De picknick bevat noten; meld allergieën via WhatsApp."
+            },
+            {
+              "q": "Is de ACR-taks inbegrepen?",
+              "a": "Nee, S/ 8,00 per persoon direct bij de ingang."
+            }
+          ],
+          "seo": {
+            "titulo": "Huacachina: picknick, buggy, bodyboard, wijn, kampvuur & HD-foto’s",
+            "descripcion": "Ontdek Huacachina en de woestijn van Ica: 4x4-buggy, bodyboard, sunset picknick met wijn, noten, kampvuur met marshmallows en gratis HD-foto’s.",
+            "keywords": "huacachina picknick, buggy zonsondergang ica, kampvuur wijn, hd foto’s"
+          }
+        }
+      },
+      "it": {
+        "tag": "Sunset Picnic · Falò & Vino",
+        "badgeIzq": "15:20 – 18:40",
+        "badgeDer": "Picnic + Vino + Falò",
+        "titulo": "Huacachina: picnic, buggy, bodyboard, vino, falò e foto HD",
+        "resumen": "Esplora l’oasi di Huacachina e il deserto di Ica: buggy 4x4 e bodyboard. Vivi un picnic al tramonto con vino, frutta secca, snack, falò con marshmallow e foto HD.",
+        "incluye": [
+          "Giro in buggy 4x4 tra l’oasi di Huacachina e le dune di Ica.",
+          "Guida locale durante tutta l’esperienza.",
+          "Tavola artigianale da bodyboard (sandboarding sdraiato).",
+          "Casco di sicurezza.",
+          "Maschera protettiva contro la sabbia.",
+          "Istruzioni e supporto per principianti a ogni discesa.",
+          "Sosta panoramica per il tramonto sulle dune.",
+          "Picnic al tramonto allestito sulla sabbia.",
+          "1 bottiglia di vino condivisa per gruppo/tavolo.",
+          "Opzione analcolica: bibita, acqua minerale o Sporade.",
+          "Frutta secca e chips di platano e patata dolce in barattoli.",
+          "Falò sotto le stelle con marshmallow e drink o cocktail.",
+          "Foto e video HD gratuiti consegnati in giornata."
+        ],
+        "detalle": {
+          "tituloLargo": "Huacachina: picnic al tramonto, buggy 4x4, bodyboard, vino, falò e foto HD",
+          "sobreExperiencia": [
+            "Lascia alle spalle l’oasi di Huacachina ed entra nel deserto di Ica per un pomeriggio tra adrenalina in buggy 4x4, picnic sulla sabbia e falò sotto le stelle.",
+            "Affrontiamo creste spettacolari lontano dai percorsi affollati per poi scendere sulle dune in bodyboard artigianale (sandboarding sdraiato) con casco e maschera.",
+            "Al tramonto ti aspetta il picnic panoramico: 1 bottiglia di vino condivisa (o bevande analcoliche), frutta secca e chips in barattoli.",
+            "Dopo il crepuscolo accendiamo il falò per i marshmallow con drink o cocktail mentre scattiamo foto e video HD gratuiti.",
+            "Partenza da Hospedaje Hawka (accanto a Jaku Coffee, Av. Ángela Perotti, Huacachina 11000, Peru), tour di gruppo ca. 3h 20min (15:20–18:40). Tassa ACR (S/ 8,00/pers.) all’ingresso."
+          ],
+          "chips": {
+            "duracion": "3h 20min",
+            "modalidad": "Gruppo · Picnic",
+            "transporte": "Buggy 4x4",
+            "edad": "Dai 15 anni"
+          },
+          "itinerario": [
+            {
+              "hora": "15:20 - 15:45",
+              "fase": "Passo 01",
+              "titulo": "Partenza in Buggy 4x4 (25 min)",
+              "desc": "Check-in alle 15:10 a Hospedaje Hawka (accanto a Jaku Coffee), tassa ACR (S/ 8,00) e salita sulle dune."
+            },
+            {
+              "hora": "15:45 - 16:40",
+              "fase": "Passo 02",
+              "titulo": "Dune · Bodyboard (55 min)",
+              "desc": "Discese guidate con casco, maschera e foto HD."
+            },
+            {
+              "hora": "16:40 - 17:30",
+              "fase": "Passo 03",
+              "titulo": "Belvedere · Picnic al Tramonto (50 min)",
+              "desc": "Vino condiviso (o analcolico), frutta secca, chips in barattoli e foto HD."
+            },
+            {
+              "hora": "17:30 - 18:20",
+              "fase": "Passo 04",
+              "titulo": "Falò sotto le Stelle (50 min)",
+              "desc": "Marshmallow, drink o cocktail e foto/video HD."
+            },
+            {
+              "hora": "18:20 - 18:40",
+              "fase": "Passo 05",
+              "titulo": "Rientro all’Oasi (20 min)",
+              "desc": "Ritorno in buggy 4x4 a Hospedaje Hawka."
+            }
+          ],
+          "noIncluye": [
+            "Tassa turistica ACR Huacachina: S/ 8,00 a persona (in contanti all’ingresso).",
+            "Mance opzionali per guida e autista.",
+            "Prelievo da hotel fuori Huacachina."
+          ],
+          "faqs": [
+            {
+              "q": "Dove si trova il punto d’incontro?",
+              "a": "Alla reception di Hospedaje Hawka, accanto a Jaku Coffee (Av. Ángela Perotti, Huacachina 11000, Peru), alle 15:10."
+            },
+            {
+              "q": "È un tour di gruppo?",
+              "a": "Sì, ogni giorno dalle 15:20 alle 18:40 (max. 12 viaggiatori)."
+            },
+            {
+              "q": "Opzioni analcoliche e allergie?",
+              "a": "Disponibili bibita, acqua e Sporade. Il picnic contiene frutta secca: avvisaci su WhatsApp in caso di allergie."
+            },
+            {
+              "q": "La tassa ACR è inclusa?",
+              "a": "No, S/ 8,00 a persona da pagare direttamente all’ingresso."
+            }
+          ],
+          "seo": {
+            "titulo": "Huacachina: picnic, buggy, bodyboard, vino, falò e foto HD",
+            "descripcion": "Esplora l’oasi di Huacachina e il deserto di Ica: buggy 4x4, bodyboard, picnic al tramonto con vino, frutta secca, falò e foto HD.",
+            "keywords": "picnic huacachina, buggy tramonto ica, falò vino huacachina, foto hd"
+          }
+        }
+      },
+      "ja": {
+        "tag": "サンセットピクニック・焚き火＆ワイン",
+        "badgeIzq": "15:20 – 18:40",
+        "badgeDer": "ピクニック＋ワイン＋焚き火",
+        "titulo": "ワカチナ：ピクニック、バギー、ボディボード、ワイン、焚き火＆HD写真",
+        "resumen": "ワカチナのオアシスとイカの砂漠を巡る4x4バギー＆ボディボード体験。ワイン・ナッツ・スナック付き夕日ピクニック、マシュマロの焚き火、無料HD写真を楽しめます。",
+        "incluye": [
+          "ワカチナのオアシスとイカ砂丘を走る4x4デューンバギー。",
+          "全行程同行の現地ガイド。",
+          "手作りボディボード（うつぶせサンドボード）。",
+          "安全ヘルメット。",
+          "砂よけゴーグル。",
+          "初心者向けの丁寧な滑走レクチャー。",
+          "砂丘の絶景サンセット停車。",
+          "砂の上に設営するサンセットピクニック。",
+          "グループ/テーブルでシェアするワイン1本。",
+          "ノンアルコール対応：ソーダ・ミネラルウォーター・Sporade。",
+          "ナッツ類と瓶入りバナナ＆サツマイモチップス。",
+          "星空の焚き火、マシュマロ、ドリンクまたはカクテル。",
+          "当日お届けの無料HD写真・動画。"
+        ],
+        "detalle": {
+          "tituloLargo": "ワカチナ：夕日ピクニック、4x4バギー、ボディボード、ワイン、焚き火＆HD写真",
+          "sobreExperiencia": [
+            "ワカチナのオアシスの喧騒を離れ、広大なイカ砂漠で特別な午後を満喫。バギーの爽快感、夕日ピクニック、星空の下の焚き火を一度に体験できます。",
+            "混雑を避けた高い砂丘へ4x4バギーで駆け上がり、ヘルメットとゴーグルを着けて手作りボディボード（うつぶせサンドボード）で安全に滑走します。",
+            "夕暮れには絶景の砂丘でピクニックを開催。グループ共有のワイン1本（またはノンアル飲料）、ナッツと瓶入りチップスをご提供します。",
+            "日没後は焚き火でマシュマロを焼きながらカクテルを楽しみ、当日無料のHD写真と動画で思い出を残します。",
+            "15:20にHospedaje Hawka（Jaku Coffee隣、Av. Ángela Perotti, Huacachina 11000, Peru）出発、所要約3時間20分（〜18:40）のグループツアー。ACR入場料（S/ 8.00/名）は現地払い。"
+          ],
+          "chips": {
+            "duracion": "3時間20分",
+            "modalidad": "グループ・ピクニック",
+            "transporte": "4x4バギー",
+            "edad": "15歳以上"
+          },
+          "itinerario": [
+            {
+              "hora": "15:20 - 15:45",
+              "fase": "Step 01",
+              "titulo": "4x4バギー出発（25分）",
+              "desc": "15:10にHospedaje Hawka（Jaku Coffee隣）集合、ACR入場料（S/ 8.00）支払い後に砂丘へ。"
+            },
+            {
+              "hora": "15:45 - 16:40",
+              "fase": "Step 02",
+              "titulo": "ワカチナ砂丘・ボディボード（55分）",
+              "desc": "ヘルメット・ゴーグル付きガイド滑走とHD写真撮影。"
+            },
+            {
+              "hora": "16:40 - 17:30",
+              "fase": "Step 03",
+              "titulo": "展望台・夕日ピクニック（50分）",
+              "desc": "共有ワイン（またはノンアル）、ナッツ、瓶チップス、HD写真。"
+            },
+            {
+              "hora": "17:30 - 18:20",
+              "fase": "Step 04",
+              "titulo": "星空の焚き火（50分）",
+              "desc": "マシュマロとドリンク/カクテル、無料HD写真・動画。"
+            },
+            {
+              "hora": "18:20 - 18:40",
+              "fase": "Step 05",
+              "titulo": "オアシスへ帰還（20分）",
+              "desc": "4x4バギーでHospedaje Hawkaへ戻ります。"
+            }
+          ],
+          "noIncluye": [
+            "ワカチナ自然保護区入場料（ACR）：1名 S/ 8.00（入場時に現金払い）。",
+            "ガイド・ドライバーへの任意のチップ。",
+            "ワカチナ外のホテル送迎。"
+          ],
+          "faqs": [
+            {
+              "q": "集合場所と時間は？",
+              "a": "Jaku Coffee隣のHospedaje Hawka受付（Av. Ángela Perotti, Huacachina 11000, Peru）に15:10までにお越しください。"
+            },
+            {
+              "q": "グループツアーですか？",
+              "a": "はい、毎日15:20〜18:40催行（最大12名）。"
+            },
+            {
+              "q": "ノンアル対応・アレルギーは？",
+              "a": "ソーダ・水・Sporadeがあります。ナッツが含まれるため、アレルギーの方は予約後にWhatsAppでご連絡ください。"
+            },
+            {
+              "q": "ACR入場料は含まれますか？",
+              "a": "いいえ、入場時に各自 S/ 8.00 を現金でお支払いください。"
+            }
+          ],
+          "seo": {
+            "titulo": "ワカチナ：ピクニック、バギー、ボディボード、ワイン、焚き火＆HD写真",
+            "descripcion": "ワカチナのオアシスとイカ砂漠で4x4バギー・ボディボード・夕日ピクニック（ワイン＆ナッツ）・焚き火マシュマロ・無料HD写真。",
+            "keywords": "ワカチナ ピクニック 夕日, バギー 焚き火, イカ 砂漠 ワイン, HD写真"
+          }
+        }
+      },
+      "zh": {
+        "tag": "日落野餐 · 篝火与红酒",
+        "badgeIzq": "15:20 – 18:40",
+        "badgeDer": "野餐 + 红酒 + 篝火",
+        "titulo": "瓦卡奇纳：野餐、越野车、趴板滑沙、红酒、篝火与高清照片",
+        "resumen": "探索瓦卡奇纳绿洲与伊卡沙漠：4x4越野车冲沙与趴板滑沙。享日落野餐（红酒、坚果、零食）、篝火烤棉花糖与免费高清照片。",
+        "incluye": [
+          "瓦卡奇纳绿洲与伊卡沙丘 4x4 越野车体验。",
+          "全程当地向导陪同。",
+          "手工趴板（卧式滑沙）。",
+          "安全头盔。",
+          "防沙护目镜。",
+          "每次滑沙前的新手指导与动作协助。",
+          "全景沙丘日落观赏停留。",
+          "沙漠现场铺设的日落野餐桌。",
+          "每组/每桌共享 1 瓶红酒。",
+          "无酒精饮品可选：汽水、矿泉水或 Sporade。",
+          "坚果及瓶装芭蕉片、红薯脆片。",
+          "星空篝火烤棉花糖与饮品/鸡尾酒。",
+          "当日免费交付高清照片与视频。"
+        ],
+        "detalle": {
+          "tituloLargo": "瓦卡奇纳：日落野餐、4x4越野车、趴板滑沙、红酒、篝火与高清照片",
+          "sobreExperiencia": [
+            "远离瓦卡奇纳绿洲的喧嚣，深入壮阔的伊卡沙漠，把 4x4 越野车刺激、金色日落野餐与星空篝火一次串联。",
+            "避开拥挤线路驶上高耸沙脊，随后佩戴头盔和护目镜体验手工趴板（卧式滑沙），当地向导全程贴心指导。",
+            "黄昏时分在全景沙丘享用野餐：每桌共享 1 瓶红酒（亦有汽水、矿泉水、Sporade 无酒精选择），搭配坚果和瓶装脆片。",
+            "入夜后围坐篝火烤棉花糖、喝鸡尾酒，并由团队免费拍摄高清照片与视频当日发送。",
+            "拼团出发于 Hospedaje Hawka（Jaku Coffee 旁，Av. Ángela Perotti, Huacachina 11000, Peru），约 3小时20分（15:20–18:40）。ACR 门票（每人 S/ 8.00）入园自付。"
+          ],
+          "chips": {
+            "duracion": "3小时20分",
+            "modalidad": "拼团 · 野餐",
+            "transporte": "4x4越野车",
+            "edad": "15岁及以上"
+          },
+          "itinerario": [
+            {
+              "hora": "15:20 - 15:45",
+              "fase": "第1步",
+              "titulo": "4x4越野车出发（25分钟）",
+              "desc": "15:10 在 Hospedaje Hawka（Jaku Coffee 旁）报到，支付 ACR 门票（S/ 8.00）并驶入沙丘。"
+            },
+            {
+              "hora": "15:45 - 16:40",
+              "fase": "第2步",
+              "titulo": "瓦卡奇纳沙丘 · 趴板滑沙（55分钟）",
+              "desc": "头盔护目镜护航指导滑沙及高清拍摄。"
+            },
+            {
+              "hora": "16:40 - 17:30",
+              "fase": "第3步",
+              "titulo": "观景点 · 日落野餐（50分钟）",
+              "desc": "共享红酒（或无酒精饮料）、坚果、瓶装脆片与高清拍照。"
+            },
+            {
+              "hora": "17:30 - 18:20",
+              "fase": "第4步",
+              "titulo": "星空篝火（50分钟）",
+              "desc": "烤棉花糖、饮品/鸡尾酒与高清跟拍。"
+            },
+            {
+              "hora": "18:20 - 18:40",
+              "fase": "第5步",
+              "titulo": "返回绿洲（20分钟）",
+              "desc": "乘 4x4 越野车返回 Hospedaje Hawka。"
+            }
+          ],
+          "noIncluye": [
+            "瓦卡奇纳自然保护区门票（ACR）：每人 S/ 8.00（入园现金自付）。",
+            "导游与司机自愿小费。",
+            "瓦卡奇纳以外酒店接送。"
+          ],
+          "faqs": [
+            {
+              "q": "集合地点和时间？",
+              "a": "请于 15:10 到达 Jaku Coffee 旁的 Hospedaje Hawka 前台（Av. Ángela Perotti, Huacachina 11000, Peru）。"
+            },
+            {
+              "q": "这是拼团吗？",
+              "a": "是的，每日 15:20–18:40 固定拼团（最多 12 人）。"
+            },
+            {
+              "q": "无酒精选项及过敏提示？",
+              "a": "提供汽水、矿泉水与 Sporade；野餐含坚果，如有过敏请在 WhatsApp 告知。"
+            },
+            {
+              "q": "包含 ACR 门票吗？",
+              "a": "不包含，每人 S/ 8.00 需现场现金支付。"
+            }
+          ],
+          "seo": {
+            "titulo": "瓦卡奇纳：野餐、越野车、趴板滑沙、红酒、篝火与高清照片",
+            "descripcion": "探索瓦卡奇纳绿洲与伊卡沙漠：4x4越野车、手工趴板滑沙、日落野餐红酒坚果、篝火烤棉花糖及免费高清照片。",
+            "keywords": "瓦卡奇纳野餐, 越野车日落, 篝火红酒, 高清照片"
+          }
+        }
+      },
+      "ko": {
+        "tag": "선셋 피크닉 · 모닥불 & 와인",
+        "badgeIzq": "15:20 – 18:40",
+        "badgeDer": "피크닉 + 와인 + 모닥불",
+        "titulo": "와카치나: 피크닉, 버기카, 바디보드, 와인, 모닥불 & HD 사진",
+        "resumen": "와카치나 오아시스와 이카 사막에서 4x4 버기카와 바디보드를 즐기세요. 와인·견과류·스낵이 담긴 노을 피크닉, 마시멜로 모닥불, 무료 HD 사진이 포함됩니다.",
+        "incluye": [
+          "와카치나 오아시스와 이카 사구 4x4 버기카 투어.",
+          "전 일정 동행 현지 가이드.",
+          "수제 바디보드(엎드려 타는 샌드보딩).",
+          "안전 헬멧.",
+          "모래 방지 보호 고글.",
+          "매 하강 시 초보자 맞춤 안내 및 코칭.",
+          "사구 노을 파노라마 스팟 정차.",
+          "모래 위에 세팅된 선셋 피크닉 테이블.",
+          "그룹/테이블당 와인 1병 공유.",
+          "논알코올 옵션: 탄산음료, 생수 또는 Sporade.",
+          "견과류 및 유리병에 담긴 바나나·고구마 칩스.",
+          "별빛 모닥불, 마시멜로 및 음료/칵테일.",
+          "당일 무료 전달 HD 사진·영상 촬영."
+        ],
+        "detalle": {
+          "tituloLargo": "와카치나: 선셋 피크닉, 4x4 버기카, 바디보드, 와인, 모닥불 & HD 사진",
+          "sobreExperiencia": [
+            "와카치나 오아시스의 번잡함을 벗어나 광활한 이카 사막에서 버기카, 노을 피크닉, 별빛 모닥불을 한 번에 경험하세요.",
+            "붐비지 않는 높은 사구를 4x4 버기카로 달린 뒤, 헬멧과 고글을 착용하고 수제 바디보드(엎드려 타는 샌드보딩)로 안전하게 내려옵니다.",
+            "황금빛 노을이 물들면 모래 위 피크닉이 시작됩니다. 테이블당 와인 1병 공유(또는 논알코올 음료), 견과류와 병 칩스를 함께 즐기세요.",
+            "어둠이 내리면 모닥불 앞에서 마시멜로를 구우며 칵테일을 마시고, 무료 HD 사진과 영상을 당일 받아볼 수 있습니다.",
+            "Hospedaje Hawka(Jaku Coffee 옆, Av. Ángela Perotti, Huacachina 11000, Peru) 출발 그룹 투어(약 3시간 20분, 15:20–18:40). ACR 입장세(1인 S/ 8.00)는 현장 결제."
+          ],
+          "chips": {
+            "duracion": "3시간 20분",
+            "modalidad": "그룹 · 피크닉",
+            "transporte": "4x4 버기카",
+            "edad": "만 15세 이상"
+          },
+          "itinerario": [
+            {
+              "hora": "15:20 - 15:45",
+              "fase": "Step 01",
+              "titulo": "4x4 버기카 출발 (25분)",
+              "desc": "15:10 Hospedaje Hawka(Jaku Coffee 옆) 체크인, ACR 입장료(S/ 8.00) 결제 후 사구 이동."
+            },
+            {
+              "hora": "15:45 - 16:40",
+              "fase": "Step 02",
+              "titulo": "와카치나 사구 · 바디보드 (55분)",
+              "desc": "헬멧·고글 착용 가이드 하강 및 HD 사진 촬영."
+            },
+            {
+              "hora": "16:40 - 17:30",
+              "fase": "Step 03",
+              "titulo": "전망대 · 선셋 피크닉 (50분)",
+              "desc": "공유 와인(또는 논알코올), 견과류, 병 칩스 및 HD 사진."
+            },
+            {
+              "hora": "17:30 - 18:20",
+              "fase": "Step 04",
+              "titulo": "별빛 모닥불 (50분)",
+              "desc": "마시멜로, 음료/칵테일 및 무료 HD 사진·영상."
+            },
+            {
+              "hora": "18:20 - 18:40",
+              "fase": "Step 05",
+              "titulo": "오아시스 복귀 (20분)",
+              "desc": "4x4 버기카로 Hospedaje Hawka 복귀."
+            }
+          ],
+          "noIncluye": [
+            "와카치나 자연보전지역 입장세(ACR): 1인 S/ 8.00(현장 현금 결제).",
+            "가이드 및 기사에 대한 선택적 팁.",
+            "와카치나 외부 호텔 픽업."
+          ],
+          "faqs": [
+            {
+              "q": "미팅 장소와 시간은?",
+              "a": "Jaku Coffee 옆 Hospedaje Hawka 리셉션(Av. Ángela Perotti, Huacachina 11000, Peru)에 15:10까지 도착해 주세요."
+            },
+            {
+              "q": "그룹 투어인가요?",
+              "a": "네, 매일 15:20~18:40 진행(최대 12명)."
+            },
+            {
+              "q": "논알코올 및 알레르기 안내는?",
+              "a": "탄산음료, 생수, Sporade 제공. 견과류가 포함되므로 알레르기가 있다면 예약 후 WhatsApp으로 알려주세요."
+            },
+            {
+              "q": "ACR 입장료가 포함되나요?",
+              "a": "아니요, 입장 시 1인 S/ 8.00을 현금으로 직접 결제합니다."
+            }
+          ],
+          "seo": {
+            "titulo": "와카치나: 피크닉, 버기카, 바디보드, 와인, 모닥불 & HD 사진",
+            "descripcion": "와카치나 오아시스와 이카 사막에서 4x4 버기카, 바디보드, 와인·견과류 선셋 피크닉, 모닥불 마시멜로 및 무료 HD 사진.",
+            "keywords": "와카치나 선셋 피크닉, 버기카 모닥불, 이카 사막 와인, HD 사진"
+          }
+        }
+      }
+    }
   }
 ];
