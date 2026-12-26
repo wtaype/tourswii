@@ -26,5 +26,11 @@
       "binding": "MEDIA",
       "bucket_name": "tourswii-media"
     }
+  ],
+  "services": [
+    {
+      "binding": "CORREO",
+      "service": "correo-tourswii"
+    }
   ]
 }

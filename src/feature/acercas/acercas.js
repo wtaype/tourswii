@@ -17,11 +17,11 @@ const guardarLs = (key, entry) => {
 };
 
 async function enviarCorreoSiExiste(tipo, entry) {
-  if (!import.meta.env.PUBLIC_CORREO_WORKER) return;
   const hdrs = await agregarAppCheck({ 'Content-Type': 'application/json' }).catch(() => ({ 'Content-Type': 'application/json' }));
   await fetch(CORREO_API, {
     method: 'POST',
     headers: hdrs,
+    keepalive: true,
     body: JSON.stringify({ tipo, app, ...entry, origen: location.host })
   }).catch(() => {});
 }

@@ -235,10 +235,7 @@ export async function crearReservaFirestore(datos = {}) {
         method: 'POST',
         headers,
         keepalive: true,
-        body: JSON.stringify({
-          tipo: 'reserva-tour',
-          reserva: { ...docData, urlReserva, creado: undefined, actualizado: undefined }
-        })
+        body: JSON.stringify({ tipo: 'reserva-tour', codigo })
       })
     )
     .catch(() => {});

@@ -29,7 +29,7 @@ export const CATALOGO_REDES = [
 ];
 
 const WHATSAPP = WHATSAPP_DEFECTO;
-const CORREO = '';
+const CORREO = 'contacto@sandboardhuacachinaevolution.com';
 const DIRECCION = 'Av. Ángela Perotti s/n, Balneario de Huacachina 11000, Ica, Perú';
 const REFERENCIA = 'Hospedaje Hawka';
 const REFERENCIA_IMG = '/repowii/Hawka.webp';

@@ -652,6 +652,14 @@ async function handlePublicReviews(request, env, url, ctx) {
         await borrarMediaR2(env, url.origin, fotos);
         return json({ ok: false, error: 'Ya enviaste una reseña reciente. Espera unos minutos antes de enviar otra.' }, 429);
       }
+      if (env.CORREO?.fetch) {
+        const hdrs = { 'Content-Type': 'application/json', ...(env.INTERNAL_KEY ? { 'X-Internal-Key': env.INTERNAL_KEY } : {}) };
+        const t = env.CORREO.fetch(new Request('https://correo-tourswii/', {
+          method: 'POST', headers: hdrs,
+          body: JSON.stringify({ tipo: 'resena', tourSlug, autorNombre, autorPais, autorEmail, rating, comentario, fotosCount: fotos.length })
+        })).catch(() => {});
+        if (ctx?.waitUntil) ctx.waitUntil(t);
+      }
       return json({ ok: true, id: res.id, fotos }, 201, {}, db);
     } catch (err) {
       await borrarMediaR2(env, url.origin, fotos);
@@ -729,6 +737,7 @@ async function handleCorreoProxy(request, env, url) {
   const acHdr = request.headers.get('X-Firebase-AppCheck');
   if (authHdr) fwdHeaders.set('Authorization', authHdr);
   if (acHdr) fwdHeaders.set('X-Firebase-AppCheck', acHdr);
+  if (env.INTERNAL_KEY) fwdHeaders.set('X-Internal-Key', env.INTERNAL_KEY);
 
   const workerUrl = String(env.CORREO_WORKER_URL || '').trim().replace(/\/+$/, '');
   let res;

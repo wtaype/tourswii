@@ -34,6 +34,24 @@ import {
 const $ = (id) => document.getElementById(id);
 const esc = (s = '') => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+async function enviarEstadoReserva(codigo, estado) {
+  const headers = await obtenerHeadersGestor(true);
+  if (!headers) return { ok: false, error: 'Sesión no disponible' };
+  const res = await fetch('/api/correo/enviar', {
+    method: 'POST', headers, body: JSON.stringify({ tipo: 'estado-reserva', codigo, estado })
+  }).catch(() => null);
+  const data = res ? await res.json().catch(() => null) : null;
+  if (!res?.ok || data?.ok === false) return { ok: false, error: data?.error || 'Error enviando correo' };
+  if (data.recordatorioEmailId || data.clearRecordatorio) {
+    const [db, fs] = await Promise.all([getDb(), getFsApi()]);
+    const val = data.recordatorioEmailId ? data.recordatorioEmailId : fs.deleteField();
+    await fs.updateDoc(fs.doc(db, COLECCION_RESERVAS, codigo), { recordatorioEmailId: val }).catch(() => {});
+    const row = reservas.find((x) => x.codigo === codigo);
+    if (row) { if (data.recordatorioEmailId) row.recordatorioEmailId = data.recordatorioEmailId; else delete row.recordatorioEmailId; }
+  }
+  return data;
+}
+
 const ESTADOS_RES = [['pendiente', 'Pendientes'], ['hoy', 'Hoy'], ['confirmada', 'Confirmadas'], ['completada', 'Completadas'], ['cancelada', 'Canceladas'], ['todas', 'Todas']];
 const ESTADOS_REV = [['pendiente', 'Pendientes'], ['aprobada', 'Aprobadas'], ['rechazada', 'Declinadas'], ['todas', 'Todas']];
 
@@ -362,10 +380,12 @@ export function inicializarClientes() {
         <td><strong class="cl-mono">${esc(fmtTotal(r))}</strong></td>
         <td class="is-right">
           <div class="cl-row-acts">
-            ${r.estado !== 'confirmada' ? `<button type="button" class="cl-act-ico is-ok" data-res-act="confirmar" data-id="${esc(r.codigo)}" title="Confirmar (#600001+ y #70000001+)"><i class="fa-solid fa-check"></i></button>` : ''}
+            ${r.estado !== 'confirmada' && r.estado !== 'cancelada' ? `<button type="button" class="cl-act-ico is-ok" data-res-act="confirmar" data-id="${esc(r.codigo)}" title="Confirmar (#600001+ y #70000001+)"><i class="fa-solid fa-check"></i></button>` : ''}
+            <button type="button" class="cl-act-ico" data-res-act="correo" data-id="${esc(r.codigo)}" title="Enviar correo de estado (${esc(r.estado || 'pendiente')})"><i class="fa-regular fa-envelope"></i></button>
             <a href="${esc(waUrl)}" target="_blank" rel="noopener" class="cl-act-ico is-wa" title="Abrir WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
             <button type="button" class="cl-act-ico" data-copy="${esc(urlRes)}" title="Copiar enlace ?n="><i class="fa-solid fa-link"></i></button>
             ${r.estado === 'confirmada' ? `<button type="button" class="cl-act-ico is-info" data-res-act="completar" data-id="${esc(r.codigo)}" title="Marcar completada"><i class="fa-solid fa-flag-checkered"></i></button>` : ''}
+            ${r.estado !== 'cancelada' && r.estado !== 'completada' ? `<button type="button" class="cl-act-ico is-del" data-res-act="cancelar" data-id="${esc(r.codigo)}" title="Cancelar y notificar por correo"><i class="fa-solid fa-ban"></i></button>` : ''}
             <button type="button" class="cl-act-ico is-del" data-res-act="eliminar" data-id="${esc(r.codigo)}" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
           </div>
         </td>
@@ -568,6 +588,10 @@ export function inicializarClientes() {
       const ok = await wiConfirmar(`¿Eliminar definitivamente la reserva ${codigo}?`, { titulo: 'Eliminar Reserva', tipo: 'danger', siTexto: 'Eliminar', noTexto: 'Volver' });
       if (!ok) return;
     }
+    if (act === 'cancelar') {
+      const ok = await wiConfirmar(`¿Cancelar la reserva ${codigo} y avisar al viajero por correo?`, { titulo: 'Cancelar Reserva', tipo: 'danger', siTexto: 'Cancelar y avisar', noTexto: 'Volver' });
+      if (!ok) return;
+    }
     wiSpin(btn, true);
     try {
       if (act === 'eliminar') {
@@ -601,7 +625,26 @@ export function inicializarClientes() {
           telefono: res.reserva.clienteNumero
         });
         abrirModalOk({ reserva: res.reserva, cliente: res.cliente, urlReserva: urlRes, waTexto: texto, waUrl: url });
-        Notificacion(`Confirmada #${formatReservaId(res.reserva.reservaId)} · Cliente #${res.cliente?.clienteId}`, 'success');
+        const mail = await enviarEstadoReserva(codigo, 'confirmada');
+        Notificacion(
+          mail?.ok ? `Confirmada #${formatReservaId(res.reserva.reservaId)} · ${mail.recordatorioEmailId ? 'Correo + recordatorio 24h' : 'Correo enviado'}` : `Confirmada #${formatReservaId(res.reserva.reservaId)} · Correo pendiente (${mail?.error || 'revisa Resend'})`,
+          mail?.ok ? 'success' : 'warning'
+        );
+        return;
+      }
+      if (act === 'correo') {
+        const estadoMail = r.estado === 'cancelada' ? 'cancelada' : (r.estado === 'confirmada' || r.estado === 'completada' ? 'confirmada' : 'pendiente');
+        const mail = await enviarEstadoReserva(codigo, estadoMail);
+        Notificacion(mail?.ok ? `Correo (${estadoMail}) enviado a ${mail.enviadoA || r.clienteEmail}` : (mail?.error || 'No se pudo enviar el correo.'), mail?.ok ? 'success' : 'error');
+        return;
+      }
+      if (act === 'cancelar') {
+        const [db, fs] = await Promise.all([getDb(), getFsApi()]);
+        await fs.updateDoc(fs.doc(db, COLECCION_RESERVAS, codigo), { estado: 'cancelada', actualizado: fs.serverTimestamp() });
+        r.estado = 'cancelada';
+        renderTodo();
+        const mail = await enviarEstadoReserva(codigo, 'cancelada');
+        Notificacion(mail?.ok ? `Reserva ${codigo} cancelada · ${mail.recordatorioCancelado ? 'Correo y recordatorio cancelado' : 'Correo enviado'}` : `Reserva ${codigo} cancelada (sin correo: ${mail?.error || 'error'})`, mail?.ok ? 'success' : 'warning');
         return;
       }
       if (act === 'completar') {
@@ -714,6 +757,9 @@ export function inicializarClientes() {
         telefono: res.reserva.clienteNumero
       });
       abrirModalOk({ reserva: res.reserva, cliente: res.cliente, urlReserva: urlRes, waTexto: texto, waUrl: url });
+      enviarEstadoReserva(res.reserva.codigo, 'confirmada').then((m) => {
+        if (m?.ok) Notificacion(`Correo de confirmación enviado a ${m.enviadoA || res.reserva.clienteEmail}`, 'success');
+      }).catch(() => {});
     } catch (err) {
       Notificacion(err?.message || 'Error creando reserva.', 'error');
     } finally {
