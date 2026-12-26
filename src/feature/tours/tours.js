@@ -6,6 +6,8 @@ import { wiVista } from '@widev/animacion.js';
 import { getls, savels, removels } from '@widev/storage.js';
 import { avatar } from '@widev/nombre.js';
 import { wiTiempo, formatearFechaHora, parseFechaD1 } from '@widev/fecha.js';
+import { wiSmart } from '@widev/wismart.js';
+import { leerMetricaLocal, refrescarMetrica, alternarLike } from '@core/servicios/metricas.js';
 import '@widev/witip.js';
 import { configurar, STORAGE_KEY, WHATSAPP_DEFECTO, formatearTarifa, buildWaUrl } from '@semillas';
 
@@ -97,7 +99,10 @@ export function initTours() {
     }
   };
 
-  $('tpGalMain')?.addEventListener('click', abrirLightboxActual);
+  $('tpGalMain')?.addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.closest('#tpLikeBtn')) return;
+    abrirLightboxActual();
+  });
   $('tpGalMain')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirLightboxActual(); }
   });
@@ -195,7 +200,35 @@ export function initTours() {
   });
 
   wiVista('#tourDetallePage .tw-tp-anim', null, { anim: 'wi_fadeUp', stagger: 90 });
+  initTourLike(tourId);
   initReviewsD1(slug);
+}
+
+function initTourLike(rawTourId) {
+  const btn = $('tpLikeBtn');
+  const cnt = $('tpLikeCnt');
+  const id = Math.trunc(Number(rawTourId || btn?.getAttribute('data-tp-like') || 0));
+  if (!btn || !id || btn.dataset.bound === '1') return;
+  btn.dataset.bound = '1';
+
+  const pintar = (st) => {
+    if (!st) return;
+    if (cnt && st.likes !== null && st.likes !== undefined) cnt.textContent = String(st.likes);
+    btn.classList.toggle('is-liked', Boolean(st.liked));
+    btn.setAttribute('aria-pressed', String(Boolean(st.liked)));
+  };
+
+  pintar(leerMetricaLocal('tours', id));
+  wiSmart({ js: [async () => refrescarMetrica('tours', id, pintar)] });
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const base = Number(btn.getAttribute('data-base-likes') || cnt?.textContent || 0);
+    btn.classList.remove('is-pop');
+    void btn.offsetWidth;
+    btn.classList.add('is-pop');
+    alternarLike('tours', id, { likesActual: base, onUpdate: pintar });
+  });
 }
 
 const escHtml = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

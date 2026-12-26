@@ -5,6 +5,54 @@ import sitemap from '@astrojs/sitemap';
 import { linkweb } from './src/wii.js';
 
 const LOCALES = ['es', 'en', 'pt', 'fr', 'de', 'nl', 'it', 'ja', 'zh', 'ko'];
+const BASE_URL = linkweb.replace(/\/+$/, '');
+const BUILD_ISO = new Date().toISOString();
+/** @type {Map<string, { lastmod: string; links: { lang: string; url: string }[] }>} */
+const blogSitemapMap = new Map();
+
+function wiBlogSitemapLoader() {
+  return {
+    name: 'wi-blog-sitemap-loader',
+    hooks: {
+      'astro:build:start': async () => {
+        blogSitemapMap.clear();
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 4500);
+          const res = await fetch(`${BASE_URL}/api/public/blog?all=1`, { signal: ctrl.signal });
+          clearTimeout(tid);
+          if (!res.ok) return;
+          const data = await res.json().catch(() => null);
+          const blogs = Array.isArray(data?.blogs) ? data.blogs.filter((b) => b?.activo !== false && b?.slug) : [];
+          const porGrupo = new Map();
+          for (const b of blogs) {
+            const g = String(b.langId || '');
+            if (!g) continue;
+            if (!porGrupo.has(g)) porGrupo.set(g, []);
+            porGrupo.get(g).push(b);
+          }
+          for (const grupo of porGrupo.values()) {
+            const links = grupo
+              .sort((a, b) => LOCALES.indexOf(a.lang) - LOCALES.indexOf(b.lang))
+              .map((b) => ({
+                lang: b.lang || 'es',
+                url: `${BASE_URL}${b.lang && b.lang !== 'es' ? `/${b.lang}` : ''}/${b.slug}/`
+              }));
+            const esItem = links.find((l) => l.lang === 'es');
+            if (esItem) links.push({ lang: 'x-default', url: esItem.url });
+            for (const b of grupo) {
+              const u = `${BASE_URL}${b.lang && b.lang !== 'es' ? `/${b.lang}` : ''}/${b.slug}/`;
+              const rawDate = b.actualizado || (b.fecha ? `${String(b.fecha).slice(0, 10)}T00:00:00Z` : '');
+              const parsed = rawDate ? new Date(rawDate) : null;
+              const lastmod = parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : BUILD_ISO;
+              blogSitemapMap.set(u, { lastmod, links });
+            }
+          }
+        } catch {}
+      }
+    }
+  };
+}
 
 function readLocalEnv() {
   /** @type {Record<string, string>} */
@@ -89,12 +137,23 @@ export default defineConfig({
   image: { service: passthroughImageService() },
 
   integrations: [
+    wiBlogSitemapLoader(),
     sitemap({
       i18n: {
         defaultLocale: 'es',
         locales: Object.fromEntries(LOCALES.map((l) => [l, l]))
       },
-      filter: (page) => !['/personal', '/cliente', '/login', '/404'].some((x) => page.includes(x))
+      filter: (page) => !['/personal', '/cliente', '/login', '/404'].some((x) => page.includes(x)),
+      serialize: (item) => {
+        const hit = blogSitemapMap.get(item.url);
+        if (hit) {
+          item.lastmod = hit.lastmod;
+          item.links = hit.links;
+        } else {
+          item.lastmod = BUILD_ISO;
+        }
+        return item;
+      }
     })
   ],
 

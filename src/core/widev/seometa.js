@@ -13,7 +13,6 @@ const buildReturnPolicy = (pol = {}) => {
     ...(pol.country ? { applicableCountry: pol.country } : {}),
     returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
     merchantReturnDays: days,
-    returnMethod: 'https://schema.org/ReturnByMail',
     returnFees: 'https://schema.org/FreeReturn'
   };
 };
@@ -77,7 +76,10 @@ const buildTripProduct = ({ tour = {}, tl = {}, url = '', idioma = 'es', siteUrl
   const revTotal = Number(resRev?.total || 0);
   const revProm = Number(resRev?.promedio || 0);
   const revNodes = revTotal > 0 ? buildReviewNodes(reviews) : [];
-  const horas = String(tour.duracion || '').match(/(\d+)\s*h/i)?.[1];
+  const durM = String(tour.duracion || '').match(/(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?/i);
+  const durIso = durM && (durM[1] || durM[2])
+    ? `PT${durM[1] ? `${durM[1]}H` : ''}${durM[2] ? `${durM[2]}M` : ''}`
+    : '';
 
   return {
     '@type': ['TouristTrip', 'Product'],
@@ -87,7 +89,7 @@ const buildTripProduct = ({ tour = {}, tl = {}, url = '', idioma = 'es', siteUrl
     name: det.tituloLargo || tl.titulo || tour.slug,
     ...(desc ? { description: desc } : {}),
     ...(tour.slug ? { sku: tour.slug } : {}),
-    ...(horas ? { duration: `PT${horas}H` } : {}),
+    ...(durIso ? { duration: durIso } : {}),
     ...(imgs.length > 1 ? { image: imgs } : imgs[0] ? { image: imgs[0] } : {}),
     ...(touristType ? { touristType } : {}),
     brand: { '@id': `${siteUrl}#organization` },

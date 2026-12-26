@@ -131,7 +131,13 @@ const chipEntries = [
   data-wa-tel={aj.whatsappOverride || appContacto.whatsapp || ''}
 >
   <div class="conwii">
-    <!-- Cabecera limpia (sin breadcrumb visual; BreadcrumbList permanece en JSON-LD SEO) -->
+    <nav class="tw-tp-bread" aria-label="Breadcrumb">
+      <a href={buildRuta('/', idioma)}>{tCore.nav?.inicio?.label || 'Inicio'}</a>
+      <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+      <a href={buildRuta('/tours', idioma)}>{tCore.nav?.tours?.label || 'Tours'}</a>
+      <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+      <span>{tl.titulo || titulo}</span>
+    </nav>
     <header class="tw-tp-head">
       <h1 class="tw-tp-h1">{titulo}</h1>
     </header>
@@ -143,6 +149,18 @@ const chipEntries = [
         <div class="tw-tp-box tw-tp-gallery">
           <div class="tw-tp-gal-main" id="tpGalMain" role="button" tabindex="0" aria-label={ui.galleryBtn}>
             <img id="tpGalHeroImg" src={galeriaRaw[0]?.src || imgCover} alt={galeriaRaw[0]?.alt || titulo} width="860" height="500" fetchpriority="high" decoding="async" />
+            <button
+              type="button"
+              class="tw-tp-like-btn"
+              id="tpLikeBtn"
+              data-tp-like={tour.id}
+              data-base-likes={Number(tour.likes || 0)}
+              aria-pressed="false"
+              aria-label="Like"
+            >
+              <i class="fa-solid fa-heart" aria-hidden="true"></i>
+              <span id="tpLikeCnt">{Number(tour.likes || 0)}</span>
+            </button>
           </div>
 
           {galeriaRaw.length > 1 && (

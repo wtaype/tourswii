@@ -163,8 +163,8 @@ export const tourswii = {
   idiomas: {
     es: {
       seo: {
-        titulo: 'Sand Board Evolution Huacachina — Tours with you',
-        descripcion: 'Operador oficial en las dunas de Huacachina: bodyboard, sandboard pro con botas, glamping sunset y fotos HD gratis.',
+        titulo: 'Sand Board Evolution | Sandboard y Buggy en Huacachina',
+        descripcion: 'Reserva directa sin comisiones en Huacachina: bodyboard, sandboard con botas, buggy 4x4 y pícnic al atardecer con fogata, cócteles y fotos HD gratis.',
         keywords: 'sandboard huacachina, buggy huacachina, tubulares ica, tour atardecer huacachina'
       },
       marca: { slogan: 'Tours with you' },

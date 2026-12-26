@@ -4,6 +4,7 @@
 import { ClientRouter } from 'astro:transitions';
 import { configurar } from '@semillas';
 import { datosApp, getAppLang } from '@feature/personal/modulos/app/dataApp.js';
+import { datosReviewsResumen } from '@feature/personal/modulos/productos/dataProductos.js';
 import Topbar from '@componentes/Topbar.astro';
 import Header from '@componentes/Header.astro';
 import Footer from '@componentes/Footer.astro';
@@ -60,7 +61,10 @@ const {
   feature = 'inicio'
 } = Astro.props;
 
-const siteUrl = marca.linkweb || configurar.linkweb;
+const rawSite = String(marca.linkweb || '').trim();
+const siteUrl = rawSite && !/workers\.dev|localhost|127\.0\.0\.1/i.test(rawSite)
+  ? rawSite
+  : configurar.linkweb;
 const rutaCanon = ruta === '/' ? '/' : `/${ruta.replace(/^\/|\/$/g, '')}/`;
 const canonicalUrl = new URL(rutaCanon, siteUrl).href;
 const ogLocale = IDIOMAS[idiomaActivo]?.ogLocale || 'es_PE';
@@ -77,6 +81,12 @@ const hreflangs = Array.isArray(hreflangsOverride) && hreflangsOverride.length
       code: l.code,
       href: new URL(resolverRutaIdioma(rutaCanon, l.code), siteUrl).href
     }));
+
+const revEntries = Object.values(datosReviewsResumen || {});
+const revTotalReal = revEntries.reduce((s: number, r: any) => s + Number(r?.total || 0), 0);
+const revPromReal = revTotalReal > 0
+  ? Math.round((revEntries.reduce((s: number, r: any) => s + Number(r?.promedio || 0) * Number(r?.total || 0), 0) / revTotalReal) * 10) / 10
+  : 0;
 
 const graphLd: Record<string, any>[] = [
   {
@@ -105,12 +115,14 @@ const graphLd: Record<string, any>[] = [
       addressCountry: 'PE'
     },
     geo: { '@type': 'GeoCoordinates', latitude: -14.0875, longitude: -75.7626 },
-    ...(Number(tarifas.rating) > 0 && Number(tarifas.reservasQ) > 0
+    ...(revTotalReal > 0 && revPromReal > 0
       ? {
           aggregateRating: {
             '@type': 'AggregateRating',
-            ratingValue: tarifas.rating,
-            reviewCount: tarifas.reservasQ
+            ratingValue: revPromReal,
+            reviewCount: revTotalReal,
+            bestRating: 5,
+            worstRating: 1
           }
         }
       : {})

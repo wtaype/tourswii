@@ -54,9 +54,7 @@ export function obtenerBlogsRelacionados(post, limit = 3) {
 
 export function obtenerBlogsUltimos(post, limit = 5) {
   if (!post) return [];
-  const delIdioma = datosBlogsPublicos.filter((b) => b.id !== post.id && b.lang === post.lang);
-  const fuente = delIdioma.length ? delIdioma : datosBlogsPublicos.filter((b) => b.id !== post.id);
-  return [...fuente]
+  return [...datosBlogsPublicos.filter((b) => b.id !== post.id && b.lang === post.lang)]
     .sort((a, b) => {
       const d = String(b.fecha || '').localeCompare(String(a.fecha || ''));
       return d !== 0 ? d : b.id - a.id;
